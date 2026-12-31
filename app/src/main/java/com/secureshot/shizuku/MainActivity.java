@@ -335,8 +335,6 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         chipImages.setOnClickListener(v -> setGalleryFilter(1));
         chipVideos.setOnClickListener(v -> setGalleryFilter(2));
         styleFilterChips();
-
-        findViewById(R.id.btn_main_open_folder).setOnClickListener(v -> openSaveFolder());
     }
 
     private void openBuiltInViewer(MediaItem it) {
@@ -463,20 +461,6 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                         } catch (Throwable ignored) {}
                     }
                 }).show();
-    }
-
-    private void openSaveFolder() {
-        try {
-            String rel = Prefs.getImageRelativePath(this);
-            Uri docUri = DocumentsContract.buildDocumentUri(
-                    "com.android.externalstorage.documents", "primary:" + rel);
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(i);
-        } catch (Throwable t) {
-            Toast.makeText(this, getString(R.string.toast_save_folder, Prefs.getImageRelativePath(this)), Toast.LENGTH_LONG).show();
-        }
     }
 
     private void wireSettingsTab() {
@@ -973,7 +957,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.g_3f_up),
                 getString(R.string.g_3f_hold),
                 getString(R.string.g_4f_down),
-                "Custom (" + Prefs.getCustomGestureFingers(this) + "F)"
+                getString(R.string.g_custom_drawn) + " (" + Prefs.getCustomGestureFingers(this) + ")"
         };
         int gt = Math.max(0, Math.min(gTypes.length - 1, Prefs.getGestureType(this)));
         gestureTypeValue.setText(gTypes[gt]);

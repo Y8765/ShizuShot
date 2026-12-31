@@ -1,0 +1,3 @@
+What's new in ShizuShot v3.6.13:
+- Added multi-panel gesture support for foldable devices (Samsung Z Fold, Honor Magic V, OnePlus Open, Pixel Fold) so gestures work automatically on both cover and inner displays.
+- Added Honor / Huawei touchscreen driver recognition (ts_kit, thp) and cleaner Gallery header layout.

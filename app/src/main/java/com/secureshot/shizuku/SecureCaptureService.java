@@ -51,8 +51,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile int customGestureFingers = 3;
     private volatile float[] customGesturePattern = null;
     private volatile IGestureCallback gestureCallback;
-    private Thread gestureThread;
-    private volatile Process gestureProcess;
+    private final java.util.List<Thread> gestureThreads = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final java.util.List<Process> gestureProcesses = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile long lastGlobalTriggerMs = 0L;
     private volatile String lastGestureStatus = "idle";
     private volatile String lastGestureDevice = "none";
     private volatile String lastGestureError = "";
@@ -86,17 +87,24 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         activeGestureType = gestureType;
         if (gestureType <= 0 || callback == null) {
             gestureEnabled.set(false);
-            Process p = gestureProcess;
-            gestureProcess = null;
-            if (p != null) {
-                try { p.destroy(); } catch (Throwable ignored) {}
-            }
+            stopAllGestureProcesses();
             return;
         }
         if (gestureEnabled.compareAndSet(false, true)) {
-            gestureThread = new Thread(this::runGestureDetector, "SecureGestureLoop");
-            gestureThread.start();
+            Thread launcher = new Thread(this::launchGestureDetectors, "SecureGestureLauncher");
+            gestureThreads.add(launcher);
+            launcher.start();
         }
+    }
+
+    private void stopAllGestureProcesses() {
+        for (Process p : gestureProcesses) {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
+        gestureProcesses.clear();
+        gestureThreads.clear();
     }
 
     @Override
@@ -145,32 +153,62 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         return sb.toString();
     }
 
-    private void runGestureDetector() {
+    private void launchGestureDetectors() {
+        lastGestureStatus = "probing";
+        lastGestureError = "";
+        java.util.List<String[]> devices = findTouchscreenDevices();
+        if (devices.isEmpty()) {
+            Log.w(TAG, "No multitouch input device found for custom gesture");
+            lastGestureStatus = "no_touchscreen_found";
+            lastGestureError = "getevent -p found no readable multitouch device";
+            gestureEnabled.set(false);
+            return;
+        }
+        StringBuilder devSummary = new StringBuilder();
+        for (int i = 0; i < devices.size(); i++) {
+            String[] d = devices.get(i);
+            if (i > 0) devSummary.append(", ");
+            devSummary.append(d[0]).append(" (").append(d[3]).append(" ").append(d[1]).append("x").append(d[2]).append(")");
+        }
+        lastGestureDevice = devSummary.toString();
+        lastGestureStatus = "listening (" + devices.size() + " panel" + (devices.size() == 1 ? "" : "s") + ")";
+        Log.i(TAG, "Starting gesture detector on " + devices.size() + " panel(s): " + lastGestureDevice);
+
+        // Single panel runs inline on this thread; Foldables (2+ panels) spawn parallel blocking threads (0% CPU idle)
+        if (devices.size() == 1) {
+            runGestureDetectorOnDevice(devices.get(0));
+            gestureEnabled.set(false);
+            return;
+        }
+        java.util.List<Thread> workers = new java.util.ArrayList<>();
+        for (int i = 0; i < devices.size(); i++) {
+            final String[] info = devices.get(i);
+            Thread t = new Thread(() -> runGestureDetectorOnDevice(info), "SecureGestureLoop-" + i);
+            gestureThreads.add(t);
+            workers.add(t);
+            t.start();
+        }
+        for (Thread t : workers) {
+            try { t.join(); } catch (InterruptedException ignored) { break; }
+        }
+        gestureEnabled.set(false);
+    }
+
+    private void runGestureDetectorOnDevice(String[] touchInfo) {
+        Process p = null;
         try {
-            lastGestureStatus = "probing";
-            lastGestureError = "";
-            String[] touchInfo = findTouchscreenDevice();
-            if (touchInfo == null) {
-                Log.w(TAG, "No multitouch input device found for custom gesture");
-                lastGestureStatus = "no_touchscreen_found";
-                lastGestureError = "getevent -p found no readable multitouch device";
-                gestureEnabled.set(false);
-                return;
-            }
             String devPath = touchInfo[0];
             int maxX = Integer.parseInt(touchInfo[1]);
             int maxY = Integer.parseInt(touchInfo[2]);
             int threshX = Math.max(100, (int) (maxX * 0.10f));
             int threshY = Math.max(120, (int) (maxY * 0.08f));
             int holdMaxMove = Math.max(60, (int) (Math.min(maxX, maxY) * 0.04f));
-            lastGestureDevice = devPath + " (" + maxX + "x" + maxY + ")";
-            lastGestureStatus = "listening";
             Log.i(TAG, "Gesture detector listening on " + devPath + " maxX=" + maxX + " maxY=" + maxY + " type=" + activeGestureType);
 
             ProcessBuilder pb = new ProcessBuilder("getevent", devPath);
             pb.redirectErrorStream(true);
-            Process p = pb.start();
-            gestureProcess = p;
+            p = pb.start();
+            gestureProcesses.add(p);
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 int currentSlot = 0;
                 boolean[] slotActive = new boolean[10];
@@ -182,7 +220,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 boolean[] slotHasCurX = new boolean[10];
                 boolean[] slotHasCurY = new boolean[10];
                 long holdStartMs = 0L;
-                long lastTriggerMs = 0L;
                 float[] strokeX = new float[256];
                 float[] strokeY = new float[256];
                 int strokeCount = 0;
@@ -320,8 +357,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             }
                         }
 
-                        if (triggered && (now - lastTriggerMs > 1500L)) {
-                            lastTriggerMs = now;
+                        if (triggered && (now - lastGlobalTriggerMs > 1500L)) {
+                            lastGlobalTriggerMs = now;
                             for (int s = 0; s < 10; s++) {
                                 slotStartSet[s] = false;
                             }
@@ -336,22 +373,23 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         } catch (Throwable t) {
             Log.w(TAG, "Gesture detector stopped: " + t.getMessage());
         } finally {
-            gestureEnabled.set(false);
-            Process p = gestureProcess;
-            gestureProcess = null;
-            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+            if (p != null) {
+                gestureProcesses.remove(p);
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
         }
     }
 
-    private static String[] findTouchscreenDevice() {
+    /**
+     * Returns ALL real multitouch finger touchscreens (1 on bar phones, 2 on Foldables like
+     * Samsung Z Fold, Honor Magic V, OnePlus Open, Pixel Fold) while excluding S-Pen/stylus/mouse/FP.
+     */
+    private static java.util.List<String[]> findTouchscreenDevices() {
+        java.util.List<Object[]> scored = new java.util.ArrayList<>();
         try {
-            Process p = Runtime.getRuntime().exec(new String[]{"getevent", "-p"});
-            String bestDev = null;
-            int bestMaxX = 0;
-            int bestMaxY = 0;
-            int bestScore = Integer.MIN_VALUE;
-            String bestName = "";
-
+            ProcessBuilder pb = new ProcessBuilder("getevent", "-p");
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String currentDev = null;
                 String currentName = "";
@@ -367,12 +405,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         if (currentDev != null && maxX > 0 && maxY > 0) {
                             int score = scoreTouchDevice(currentName, maxX, maxY, hasMtSlot, hasTrackingId, maxSlots);
                             Log.i(TAG, "Input candidate: " + currentDev + " name=" + currentName + " maxX=" + maxX + " maxY=" + maxY + " slots=" + maxSlots + " score=" + score);
-                            if (score > bestScore) {
-                                bestScore = score;
-                                bestDev = currentDev;
-                                bestMaxX = maxX;
-                                bestMaxY = maxY;
-                                bestName = currentName;
+                            if (score >= 20) {
+                                scored.add(new Object[]{score, new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY), currentName}});
                             }
                         }
                         int idx = line.indexOf("/dev/input/");
@@ -403,21 +437,20 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 if (currentDev != null && maxX > 0 && maxY > 0) {
                     int score = scoreTouchDevice(currentName, maxX, maxY, hasMtSlot, hasTrackingId, maxSlots);
                     Log.i(TAG, "Input candidate: " + currentDev + " name=" + currentName + " maxX=" + maxX + " maxY=" + maxY + " slots=" + maxSlots + " score=" + score);
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestDev = currentDev;
-                        bestMaxX = maxX;
-                        bestMaxY = maxY;
-                        bestName = currentName;
+                    if (score >= 20) {
+                        scored.add(new Object[]{score, new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY), currentName}});
                     }
                 }
             }
-            if (bestDev != null) {
-                Log.i(TAG, "Selected touchscreen: " + bestDev + " (" + bestName + ") score=" + bestScore);
-                return new String[]{bestDev, String.valueOf(bestMaxX), String.valueOf(bestMaxY)};
-            }
         } catch (Throwable ignored) {}
-        return null;
+
+        // Sort highest score first; keep up to 3 real touchscreen panels (covers dual-screen foldables)
+        scored.sort((a, b) -> Integer.compare((Integer) b[0], (Integer) a[0]));
+        java.util.List<String[]> result = new java.util.ArrayList<>();
+        for (int i = 0; i < Math.min(3, scored.size()); i++) {
+            result.add((String[]) scored.get(i)[1]);
+        }
+        return result;
     }
 
     private static int scoreTouchDevice(String name, int maxX, int maxY, boolean hasMtSlot, boolean hasTrackingId, int maxSlots) {
@@ -427,15 +460,18 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         if (lower.contains("pen") || lower.contains("stylus") || lower.contains("e-pen")
                 || lower.contains("mouse") || lower.contains("trackpad") || lower.contains("touchpad")
                 || lower.contains("keyboard") || lower.contains("fingerprint") || lower.contains("goodix_fp")
-                || lower.contains("uinput") || lower.contains("virtual") || lower.contains("hall")) {
+                || lower.contains("fp_input") || lower.contains("uinput") || lower.contains("virtual")
+                || lower.contains("hall")) {
             score -= 1000;
         }
-        // Strongly prefer real multitouch finger touchscreens (Samsung sec_touchscreen, FTS, Goodix, Synaptics, etc.)
+        // Strongly prefer real multitouch finger touchscreens (Samsung, OnePlus, Honor/Huawei, Pixel, Xiaomi)
         if (lower.contains("sec_touchscreen")) score += 200;
-        else if (lower.contains("touchscreen") || lower.contains("touch_screen") || lower.contains("fts")
-                || lower.contains("synaptics") || lower.contains("goodix_ts") || lower.contains("novatek")
-                || lower.contains("nt36") || lower.contains("himax") || lower.contains("focaltech")
-                || lower.contains("ilitek") || lower.contains("atmel") || lower.contains("touch")) {
+        else if (lower.contains("touchscreen") || lower.contains("touch_screen") || lower.contains("touchpanel")
+                || lower.contains("ts_kit") || lower.contains("thp") || lower.contains("honor") || lower.contains("huawei")
+                || lower.contains("fts") || lower.contains("synaptics") || lower.contains("goodix_ts")
+                || lower.contains("novatek") || lower.contains("nt36") || lower.contains("himax")
+                || lower.contains("focaltech") || lower.contains("ilitek") || lower.contains("atmel")
+                || lower.contains("touch")) {
             score += 100;
         }
         if (hasMtSlot) score += 80;
