@@ -438,12 +438,16 @@ public final class CaptureController {
         nm.createNotificationChannel(ongoing);
     }
 
-    private static int getAppVersionCode(Context ctx) {
+    /**
+     * Shizuku keeps running the old service until this number changes. The install time changes on every
+     * update, even between builds that share a version code.
+     */
+    private static int getServiceVersion(Context ctx) {
         try {
-            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return (int) pi.getLongVersionCode();
+            long updated = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime;
+            return (int) (updated / 1000L);
         } catch (Throwable ignored) {
-            return 26;
+            return 41;
         }
     }
 
@@ -473,12 +477,12 @@ public final class CaptureController {
         }
         // Primary attempt: daemon(true)
         // Slow phones need several seconds here; giving up early would start a second service
-        svc = bindUserServiceOnce(ctx, true, getAppVersionCode(ctx), Math.max(timeoutMs, 5000L));
+        svc = bindUserServiceOnce(ctx, true, getServiceVersion(ctx), Math.max(timeoutMs, 5000L));
         if (svc != null) return svc;
 
         // Automatic fallback for HyperOS / restrictive OEMs that kill detached daemons: daemon(false)
         Log.w(TAG, "Primary daemon(true) bind timed out, retrying with daemon(false)");
-        svc = bindUserServiceOnce(ctx, false, getAppVersionCode(ctx) + 1000, Math.min(timeoutMs, 3500L));
+        svc = bindUserServiceOnce(ctx, false, getServiceVersion(ctx), Math.min(timeoutMs, 3500L));
         if (svc == null && isXiaomiDevice()) {
             xiaomiBindFailedFlag = true;
         }

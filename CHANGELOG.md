@@ -3,23 +3,41 @@
 All notable changes to **ShizuShot** are documented in this file.
 
 ## v4.1.6
-- Gestures now recover by themselves: the touch listener restarts if the system kills it, and failed Shizuku connections are retried within seconds.
-- Gestures return by themselves after Shizuku or the phone restarts, without opening the app.
+A reliability update for gestures, screen recording and scrolling screenshots.
+
+**Gestures**
+- Fixed gestures that worked only sometimes. A swipe was ignored when a finger landed on the same row or column as the previous one.
+- Fixed gestures that never worked on phones that expose many touch devices. ShizuShot listened to three of them at most and could miss the real screen.
+- Gestures now return by themselves after Shizuku or the phone restarts, without opening ShizuShot. Non-root Shizuku still has to be started after a reboot.
+- The touch listener restarts itself if the system stops it, and keeps working when ShizuShot is in the background, frozen or closed.
 - Recording gestures no longer depend on the "background pop-up" permission on Xiaomi, vivo, Honor and Huawei.
-- Fixed gestures that were ignored when a finger landed on the same row or column as before, and on phones that expose many touch devices.
-- Added dedicated gestures for Partial and Scrolling Screenshot, 4-Finger Swipe Up and 5-Finger Hold (credit: @Shroud15). New installs avoid gestures the phone already uses.
-- Fixed a shutdown order that could crash the recorder before the video file was completed.
-- Fixed audio stretching, gaps and sync offset on devices that deliver audio in bursts.
-- Recordings that end with an error are now saved instead of deleted, and unplayable files are no longer reported as saved.
-- Video encoders are now tested by actually starting them, with a 720p fallback.
-- Landscape and tablet recordings keep full resolution.
-- Secure capture is retried after a temporary failure instead of staying on black screenshots.
-- Recording now detects GPUs that produce black video and switches method automatically.
-- Scrolling Screenshot joins pages pixel by pixel, including short final scrolls and sparse lists.
-- Floating buttons no longer repeat along a Scrolling Screenshot.
-- Added support for older touch drivers and more touch details in the Diagnostics Report.
-- Added a clear notice when Xiaomi System optimization, or Android 12 and 13 without root, blocks protected apps.
-- Fixed a crash before first unlock and a possible crash when the microphone is refused in the background.
+- New: separate gestures for Partial Screenshot and Scrolling Screenshot, plus 4-Finger Swipe Up and 5-Finger Long Press (credit: @Shroud15). The new gestures are off until you choose them.
+- A drawn gesture is now saved to the row it was opened from.
+- New installs avoid gestures the phone already uses, such as split screen on HyperOS. Existing choices are not changed.
+
+**Screen recording**
+- Fixed sound drifting away from the picture. On affected devices the audio track was longer than the video.
+- Fixed a shutdown order that could crash the recorder before the video was complete, leaving a file that would not play.
+- A recording that is interrupted, or during which ShizuShot is closed, is saved when it is playable. Files that cannot be played are no longer reported as saved.
+- If a video encoder fails to start, ShizuShot tries the next one, down to 720p H.264.
+- Landscape and tablet recordings keep their full resolution. "1080p" now refers to the short side.
+- ShizuShot now detects phones that record a black picture and switches to another drawing method.
+
+**Screenshots**
+- Scrolling Screenshot: floating buttons no longer repeat down the image, pages join more accurately, and the last short scroll is included.
+- Protected capture is tried again after a temporary failure instead of staying black.
+- A notice now explains why protected apps are black when Xiaomi System optimization is on, or on Android 12 and 13 without root.
+
+**Stability**
+- Fixed a crash after a restart before the phone was unlocked, and a possible crash when the microphone is refused in the background.
+- Every update now loads the new background service, and leftover touch listeners are cleaned up.
+- The Diagnostics Report now shows whether touches are detected and what happened to the last gesture.
+
+**Known limits**
+- Xiaomi / POCO HyperOS 2 and 3: protected apps stay black until System optimization is turned off.
+- Android 12 and 13: protected apps can only be captured when Shizuku runs with root.
+- DRM video (Netflix and similar) and call audio are not supported.
+- If gestures still fail on your phone, please send a Diagnostics Report from Settings -> About.
 
 ## v4.1.5
 - Fixed 1080p / HEVC screen recordings getting cut short at the end during encoder flush (`drainVideoEncoder` now resets its EOS idle counter whenever a frame drains and waits up to 1.5s after the last frame).

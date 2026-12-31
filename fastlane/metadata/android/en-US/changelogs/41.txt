@@ -1,7 +1,7 @@
 v4.1.6:
-- Gestures restart by themselves if the system stops them.
-- Fixed stretched or out-of-sync audio on some devices.
-- Interrupted recordings are saved instead of deleted.
-- Full resolution landscape and tablet recording.
-- Secure capture recovers after a temporary failure.
-- Fixed crashes at boot and in background recording.
+- Gestures: fixed swipes that were ignored, and they return by themselves after Shizuku or the phone restarts.
+- New gestures for Partial and Scrolling Screenshot, 4-finger swipe up, 5-finger long press.
+- Recording: sound stays in sync, interrupted videos are saved, full resolution in landscape.
+- Scrolling Screenshot: floating buttons no longer repeat.
+- Protected capture recovers after a temporary failure.
+- Stability fixes. Thanks to @Shroud15!
