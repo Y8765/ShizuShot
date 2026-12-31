@@ -1301,17 +1301,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         int[] actualSize = new int[]{encW, encH};
 
         try {
-            String mime = useHevc ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
-            try {
-                videoCodec = createVideoEncoder(mime, encW, encH, bitrate, fps, actualSize);
-            } catch (Throwable t) {
-                if (useHevc) {
-                    Log.w(TAG, "HEVC unavailable, falling back to AVC: " + t.getMessage());
-                    videoCodec = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, encW, encH, bitrate, fps, actualSize);
-                } else {
-                    throw t;
-                }
-            }
+            videoCodec = createBestVideoEncoder(useHevc, encW, encH, bitrate, fps, actualSize);
             encW = actualSize[0];
             encH = actualSize[1];
             inputSurface = videoCodec.createInputSurface();
@@ -1507,45 +1497,91 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         return trackIndex;
     }
 
-    private static MediaCodec createVideoEncoder(String mime, int encW, int encH, int bitrate, int fps, int[] actualSizeOut) throws Exception {
-        MediaCodec codec = MediaCodec.createEncoderByType(mime);
-        int w = encW;
-        int h = encH;
-        int br = bitrate;
+    private static MediaCodec createBestVideoEncoder(boolean useHevc, int encW, int encH, int bitrate, int fps, int[] actualSizeOut) throws Exception {
+        Throwable lastErr = null;
+        if (useHevc) {
+            try {
+                return createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, null, encW, encH, bitrate, fps, actualSizeOut);
+            } catch (Throwable t) {
+                lastErr = t;
+                Log.w(TAG, "HEVC encoder failed, falling back to AVC hardware: " + t.getMessage());
+            }
+        }
         try {
-            MediaCodecInfo.CodecCapabilities caps = codec.getCodecInfo().getCapabilitiesForType(mime);
-            MediaCodecInfo.VideoCapabilities vcaps = caps != null ? caps.getVideoCapabilities() : null;
-            if (vcaps != null) {
-                int guard = 0;
-                while (!vcaps.isSizeSupported(w, h) && w > 320 && h > 320 && guard++ < 8) {
-                    w = Math.max(16, ((int) (w * 0.85f)) & ~15);
-                    h = Math.max(16, ((int) (h * 0.85f)) & ~15);
+            return createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, null, encW, encH, bitrate, fps, actualSizeOut);
+        } catch (Throwable t) {
+            lastErr = t;
+            Log.w(TAG, "Default AVC encoder failed, falling back to Google software AVC: " + t.getMessage());
+        }
+        // Guaranteed Android CTS software AVC encoders (present on every Android 9-17 device)
+        for (String swName : new String[]{"c2.android.avc.encoder", "OMX.google.h264.encoder"}) {
+            try {
+                int swW = encW;
+                int swH = encH;
+                int maxEdge = Math.max(swW, swH);
+                if (maxEdge > 1280) {
+                    float scale = 1280f / maxEdge;
+                    swW = Math.max(16, ((int) (swW * scale)) & ~15);
+                    swH = Math.max(16, ((int) (swH * scale)) & ~15);
                 }
-                if (w != encW || h != encH) {
-                    Log.i(TAG, "Clamped video size to encoder VideoCapabilities: " + encW + "x" + encH + " -> " + w + "x" + h);
-                }
-                android.util.Range<Integer> brRange = vcaps.getBitrateRange();
-                if (brRange != null) {
-                    int clampedBr = brRange.clamp(br);
-                    if (clampedBr != br) {
-                        Log.i(TAG, "Clamped bitrate to encoder VideoCapabilities: " + br + " -> " + clampedBr);
-                        br = clampedBr;
+                MediaCodec swCodec = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, swName, swW, swH, Math.min(bitrate, 6_000_000), Math.min(fps, 24), actualSizeOut);
+                Log.i(TAG, "Using guaranteed software AVC encoder: " + swName + " (" + actualSizeOut[0] + "x" + actualSizeOut[1] + ")");
+                return swCodec;
+            } catch (Throwable t) {
+                lastErr = t;
+                Log.w(TAG, "Software encoder " + swName + " unavailable: " + t.getMessage());
+            }
+        }
+        if (lastErr instanceof Exception) throw (Exception) lastErr;
+        throw new IllegalStateException("No working video encoder found", lastErr);
+    }
+
+    private static MediaCodec createVideoEncoder(String mime, String specificCodecName, int encW, int encH, int bitrate, int fps, int[] actualSizeOut) throws Exception {
+        MediaCodec codec = (specificCodecName != null)
+                ? MediaCodec.createByCodecName(specificCodecName)
+                : MediaCodec.createEncoderByType(mime);
+        try {
+            int w = encW;
+            int h = encH;
+            int br = bitrate;
+            try {
+                MediaCodecInfo.CodecCapabilities caps = codec.getCodecInfo().getCapabilitiesForType(mime);
+                MediaCodecInfo.VideoCapabilities vcaps = caps != null ? caps.getVideoCapabilities() : null;
+                if (vcaps != null) {
+                    int guard = 0;
+                    while (!vcaps.isSizeSupported(w, h) && w > 320 && h > 320 && guard++ < 8) {
+                        w = Math.max(16, ((int) (w * 0.85f)) & ~15);
+                        h = Math.max(16, ((int) (h * 0.85f)) & ~15);
+                    }
+                    if (w != encW || h != encH) {
+                        Log.i(TAG, "Clamped video size to encoder VideoCapabilities: " + encW + "x" + encH + " -> " + w + "x" + h);
+                    }
+                    android.util.Range<Integer> brRange = vcaps.getBitrateRange();
+                    if (brRange != null) {
+                        int clampedBr = brRange.clamp(br);
+                        if (clampedBr != br) {
+                            Log.i(TAG, "Clamped bitrate to encoder VideoCapabilities: " + br + " -> " + clampedBr);
+                            br = clampedBr;
+                        }
                     }
                 }
-            }
-        } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {}
 
-        if (actualSizeOut != null && actualSizeOut.length >= 2) {
-            actualSizeOut[0] = w;
-            actualSizeOut[1] = h;
+            if (actualSizeOut != null && actualSizeOut.length >= 2) {
+                actualSizeOut[0] = w;
+                actualSizeOut[1] = h;
+            }
+            MediaFormat format = MediaFormat.createVideoFormat(mime, w, h);
+            format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+            format.setInteger(MediaFormat.KEY_BIT_RATE, br);
+            format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
+            format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            return codec;
+        } catch (Throwable t) {
+            try { codec.release(); } catch (Throwable ignored) {}
+            throw t;
         }
-        MediaFormat format = MediaFormat.createVideoFormat(mime, w, h);
-        format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        format.setInteger(MediaFormat.KEY_BIT_RATE, br);
-        format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
-        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
-        codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-        return codec;
     }
 
     /**

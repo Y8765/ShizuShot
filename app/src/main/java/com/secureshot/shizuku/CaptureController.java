@@ -818,14 +818,20 @@ public final class CaptureController {
                 if (uri != null) {
                     ContentResolver cr = appCtx.getContentResolver();
                     if (res != null && res.startsWith("OK:")) {
-                        markMediaReady(cr, uri);
-                        notifyMediaChanged();
+                        long fileSize = queryMediaSize(cr, uri);
+                        if (fileSize <= 0L) {
+                            cr.delete(uri, null, null);
+                            toast(appCtx, loc(appCtx).getString(R.string.toast_record_stop_failed, "empty video file"));
+                        } else {
+                            markMediaReady(cr, uri);
+                            triggerMediaScanner(appCtx, cr, uri, "video/mp4");
+                            notifyMediaChanged();
 
-                        vibrateClick(appCtx);
-                        // Show exact OxygenOS "שמור ב״תמונות״" top Live Alert banner!
-                        OverlayHelper.showSavedBanner(appCtx, uri);
-                        Bitmap thumb = extractVideoThumb(appCtx, uri);
-                        postSavedNotification(appCtx, uri, "video/mp4", thumb, true);
+                            vibrateClick(appCtx);
+                            OverlayHelper.showSavedBanner(appCtx, uri);
+                            Bitmap thumb = extractVideoThumb(appCtx, uri);
+                            postSavedNotification(appCtx, uri, "video/mp4", thumb, true);
+                        }
                     } else {
                         cr.delete(uri, null, null);
                         toast(appCtx, loc(appCtx).getString(R.string.toast_record_stop_failed, res));
@@ -880,6 +886,27 @@ public final class CaptureController {
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
             cr.update(uri, done, null, null);
         }
+    }
+
+    private static long queryMediaSize(ContentResolver cr, Uri uri) {
+        try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "r")) {
+            if (pfd != null) {
+                long sz = pfd.getStatSize();
+                if (sz >= 0L) return sz;
+            }
+        } catch (Throwable ignored) {}
+        return 1L; // assume valid if stat unavailable
+    }
+
+    private static void triggerMediaScanner(Context appCtx, ContentResolver cr, Uri uri, String mime) {
+        try (android.database.Cursor c = cr.query(uri, new String[]{MediaStore.MediaColumns.DATA}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String path = c.getString(0);
+                if (path != null && !path.isEmpty()) {
+                    android.media.MediaScannerConnection.scanFile(appCtx, new String[]{path}, new String[]{mime}, null);
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     private int[] computeSystemBarCrop(Context ctx) {

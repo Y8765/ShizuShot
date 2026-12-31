@@ -2,6 +2,10 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.4
+- Added automatic universal video encoder fallback (`HEVC HW` -> `AVC HW` -> Google CTS software AVC `c2.android.avc.encoder` / `OMX.google.h264.encoder`) with proper codec cleanup so screen recording works reliably on every Android 9 to 17+ device even if a hardware encoder rejects configuration.
+- Added explicit `MediaScannerConnection.scanFile` indexing and empty-file verification when finishing screen recordings so saved MP4s appear immediately in all OEM galleries.
+
 ## v4.1.3
 - Shortened the `Open` action label across all 20 languages so all 5 Gallery media viewer buttons stay crisp on a single line with zero clipping.
 - Added a **Xiaomi / HyperOS Setup Tip** entry directly in **Settings -> About** with a direct **Developer Options** shortcut (including scroll hint to `miui_optimization`).
