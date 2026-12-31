@@ -105,7 +105,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 if (pickedPath != null && !pickedPath.isEmpty()) {
                     Prefs.setSaveFolder(this, pickedPath);
                     updateOptionLabels();
-                    loadGallery();
+                    refreshMedia();
                     Toast.makeText(this, getString(R.string.toast_save_folder, Prefs.getImageRelativePath(this)), Toast.LENGTH_SHORT).show();
                 }
             });
