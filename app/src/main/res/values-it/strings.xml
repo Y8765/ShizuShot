@@ -117,8 +117,6 @@
     <string name="g_3f_up">Scorrimento a 3 dita verso l\'alto</string>
     <string name="g_3f_hold">Pressione prolungata a 3 dita</string>
     <string name="g_4f_down">Scorrimento a 4 dita verso il basso</string>
-    <string name="g_4f_up">Scorrimento a 4 dita verso l\'alto</string>
-    <string name="g_5f_hold">Pressione prolungata a 5 dita</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Salva</string>

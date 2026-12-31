@@ -3,6 +3,7 @@ package com.secureshot.shizuku;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import com.secureshot.shizuku.IGestureCallback;
+import com.secureshot.shizuku.ICaptureCallback;
 
 interface ISecureCaptureService {
     void destroy() = 16777114;
@@ -21,5 +22,5 @@ interface ISecureCaptureService {
     String getSystemGestureConflicts() = 13;
     boolean injectScrollSwipe(int x, int yStart, int yEnd, int durationMs) = 14;
     void configureWakeTarget(String appPackage, String daemonToken, int action1, int action2) = 15;
-    void setExtraGestures(int partialType, int scrollType, IGestureCallback callback) = 16;
+    String captureWithCallback(in ParcelFileDescriptor pfd, boolean asJpeg, int cropLeft, int cropTop, int cropRight, int cropBottom, ICaptureCallback callback) = 16;
 }

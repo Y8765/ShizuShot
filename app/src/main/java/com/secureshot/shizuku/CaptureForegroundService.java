@@ -36,6 +36,9 @@ public class CaptureForegroundService extends Service {
     public static final String EXTRA_DAEMON_TOKEN = "daemon_token";
 
     private BroadcastReceiver screenOffReceiver;
+    // While a recording uses system audio, every startForeground call must keep the projection type:
+    // Android stops the projection, and the sound with it, when the type disappears.
+    private boolean projectionActive = false;
 
     private static Intent baseIntent(Context ctx, String action) {
         Intent i = new Intent(ctx, CaptureForegroundService.class);
@@ -238,10 +241,11 @@ public class CaptureForegroundService extends Service {
                 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                 : 0;
         int baseType = plainType;
-        if (recording && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+        if ((recording || projectionActive) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             baseType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
         }
-        int projection = (recording && withProjection) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
+        if (withProjection) projectionActive = true;
+        int projection = projectionActive ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
         // Android 14+ can refuse the microphone type in the background, so retry without it.
         for (int type : new int[]{baseType | projection, plainType | projection, plainType}) {
             try {
@@ -258,6 +262,7 @@ public class CaptureForegroundService extends Service {
     }
 
     private void stopSelfSafely() {
+        projectionActive = false;
         unregisterScreenOff();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();

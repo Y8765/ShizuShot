@@ -117,8 +117,6 @@
     <string name="g_3f_up">Przesunięcie 3 palcami w górę</string>
     <string name="g_3f_hold">Przytrzymanie 3 palcami</string>
     <string name="g_4f_down">Przesunięcie 4 palcami w dół</string>
-    <string name="g_4f_up">Przesunięcie 4 palcami w górę</string>
-    <string name="g_5f_hold">Przytrzymanie 5 palcami</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Zapisz</string>

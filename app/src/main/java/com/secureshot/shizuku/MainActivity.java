@@ -343,8 +343,6 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         findViewById(R.id.row_quick_gesture).setOnClickListener(v -> showGestureTypePicker(1));
         View rowG2Home = findViewById(R.id.row_quick_gesture2);
         if (rowG2Home != null) rowG2Home.setOnClickListener(v -> showGestureTypePicker(2));
-        findViewById(R.id.row_quick_gesture3).setOnClickListener(v -> showGestureTypePicker(3));
-        findViewById(R.id.row_quick_gesture4).setOnClickListener(v -> showGestureTypePicker(4));
         findViewById(R.id.row_hover_position).setOnClickListener(v -> showHoverPositionPicker());
         refreshHoverPositionLabel();
 
@@ -488,7 +486,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     int deleted = 0;
                     for (Uri u : new ArrayList<>(selectedUris)) {
                         try {
-                            if (getContentResolver().delete(u, null, null) > 0) deleted++;
+                            if (CaptureController.deleteMedia(this, u)) deleted++;
                         } catch (Throwable ignored) {}
                     }
                     exitSelectionMode();
@@ -541,7 +539,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     else if (which == 1) OverlayHelper.shareMedia(this, it.uri, it.mime);
                     else if (which == 2) {
                         try {
-                            getContentResolver().delete(it.uri, null, null);
+                            CaptureController.deleteMedia(this, it.uri);
                             Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
                             refreshMedia();
                         } catch (Throwable ignored) {}
@@ -607,8 +605,6 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         findViewById(R.id.row_gesture).setOnClickListener(v -> showGestureActionPicker(false));
 
         findViewById(R.id.row_gesture2_type).setOnClickListener(v -> showGestureTypePicker(2));
-        findViewById(R.id.row_gesture3_type).setOnClickListener(v -> showGestureTypePicker(3));
-        findViewById(R.id.row_gesture4_type).setOnClickListener(v -> showGestureTypePicker(4));
 
         findViewById(R.id.row_gesture2_action).setOnClickListener(v -> showGestureActionPicker(true));
 
@@ -858,6 +854,14 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         new MaterialAlertDialogBuilder(this)
                 .setTitle(isSecond ? R.string.set_gesture2_action : R.string.dlg_gesture_action_title)
                 .setSingleChoiceItems(items, cur, (d, which) -> {
+                    int otherType = gestureTypeOf(isSecond ? 1 : 2);
+                    int thisType = isSecond ? Prefs.getGesture2Type(this) : Prefs.getGestureType(this);
+                    if (which > 0 && thisType > 0 && thisType == otherType) {
+                        int otherAction = isSecond ? Prefs.getThreeFingerAction(this) : Prefs.getGesture2Action(this);
+                        Toast.makeText(this, getString(R.string.toast_gesture_already_used, items[otherAction]), Toast.LENGTH_LONG).show();
+                        d.dismiss();
+                        return;
+                    }
                     if (isSecond) Prefs.setGesture2Action(this, which);
                     else Prefs.setThreeFingerAction(this, which);
                     updateOptionLabels();
@@ -867,8 +871,6 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     }
 
     private int gestureTypeOf(int slot) {
-        if (slot == 4) return Prefs.getGesture4Type(this);
-        if (slot == 3) return Prefs.getGesture3Type(this);
         if (slot == 2) return Prefs.getGesture2Action(this) > 0 ? Prefs.getGesture2Type(this) : 0;
         return Prefs.getThreeFingerAction(this) > 0 ? Prefs.getGestureType(this) : 0;
     }
@@ -886,9 +888,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.g_3f_up),
                 getString(R.string.g_3f_hold),
                 getString(R.string.g_4f_down),
-                getString(R.string.g_custom_drawn),
-                getString(R.string.g_4f_up),
-                getString(R.string.g_5f_hold)
+                getString(R.string.g_custom_drawn)
         };
         String[] actionLabels = {
                 getString(R.string.val_off),
@@ -898,14 +898,11 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.card_area_record_title),
                 getString(R.string.card_scroll_title)
         };
-        int curType = slot == 1 ? Prefs.getGestureType(this) : slot == 2 ? Prefs.getGesture2Type(this) : gestureTypeOf(slot);
+        int curType = slot == 2 ? Prefs.getGesture2Type(this) : Prefs.getGestureType(this);
         java.util.Map<Integer, String> inUseBy = new java.util.HashMap<>();
-        for (int other = 1; other <= 4; other++) {
-            int type = gestureTypeOf(other);
-            if (other == slot || type <= 0) continue;
-            int action = other == 1 ? Prefs.getThreeFingerAction(this) : other == 2 ? Prefs.getGesture2Action(this) : other == 3 ? 2 : 5;
-            inUseBy.put(type, actionLabels[Math.max(0, Math.min(actionLabels.length - 1, action))]);
-        }
+        int otherType = gestureTypeOf(slot == 2 ? 1 : 2);
+        int otherAction = slot == 2 ? Prefs.getThreeFingerAction(this) : Prefs.getGesture2Action(this);
+        if (otherType > 0) inUseBy.put(otherType, actionLabels[Math.max(0, Math.min(actionLabels.length - 1, otherAction))]);
 
         java.util.Set<String> sysConflicts = new java.util.HashSet<>();
         String conflictCsv = CaptureController.get().getSystemGestureConflicts();
@@ -966,8 +963,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
 
         // 3. Pinned non-scrolling action buttons at bottom (Draw Gesture + Cancel / Save)
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(slot == 1 ? getString(R.string.set_gesture_type) : slot == 2 ? getString(R.string.set_gesture2_type)
-                        : getString(slot == 3 ? R.string.card_partial_title : R.string.card_scroll_title))
+                .setTitle(slot == 2 ? R.string.set_gesture2_type : R.string.set_gesture_type)
                 .setView(root)
                 .create();
 
@@ -1018,9 +1014,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 openGestureDrawing(slot);
                 return;
             }
-            if (slot == 4) Prefs.setGesture4Type(this, selected[0]);
-            else if (slot == 3) Prefs.setGesture3Type(this, selected[0]);
-            else if (slot == 2) Prefs.setGesture2Type(this, selected[0]);
+            if (slot == 2) Prefs.setGesture2Type(this, selected[0]);
             else Prefs.setGestureType(this, selected[0]);
             if (selected[0] > 0 && sysConflicts.contains(String.valueOf(selected[0]))) {
                 Toast.makeText(this, R.string.toast_gesture_system_conflict, Toast.LENGTH_LONG).show();
@@ -1119,9 +1113,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.g_3f_up),
                 getString(R.string.g_3f_hold),
                 getString(R.string.g_4f_down),
-                getString(R.string.g_custom_drawn) + " (" + Prefs.getCustomGestureFingers(this) + ")",
-                getString(R.string.g_4f_up),
-                getString(R.string.g_5f_hold)
+                getString(R.string.g_custom_drawn) + " (" + Prefs.getCustomGestureFingers(this) + ")"
         };
         int gt = Math.max(0, Math.min(gTypes.length - 1, Prefs.getGestureType(this)));
         gestureTypeValue.setText(gTypes[gt]);
@@ -1140,12 +1132,6 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         int gt2 = Math.max(0, Math.min(gTypes.length - 1, Prefs.getGesture2Type(this)));
         int ga2 = Math.max(0, Math.min(gLabels.length - 1, Prefs.getGesture2Action(this)));
         if (gesture2TypeValue != null) gesture2TypeValue.setText(gTypes[gt2]);
-        int gt3 = Prefs.getGesture3Type(this);
-        int gt4 = Prefs.getGesture4Type(this);
-        ((TextView) findViewById(R.id.val_gesture3_type)).setText(gTypes[gt3]);
-        ((TextView) findViewById(R.id.val_gesture4_type)).setText(gTypes[gt4]);
-        ((TextView) findViewById(R.id.val_quick_gesture3_summary)).setText(gt3 > 0 ? gTypes[gt3] : getString(R.string.val_off_tap));
-        ((TextView) findViewById(R.id.val_quick_gesture4_summary)).setText(gt4 > 0 ? gTypes[gt4] : getString(R.string.val_off_tap));
         if (gesture2ActionValue != null) gesture2ActionValue.setText(gLabels[ga2]);
 
         saveFolderValue.setText(Prefs.getImageRelativePath(this));

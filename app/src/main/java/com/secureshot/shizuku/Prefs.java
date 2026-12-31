@@ -25,8 +25,6 @@ public final class Prefs {
     private static final String KEY_GESTURE_TYPE = "gesture_type";
     private static final String KEY_GESTURE2_ACTION = "gesture2_action";
     private static final String KEY_GESTURE2_TYPE = "gesture2_type";
-    private static final String KEY_GESTURE3_TYPE = "gesture3_type";
-    private static final String KEY_GESTURE4_TYPE = "gesture4_type";
     private static final String KEY_DAEMON_TOKEN = "daemon_wake_token";
     private static final String KEY_SETUP_DONE = "setup_completed";
     private static final String KEY_HOVER_ENABLED = "hover_enabled";
@@ -98,7 +96,8 @@ public final class Prefs {
 
     // 0 = Off, 1 = 3-Finger Down, 2 = 3-Finger Right (default - no OnePlus conflict),
     // 3 = 3-Finger Left, 4 = 3-Finger Up, 5 = 3-Finger Long-Press, 6 = 4-Finger Down
-    public static int getGestureType(Context ctx) { return sp(ctx).getInt(KEY_GESTURE_TYPE, 2); }
+    public static int getGestureType(Context ctx) { return knownGesture(sp(ctx).getInt(KEY_GESTURE_TYPE, 2), 2); }
+    private static int knownGesture(int type, int fallback) { return type >= 0 && type <= 7 ? type : fallback; }
     public static void setGestureType(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE_TYPE, type).apply(); }
 
     /**
@@ -113,7 +112,7 @@ public final class Prefs {
         int second = getGesture2Type(ctx);
         if (!used.contains(String.valueOf(first)) && !used.contains(String.valueOf(second))) return false;
         java.util.List<Integer> free = new java.util.ArrayList<>();
-        for (int t : new int[]{first, second, 6, 8, 4, 1}) {
+        for (int t : new int[]{first, second, 6, 4, 1}) {
             if (!used.contains(String.valueOf(t)) && !free.contains(t)) free.add(t);
         }
         if (free.size() < 2) return false;
@@ -124,7 +123,7 @@ public final class Prefs {
     // Second independent gesture (default 3 = 3-Finger Left, default action = 3 Screen Record)
     public static int getGesture2Type(Context ctx) {
         SharedPreferences p = sp(ctx);
-        if (p.contains(KEY_GESTURE2_TYPE)) return p.getInt(KEY_GESTURE2_TYPE, 3);
+        if (p.contains(KEY_GESTURE2_TYPE)) return knownGesture(p.getInt(KEY_GESTURE2_TYPE, 3), 3);
         return getGestureType(ctx) == 3 ? 0 : 3;
     }
     public static void setGesture2Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE2_TYPE, type).apply(); }
@@ -132,16 +131,9 @@ public final class Prefs {
     public static int getGesture2Action(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_ACTION, 3); }
     public static void setGesture2Action(Context ctx, int action) { sp(ctx).edit().putInt(KEY_GESTURE2_ACTION, action).apply(); }
 
-    // Dedicated gestures, off by default: 3 = partial screenshot, 4 = scrolling screenshot
-    public static int getGesture3Type(Context ctx) { return sp(ctx).getInt(KEY_GESTURE3_TYPE, 0); }
-    public static void setGesture3Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE3_TYPE, type).apply(); }
-    public static int getGesture4Type(Context ctx) { return sp(ctx).getInt(KEY_GESTURE4_TYPE, 0); }
-    public static void setGesture4Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE4_TYPE, type).apply(); }
-
     public static boolean isAnyGestureEnabled(Context ctx) {
         return (getThreeFingerAction(ctx) > 0 && getGestureType(ctx) > 0)
-                || (getGesture2Action(ctx) > 0 && getGesture2Type(ctx) > 0)
-                || getGesture3Type(ctx) > 0 || getGesture4Type(ctx) > 0;
+                || (getGesture2Action(ctx) > 0 && getGesture2Type(ctx) > 0);
     }
 
     public static synchronized String getDaemonToken(Context ctx) {
@@ -277,8 +269,6 @@ public final class Prefs {
                 .remove(KEY_GESTURE_TYPE)
                 .remove(KEY_GESTURE2_ACTION)
                 .remove(KEY_GESTURE2_TYPE)
-                .remove(KEY_GESTURE3_TYPE)
-                .remove(KEY_GESTURE4_TYPE)
                 .remove(KEY_HOVER_ENABLED)
                 .remove(KEY_HOVER_POS)
                 .remove(KEY_HOVER_X)

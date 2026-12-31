@@ -117,8 +117,6 @@
     <string name="g_3f_up">Свайп 3 пальцами вверх</string>
     <string name="g_3f_hold">Удержание 3 пальцами</string>
     <string name="g_4f_down">Свайп 4 пальцами вниз</string>
-    <string name="g_4f_up">Свайп 4 пальцами вверх</string>
-    <string name="g_5f_hold">Удержание 5 пальцами</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Сохранить</string>

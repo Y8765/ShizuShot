@@ -33,6 +33,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private final AtomicBoolean paused = new AtomicBoolean(false);
 
     private Thread recordThread;
+    private volatile Thread activeRecordThread;
+    private volatile java.util.concurrent.CountDownLatch firstFrameLatch;
     private volatile String lastRecordError = null;
     private volatile int recordedFrames = 0;
     private volatile long activeElapsedMs = 0L;
@@ -45,14 +47,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private IBinder.DeathRecipient deathRecipient;
 
     // Multi-gesture detector via /dev/input (UID 2000 group input, 0% CPU when idle)
-    // 0=Off, 1=3F Down, 2=3F Right, 3=3F Left, 4=3F Up, 5=3F Long-Press, 6=4F Down, 7=Custom, 8=4F Up, 9=5F Hold
+    // 0=Off, 1=3F Down, 2=3F Right, 3=3F Left, 4=3F Up, 5=3F Long-Press, 6=4F Down, 7=Custom
     private final AtomicBoolean gestureEnabled = new AtomicBoolean(false);
     private volatile int activeGestureType = 0;
     private volatile int activeGestureType2 = 0;
-    // Dedicated gestures: slot 2 = partial screenshot, slot 3 = scrolling screenshot
-    private volatile int activeGestureType3 = 0;
-    private volatile int activeGestureType4 = 0;
-    private volatile int[] gestureModes = new int[4];
+    private volatile int[] gestureModes = new int[2]; // types that are really active, by slot
     private volatile int activeGestureAction = 1;
     private volatile int activeGestureAction2 = 3;
     private volatile String wakeAppPackage = "com.shizushot.app";
@@ -61,11 +60,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile float[] customGesturePattern = null;
     private volatile IGestureCallback gestureCallback;
     private volatile IGestureCallback gestureCallback2;
-    private volatile IGestureCallback gestureCallback3;
     // One supervisor thread owns the getevent readers and restarts them whenever they die.
     private final Object detectorLock = new Object();
     private Thread detectorThread;
     private volatile int detectorRestarts = 0;
+    private volatile int detectorGeneration = 0;
     private volatile String lastDispatchResult = "none";
     private volatile long touchReports = 0L;
     private volatile int maxFingersSeen = 0;
@@ -107,12 +106,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile String lastCaptureStrategy = "none";
     private volatile String lastCaptureResult = "none";
     private volatile String lastCaptureTrace = "";
+    private volatile String lastShotTiming = "none";
 
     @Override
     public void destroy() {
         setGestureMode(0, null);
         setGestureMode2(0, null);
-        setExtraGestures(0, 0, null);
         stopRecording();
         System.exit(0);
     }
@@ -144,41 +143,48 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             lastDispatchResult = "dropped stale action=" + action;
             return;
         }
-        if (cb != null) {
-            try {
-                if (cb.asBinder().pingBinder() && cb.onGestureAction(action)) {
-                    lastDispatchResult = "app handled action=" + action;
-                    return;
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "Binder gesture callback failed, waking app via shell: " + t.getMessage());
-            }
-        }
         final String pkg = wakeAppPackage;
         final String tok = wakeDaemonToken;
-        if (pkg == null || pkg.isEmpty() || tok == null || tok.isEmpty()) {
-            lastDispatchResult = "no wake target, action=" + action;
-            return;
+        String error = "no wake target";
+        if (pkg != null && !pkg.isEmpty() && tok != null && !tok.isEmpty()) {
+            // Go through the system first. Calling straight into a background app that Android has
+            // frozen blocks for about a second and gets the app killed.
+            String serviceAction = null;
+            if (action == 1) serviceAction = "ACTION_SCREENSHOT";
+            else if (action == 5) serviceAction = "ACTION_SCROLL_SHOT";
+            else if (action == 3 && recording.get()) serviceAction = "ACTION_STOP_RECORD";
+            else if (action == 2 && !CaptureController.blocksBackgroundActivities()) serviceAction = "ACTION_PARTIAL_SCREENSHOT";
+            else if (action == 4 && !CaptureController.blocksBackgroundActivities()) serviceAction = "ACTION_PARTIAL_RECORD_PICKER";
+            if (serviceAction != null) {
+                error = runAm("start-foreground-service",
+                        "-n", pkg + "/com.secureshot.shizuku.CaptureForegroundService",
+                        "-a", "com.secureshot.shizuku." + serviceAction,
+                        "--es", "daemon_token", tok,
+                        "--el", "delay_ms", "50");
+            }
+            if (serviceAction == null || !error.isEmpty()) {
+                error = runAm("start",
+                        "-n", pkg + "/com.secureshot.shizuku.GestureTriggerActivity",
+                        "--ei", "action", String.valueOf(action),
+                        "--es", "daemon_token", tok,
+                        "--activity-no-animation",
+                        "--activity-exclude-from-recents");
+            }
+            if (error.isEmpty()) {
+                lastDispatchResult = "action=" + action + " delivered in " + (SystemClock.elapsedRealtime() - triggeredAt) + " ms";
+                return;
+            }
+            Log.w(TAG, "Gesture wake failed: " + error);
         }
-        String result = null;
-        if (action == 1 || (action == 3 && recording.get())) {
-            // No screen is needed, so start the service directly and leave the current app undisturbed
-            result = runAm("start-foreground-service",
-                    "-n", pkg + "/com.secureshot.shizuku.CaptureForegroundService",
-                    "-a", "com.secureshot.shizuku." + (action == 1 ? "ACTION_SCREENSHOT" : "ACTION_STOP_RECORD"),
-                    "--es", "daemon_token", tok,
-                    "--el", "delay_ms", "50");
+        try {
+            if (cb != null && cb.asBinder().pingBinder() && cb.onGestureAction(action)) {
+                lastDispatchResult = "action=" + action + " delivered by binder (" + error + ")";
+                return;
+            }
+        } catch (Throwable t) {
+            error += ", binder: " + t.getMessage();
         }
-        if (result == null || !result.isEmpty()) {
-            result = runAm("start",
-                    "-n", pkg + "/com.secureshot.shizuku.GestureTriggerActivity",
-                    "--ei", "action", String.valueOf(action),
-                    "--es", "daemon_token", tok,
-                    "--activity-no-animation",
-                    "--activity-exclude-from-recents");
-        }
-        lastDispatchResult = "shell wake action=" + action + (result.isEmpty() ? " OK" : " failed: " + result);
-        if (!result.isEmpty()) Log.w(TAG, "Gesture wake failed: " + result);
+        lastDispatchResult = "action=" + action + " failed: " + error;
     }
 
     /** Runs `am`. Returns "" on success or a short reason (am often exits 0 while printing an error). */
@@ -220,23 +226,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         syncGestureLoopState();
     }
 
-    @Override
-    public synchronized void setExtraGestures(int partialType, int scrollType, IGestureCallback callback) {
-        gestureCallback3 = callback;
-        activeGestureType3 = partialType;
-        activeGestureType4 = scrollType;
-        syncGestureLoopState();
-    }
-
     private void syncGestureLoopState() {
         int[] m = {
                 gestureCallback != null ? activeGestureType : 0,
-                gestureCallback2 != null ? activeGestureType2 : 0,
-                gestureCallback3 != null ? activeGestureType3 : 0,
-                gestureCallback3 != null ? activeGestureType4 : 0
+                gestureCallback2 != null ? activeGestureType2 : 0
         };
         gestureModes = m;
-        boolean anyActive = m[0] > 0 || m[1] > 0 || m[2] > 0 || m[3] > 0;
+        boolean anyActive = m[0] > 0 || m[1] > 0;
         gestureEnabled.set(anyActive);
         if (anyActive) {
             ensureDetectorRunning();
@@ -277,6 +273,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 }
             }
             long startedAt = SystemClock.elapsedRealtime();
+            int generation = detectorGeneration;
             try {
                 launchGestureDetectors();
             } catch (Throwable t) {
@@ -288,6 +285,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     detectorThread = null;
                     return;
                 }
+                if (generation != detectorGeneration) continue; // stopped on purpose, start again at once
                 detectorRestarts++;
                 try { detectorLock.wait(backoffMs); } catch (InterruptedException ignored) {}
             }
@@ -414,6 +412,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     }
 
     private void stopAllGestureProcesses() {
+        synchronized (detectorLock) {
+            detectorGeneration++;
+            detectorLock.notifyAll();
+        }
         for (Process p : gestureProcesses) {
             if (p != null) {
                 try { p.destroy(); } catch (Throwable ignored) {}
@@ -430,9 +432,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 .append(uid == 0 ? " (root)" : (uid == 2000 ? " (shell)" : " (other)")).append("\n");
         sb.append("Gesture Enabled: ").append(gestureEnabled.get())
                 .append(", Mode: ").append(activeGestureType)
-                .append(", Gesture2 Mode: ").append(activeGestureType2)
-                .append(", Partial: ").append(activeGestureType3)
-                .append(", Scroll: ").append(activeGestureType4).append("\n");
+                .append(", Gesture2 Mode: ").append(activeGestureType2).append("\n");
         sb.append("System Conflicts: ").append(getSystemGestureConflicts()).append("\n");
         if (lastMatchedGestureKeys != null && !lastMatchedGestureKeys.isEmpty()) {
             sb.append("System Gesture Keys: ").append(lastMatchedGestureKeys).append("\n");
@@ -450,6 +450,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         sb.append("\n--- Capture Engine ---\n");
         sb.append("Active Capture Strategy: ").append(lastCaptureStrategy).append("\n");
         sb.append("Last Capture Result: ").append(lastCaptureResult).append("\n");
+        sb.append("Last Shot Timing: ").append(lastShotTiming).append("\n");
         if (lastCaptureTrace != null && !lastCaptureTrace.isEmpty()) {
             sb.append("Strategy Probe Trace: ").append(lastCaptureTrace).append("\n");
         }
@@ -602,18 +603,21 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             return;
         }
         // Foldables: every panel restarts on its own, so one bad panel never stops the other.
+        final int generation = detectorGeneration; // turning gestures off and on restarts every worker
         java.util.List<Thread> workers = new java.util.ArrayList<>();
         for (int i = 0; i < devices.size(); i++) {
             final String[] info = devices.get(i);
             Thread t = new Thread(() -> {
                 long backoffMs = 500L;
-                while (wantsDetector()) {
+                while (wantsDetector() && generation == detectorGeneration) {
                     long startedAt = SystemClock.elapsedRealtime();
                     runGestureDetectorOnDevice(info);
-                    if (!wantsDetector()) break;
+                    if (!wantsDetector() || generation != detectorGeneration) break;
                     detectorRestarts++;
                     backoffMs = nextBackoff(backoffMs, SystemClock.elapsedRealtime() - startedAt);
-                    try { Thread.sleep(backoffMs); } catch (InterruptedException ignored) { break; }
+                    synchronized (detectorLock) {
+                        try { detectorLock.wait(backoffMs); } catch (InterruptedException ignored) { break; }
+                    }
                 }
             }, "SecureGestureLoop-" + i);
             workers.add(t);
@@ -660,6 +664,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 boolean recordingCustomStroke = false;
                 boolean protocolA = false;      // older drivers list contacts without slots
                 boolean contactHasPos = false;
+                final AtomicBoolean armed = new AtomicBoolean(true); // one trigger per touch
 
                 String line;
                 while ((gestureEnabled.get() || touchTrackingForRecording) && (line = br.readLine()) != null) {
@@ -732,7 +737,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
                         final int[] modes = gestureModes;
                         boolean wantTouches = touchTrackingForRecording;
-                        boolean anyMode = modes[0] > 0 || modes[1] > 0 || modes[2] > 0 || modes[3] > 0;
+                        boolean anyMode = modes[0] > 0 || modes[1] > 0;
                         if (!anyMode && !wantTouches) continue;
 
                         long now = SystemClock.elapsedRealtime();
@@ -740,6 +745,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         for (int s = 0; s < 10; s++) {
                             if (slotActive[s]) activeCount++;
                         }
+                        if (activeCount < 3) armed.set(true);
                         touchReports++;
                         if (activeCount > maxFingersSeen) maxFingersSeen = activeCount;
                         // Refresh display rotation once at the start of a new touch gesture (0 overhead during swipes/idle)
@@ -813,7 +819,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
                         }
 
-                        boolean fourFinger = slotOf(modes, 6) >= 0 || slotOf(modes, 8) >= 0;
+                        boolean fourFinger = slotOf(modes, 6) >= 0;
                         int triggered = -1;
                         for (int g = 0; g < modes.length && triggered < 0; g++) {
                             if (matchesDirectionalGesture(modes[g], fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt)) triggered = g;
@@ -877,12 +883,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             }
                         }
 
-                        // Long press: 3 fingers (type 5) or 5 fingers (type 9), held still for 420 ms
-                        final int hold3 = slotOf(modes, 5);
-                        final int hold5 = slotOf(modes, 9);
-                        int holding = -1;
-                        if (hold5 >= 0 && activeCount >= 5 && stillCnt >= 5) holding = hold5;
-                        else if (hold3 >= 0 && stillCnt >= 3 && activeCount >= 3 && (hold5 < 0 || activeCount == 3)) holding = hold3;
+                        // Long press: 3 fingers held still for 420 ms
+                        int holding = (activeCount >= 3 && stillCnt >= 3) ? slotOf(modes, 5) : -1;
                         if (holding != heldSlot) {
                             heldSlot = holding;
                             if (holdFuture != null) holdFuture.cancel(false);
@@ -893,15 +895,15 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                 holdFuture = holdTimer.schedule(() -> {
                                     long fireNow = SystemClock.elapsedRealtime();
                                     if (!gestureEnabled.get() || gestureModes[slot] != holdType
-                                            || fireNow - lastGlobalTriggerMs <= 1500L) return;
-                                    lastGlobalTriggerMs = fireNow;
+                                            || !armed.get() || !claimTrigger(fireNow)) return;
+                                    armed.set(false);
                                     dispatchSlot(slot);
                                 }, 420L, java.util.concurrent.TimeUnit.MILLISECONDS);
                             }
                         }
 
-                        if (triggered >= 0 && (now - lastGlobalTriggerMs > 1500L)) {
-                            lastGlobalTriggerMs = now;
+                        if (triggered >= 0 && armed.get() && claimTrigger(now)) {
+                            armed.set(false);
                             java.util.Arrays.fill(slotStartSet, false);
                             dispatchSlot(triggered);
                         }
@@ -918,6 +920,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
+    /** Several readers can see the same touch, but only one of them may act on it. */
+    private synchronized boolean claimTrigger(long now) {
+        if (now - lastGlobalTriggerMs <= 1000L) return false;
+        lastGlobalTriggerMs = now;
+        return true;
+    }
+
     private static int slotOf(int[] modes, int type) {
         for (int i = 0; i < modes.length; i++) if (modes[i] == type) return i;
         return -1;
@@ -925,8 +934,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
     private void dispatchSlot(int slot) {
         if (slot == 0) dispatchGestureTrigger(activeGestureAction, gestureCallback);
-        else if (slot == 1) dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
-        else dispatchGestureTrigger(slot == 2 ? 2 : 5, gestureCallback3);
+        else dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
     }
 
     private static boolean matchesDirectionalGesture(int mode, boolean fourFingerInUse, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
@@ -936,7 +944,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         if (mode == 3) return activeCount >= 3 && leftCnt >= 3;
         if (mode == 4) return activeCount >= 3 && upCnt >= 3;
         if (mode == 6) return activeCount >= 4 && downCnt >= 4;
-        if (mode == 8) return activeCount >= 4 && upCnt >= 4;
         return false;
     }
 
@@ -1175,6 +1182,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     @Override
     public String captureToFd(ParcelFileDescriptor pfd, boolean asJpeg,
                               int cropLeft, int cropTop, int cropRight, int cropBottom) {
+        return captureWithCallback(pfd, asJpeg, cropLeft, cropTop, cropRight, cropBottom, null);
+    }
+
+    @Override
+    public String captureWithCallback(ParcelFileDescriptor pfd, boolean asJpeg,
+                                      int cropLeft, int cropTop, int cropRight, int cropBottom,
+                                      ICaptureCallback callback) {
+        final long startedAt = SystemClock.elapsedRealtime();
         if (pfd == null) {
             return "ERR:null fd";
         }
@@ -1183,6 +1198,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             RawCapture raw = captureRaw(true);
             if (raw == null || raw.bitmap == null) {
                 return "ERR:capture returned null on all API paths";
+            }
+            final long capturedAt = SystemClock.elapsedRealtime();
+            if (callback != null) {
+                // The picture is taken: let the app react now, encoding a large PNG takes much longer
+                try { callback.onCaptured(); } catch (Throwable ignored) {}
             }
             Bitmap swBmp = null;
             Bitmap outBmp = null;
@@ -1202,6 +1222,15 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     outBmp = Bitmap.createBitmap(swBmp, cl, ct, cr - cl, cb - ct);
                 }
 
+                if (callback != null) {
+                    try {
+                        float k = 512f / Math.max(outBmp.getWidth(), outBmp.getHeight());
+                        Bitmap thumb = Bitmap.createScaledBitmap(outBmp, Math.max(1, Math.round(outBmp.getWidth() * k)),
+                                Math.max(1, Math.round(outBmp.getHeight() * k)), true);
+                        callback.onThumbnail(thumb);
+                    } catch (Throwable ignored) {}
+                }
+
                 Bitmap.CompressFormat fmt = asJpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG;
                 int quality = asJpeg ? 95 : 100;
                 boolean ok = outBmp.compress(fmt, quality, fos);
@@ -1209,6 +1238,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 if (!ok) {
                     return "ERR:compress failed";
                 }
+                lastShotTiming = "capture " + (capturedAt - startedAt) + " ms, save " + (SystemClock.elapsedRealtime() - capturedAt) + " ms";
                 boolean hyperOsBlocked = false;
                 if ("Fallback:screencap".equals(lastCaptureStrategy)) {
                     String mfg = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.US);
@@ -1242,7 +1272,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             closeQuietly(audioPcmInFd);
             return "ERR:null fd";
         }
-        if (!recording.compareAndSet(false, true)) {
+        // The previous recording may still be writing its file; two at once would stop each other
+        Thread previous = activeRecordThread;
+        if (previous != null && previous.isAlive()) {
+            try { previous.join(5000); } catch (InterruptedException ignored) {}
+        }
+        if ((previous != null && previous.isAlive()) || !recording.compareAndSet(false, true)) {
             closeQuietly(pfd);
             closeQuietly(audioPcmInFd);
             return "ERR:already recording";
@@ -1315,7 +1350,16 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         recordThread = new Thread(
                 () -> runRecordLoop(pfd, audioPcmInFd, firstCapture, finalCrop, encW, encH, targetFps, bitrate, useHevc, showTouches),
                 "SecureRecLoop");
+        activeRecordThread = recordThread;
+        final java.util.concurrent.CountDownLatch firstFrame = new java.util.concurrent.CountDownLatch(1);
+        firstFrameLatch = firstFrame;
         recordThread.start();
+        // Report success only once frames are really being recorded, so nothing shown after the
+        // "recording" sign appears is missing and start-up failures reach the user
+        try { firstFrame.await(8, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+        if (!recording.get() && recordedFrames == 0) {
+            return "ERR:" + (lastRecordError != null ? lastRecordError : "recorder did not start");
+        }
         return "OK:" + encW + "x" + encH + "@" + targetFps + (useHevc ? ":HEVC" : ":AVC");
     }
 
@@ -1592,6 +1636,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             firstCapture.close();
             firstCapture = null;
             recordedFrames++;
+            firstFrameLatch.countDown();
             videoTrackIndex = drainVideoEncoder(videoCodec, muxerState, videoInfo, videoTrackIndex, lastVideoPtsUs, false);
 
             long lastTickMs = SystemClock.elapsedRealtime();
@@ -1652,6 +1697,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             lastRecordError = rootMessage(t);
         } finally {
             recording.set(false);
+            firstFrameLatch.countDown();
             paused.set(false);
             audioReady.set(true);
             if (audioDiscard != null) {
@@ -2124,17 +2170,54 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     }
 
     private int cachedFailures = 0;
-    private long lastProbeAtMs = 0L;
-    private long lastProbeTookMs = 0L;
+    private volatile long lastProbeAtMs = 0L;
+    private final AtomicBoolean upgradeRunning = new AtomicBoolean(false);
     private int[] probedDisplaySize = null;
 
-    /** screencap cannot see secure layers, so it must never stay cached once a better API works again. */
-    private boolean shouldReprobe(boolean oneShot) {
-        if ("Fallback:screencap".equals(lastCaptureStrategy)) {
-            long since = SystemClock.elapsedRealtime() - lastProbeAtMs;
-            if (lastProbeTookMs < 600L) return since > (oneShot ? 1000L : 5000L);
-            return oneShot && since > 60_000L;
-        }
+    /**
+     * screencap cannot see protected apps, so look for a better API again once it had to be used.
+     * Runs in the background: refused APIs can take seconds to answer and must not delay a capture.
+     */
+    private void upgradeFromScreencap() {
+        if (!"Fallback:screencap".equals(lastCaptureStrategy)
+                || SystemClock.elapsedRealtime() - lastProbeAtMs < 5_000L
+                || !upgradeRunning.compareAndSet(false, true)) return;
+        Thread t = new Thread(() -> {
+            try {
+                CaptureStrategy[] better = {
+                        buildWindowManagerStrategy("android.window.ScreenCaptureInternal", true),
+                        buildWindowManagerStrategy("android.window.ScreenCapture", false),
+                        buildDisplayArgsStrategy("android.window.ScreenCaptureInternal", true),
+                        buildDisplayArgsStrategy("android.window.ScreenCapture", false),
+                        buildDisplayArgsStrategy("android.view.SurfaceControl", false)};
+                String[] names = {"WM:ScreenCaptureInternal", "WM:ScreenCapture", "DisplayArgs:ScreenCaptureInternal",
+                        "DisplayArgs:ScreenCapture", "DisplayArgs:SurfaceControl"};
+                for (int i = 0; i < better.length; i++) {
+                    if (better[i] == null) continue;
+                    RawCapture test = null;
+                    try { test = better[i].capture(); } catch (Throwable ignored) {}
+                    if (test == null) continue;
+                    boolean ok = test.bitmap != null;
+                    test.close();
+                    if (!ok) continue;
+                    synchronized (this) {
+                        cachedStrategy = better[i];
+                        lastCaptureStrategy = names[i];
+                        probedDisplaySize = getDefaultDisplaySize();
+                    }
+                    Log.i(TAG, "Capture upgraded from screencap to " + names[i]);
+                    break;
+                }
+            } finally {
+                lastProbeAtMs = SystemClock.elapsedRealtime();
+                upgradeRunning.set(false);
+            }
+        }, "CaptureUpgrade");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private boolean shouldReprobe() {
         if (lastCaptureStrategy.startsWith("DisplayArgs:") || lastCaptureStrategy.startsWith("Legacy:")) {
             // These strategies bake in the display size, which changes on rotation and fold.
             int[] now = getDefaultDisplaySize();
@@ -2147,11 +2230,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private synchronized RawCapture captureRaw(boolean oneShot) throws Exception {
         exemptHiddenApis();
         CaptureStrategy s = cachedStrategy;
-        if (s != null && !shouldReprobe(oneShot)) {
+        if (s != null && !shouldReprobe()) {
             try {
                 RawCapture r = s.capture();
                 if (r != null && r.bitmap != null) {
                     cachedFailures = 0;
+                    upgradeFromScreencap();
                     lastCaptureResult = r.bitmap.getWidth() + "x" + r.bitmap.getHeight()
                             + " cfg=" + r.bitmap.getConfig() + " secure=" + r.containsSecure;
                     return r;
@@ -2164,7 +2248,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
         cachedStrategy = null;
         cachedFailures = 0;
-        final long probeStart = SystemClock.elapsedRealtime();
         probedDisplaySize = getDefaultDisplaySize();
 
         CaptureStrategy[] candidates = new CaptureStrategy[]{
@@ -2205,7 +2288,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     lastCaptureResult = summary;
                     lastCaptureTrace = trace.toString();
                     lastProbeAtMs = SystemClock.elapsedRealtime();
-                    lastProbeTookMs = lastProbeAtMs - probeStart;
                     Log.i(TAG, "Strategy[" + names[i] + "] SUCCEEDED: " + summary);
                     cachedStrategy = candidate;
                     return res;

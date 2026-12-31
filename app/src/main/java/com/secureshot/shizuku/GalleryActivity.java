@@ -106,7 +106,7 @@ public class GalleryActivity extends AppCompatActivity {
                         OverlayHelper.shareMedia(this, it.uri, it.mime);
                     } else if (which == 2) {
                         try {
-                            getContentResolver().delete(it.uri, null, null);
+                            CaptureController.deleteMedia(this, it.uri);
                             Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
                             loadMedia();
                         } catch (Throwable t) {

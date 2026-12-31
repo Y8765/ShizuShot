@@ -56,6 +56,7 @@ public final class CaptureController {
     public static final String CHANNEL_RESULTS = "secureshot_results";
     public static final String CHANNEL_ONGOING = "secureshot_ongoing";
     public static final int NOTIF_ID_ONGOING = 2001;
+    private static final int NOTIF_ID_SAVED = 2003; // tagged with the media URI
 
     private static final CaptureController INSTANCE = new CaptureController();
     private volatile Runnable onMediaChangedListener;
@@ -69,6 +70,9 @@ public final class CaptureController {
         if (r != null) mainHandler.post(r);
     }
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    // Screenshots never wait behind service binding, gesture syncs or a scrolling capture
+    private final ExecutorService captureExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService slowExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService stopExecutor = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService timerExecutor = Executors.newSingleThreadScheduledExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -91,7 +95,7 @@ public final class CaptureController {
         long now = android.os.SystemClock.elapsedRealtime();
         if (lastConflictsFetchMs == 0L || (now - lastConflictsFetchMs) >= 60_000L) {
             lastConflictsFetchMs = now;
-            ioExecutor.execute(() -> {
+            slowExecutor.execute(() -> {
                 ISecureCaptureService svc = remoteService;
                 if (svc != null) {
                     try {
@@ -126,7 +130,7 @@ public final class CaptureController {
         }
     }
 
-    private static boolean blocksBackgroundActivities() {
+    static boolean blocksBackgroundActivities() {
         String oem = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(Locale.US);
         for (String s : new String[]{"xiaomi", "redmi", "poco", "vivo", "iqoo", "honor", "huawei"}) {
             if (oem.contains(s)) return true;
@@ -219,22 +223,24 @@ public final class CaptureController {
             svc.configureWakeTarget(ctx.getPackageName(), Prefs.getDaemonToken(ctx), gAct1, gAct2);
             svc.setGestureMode(gType1, gType1 > 0 ? gestureCallback : null);
             svc.setGestureMode2(gType2, gType2 > 0 ? gestureCallback2 : null);
-            String conflicts = svc.getSystemGestureConflicts();
-            cachedSystemConflicts = conflicts != null ? conflicts : "";
-            if (isFreshInstall(ctx) && Prefs.avoidSystemGestures(ctx, cachedSystemConflicts)) {
-                svc.setGestureMode(gAct1 > 0 ? Prefs.getGestureType(ctx) : 0, gAct1 > 0 ? gestureCallback : null);
-                svc.setGestureMode2(gAct2 > 0 ? Prefs.getGesture2Type(ctx) : 0, gAct2 > 0 ? gestureCallback2 : null);
-            }
-            int main1 = gAct1 > 0 ? Prefs.getGestureType(ctx) : 0;
-            int main2 = gAct2 > 0 ? Prefs.getGesture2Type(ctx) : 0;
-            int partial = Prefs.getGesture3Type(ctx);
-            if (partial == main1 || partial == main2) partial = 0;
-            int scroll = Prefs.getGesture4Type(ctx);
-            if (scroll == main1 || scroll == main2 || scroll == partial) scroll = 0;
-            svc.setExtraGestures(partial, scroll, (partial > 0 || scroll > 0) ? gestureCallback : null);
             gestureRetry = 0;
             KeepAliveJobService.schedule(ctx);
+            refreshSystemConflicts(svc, ctx);
         } catch (Throwable ignored) {}
+    }
+
+    /** Reads the phone's own gestures. Slow (three `settings` processes), so never on ioExecutor. */
+    private void refreshSystemConflicts(ISecureCaptureService svc, Context ctx) {
+        lastConflictsFetchMs = android.os.SystemClock.elapsedRealtime();
+        slowExecutor.execute(() -> {
+            try {
+                String conflicts = svc.getSystemGestureConflicts();
+                cachedSystemConflicts = conflicts != null ? conflicts : "";
+                if (isFreshInstall(ctx) && Prefs.avoidSystemGestures(ctx, cachedSystemConflicts)) {
+                    syncThreeFingerGesture(ctx);
+                }
+            } catch (Throwable ignored) {}
+        });
     }
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -249,7 +255,6 @@ public final class CaptureController {
                     try {
                         incoming.setGestureMode(0, null);
                         incoming.setGestureMode2(0, null);
-                        incoming.setExtraGestures(0, 0, null);
                     } catch (Throwable ignored) {}
                 });
                 return;
@@ -325,19 +330,39 @@ public final class CaptureController {
     }
 
     private boolean recoveryChecked = false; // ioExecutor only
+    private int recoveryAttempts = 0;        // ioExecutor only
+
+    private void syncAfterRecording(Context appCtx) {
+        ioExecutor.execute(() -> {
+            ISecureCaptureService svc = remoteService;
+            if (svc != null) recoverInterruptedRecording(appCtx, svc);
+        });
+    }
 
     /** If the app was killed while recording, the daemon still finalized the file: publish it. */
     private void recoverInterruptedRecording(Context appCtx, ISecureCaptureService svc) {
         if (recoveryChecked || isRecordingActive) return;
         try {
             if (svc.isRecording()) return;
-            recoveryChecked = true;
             String saved = Prefs.getPendingVideo(appCtx);
-            if (saved.isEmpty()) return;
-            Prefs.setPendingVideo(appCtx, "");
+            if (saved.isEmpty()) {
+                recoveryChecked = true;
+                return;
+            }
             Uri uri = Uri.parse(saved);
             ContentResolver cr = appCtx.getContentResolver();
-            if (extractVideoThumb(appCtx, uri) == null) return; // not playable, leave it hidden
+            if (extractVideoThumb(appCtx, uri) == null) {
+                // The service may still be finishing the file, so try again on the next syncs
+                if (++recoveryAttempts >= 5 || !mediaExists(appCtx, uri)) {
+                    recoveryChecked = true;
+                    Prefs.setPendingVideo(appCtx, "");
+                } else {
+                    mainHandler.postDelayed(() -> syncAfterRecording(appCtx), 4000L);
+                }
+                return;
+            }
+            recoveryChecked = true;
+            Prefs.setPendingVideo(appCtx, "");
             markMediaReady(cr, uri);
             triggerMediaScanner(appCtx, cr, uri, "video/mp4");
             notifyMediaChanged();
@@ -470,7 +495,13 @@ public final class CaptureController {
         return false;
     }
 
-    private synchronized ISecureCaptureService ensureBound(Context ctx, long timeoutMs) {
+    private ISecureCaptureService ensureBound(Context ctx, long timeoutMs) {
+        ISecureCaptureService ready = remoteService;
+        if (ready != null && ready.asBinder().pingBinder()) return ready; // no lock: another thread may be binding
+        return bindService(ctx, timeoutMs);
+    }
+
+    private synchronized ISecureCaptureService bindService(Context ctx, long timeoutMs) {
         ISecureCaptureService svc = remoteService;
         if (svc != null && svc.asBinder().pingBinder()) {
             return svc;
@@ -483,21 +514,32 @@ public final class CaptureController {
         // Automatic fallback for HyperOS / restrictive OEMs that kill detached daemons: daemon(false)
         Log.w(TAG, "Primary daemon(true) bind timed out, retrying with daemon(false)");
         svc = bindUserServiceOnce(ctx, false, getServiceVersion(ctx), Math.min(timeoutMs, 3500L));
+        if (svc != null) {
+            // Both attempts share one Shizuku record and the fallback marked it as non-daemon, which would
+            // end the service together with the app. Mark it as a daemon again.
+            try {
+                Shizuku.bindUserService(serviceArgs(ctx, true, getServiceVersion(ctx)), serviceConnection);
+            } catch (Throwable ignored) {}
+        }
         if (svc == null && isXiaomiDevice()) {
             xiaomiBindFailedFlag = true;
         }
         return svc;
     }
 
-    private ISecureCaptureService bindUserServiceOnce(Context ctx, boolean daemon, int version, long timeoutMs) {
-        remoteService = null;
-        bindLatch = new CountDownLatch(1);
-        Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
+    private static Shizuku.UserServiceArgs serviceArgs(Context ctx, boolean daemon, int version) {
+        return new Shizuku.UserServiceArgs(
                 new ComponentName(ctx.getPackageName(), SecureCaptureService.class.getName()))
                 .daemon(daemon)
                 .debuggable(false)
                 .processNameSuffix(daemon ? "secureshot_svc" : "secureshot_svc_nd")
                 .version(version);
+    }
+
+    private ISecureCaptureService bindUserServiceOnce(Context ctx, boolean daemon, int version, long timeoutMs) {
+        remoteService = null;
+        bindLatch = new CountDownLatch(1);
+        Shizuku.UserServiceArgs args = serviceArgs(ctx, daemon, version);
         try {
             Shizuku.bindUserService(args, serviceConnection);
             bindLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
@@ -512,9 +554,14 @@ public final class CaptureController {
     public void takeScreenshot(Context ctx, long delayMs, Runnable onDone) {
         final Context appCtx = ctx.getApplicationContext();
         ensureChannels(appCtx);
-        ioExecutor.execute(() -> {
+        captureExecutor.execute(() -> {
+            boolean dockHidden = false;
             try {
-                ISecureCaptureService svc = prepareService(appCtx, delayMs);
+                // Our own floating windows must not end up in the picture
+                dockHidden = !isRecordingActive && HoverButtonManager.isShowing();
+                if (dockHidden) HoverButtonManager.setTemporarilyHidden(appCtx, true);
+                boolean cleared = OverlayHelper.removeBeforeCapture(appCtx) || dockHidden;
+                ISecureCaptureService svc = prepareService(appCtx, cleared ? Math.max(delayMs, 90L) : delayMs);
                 if (svc == null) return;
 
                 boolean asJpeg = Prefs.isJpegFormat(appCtx);
@@ -535,6 +582,7 @@ public final class CaptureController {
                 }
 
                 int[] crop = computeSystemBarCrop(appCtx);
+                java.util.concurrent.atomic.AtomicReference<Bitmap> earlyThumb = new java.util.concurrent.atomic.AtomicReference<>();
                 String result;
                 try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "rw")) {
                     if (pfd == null) {
@@ -542,7 +590,19 @@ public final class CaptureController {
                         toast(appCtx, loc(appCtx).getString(R.string.toast_open_file_err));
                         return;
                     }
-                    result = svc.captureToFd(pfd, asJpeg, crop[0], crop[1], crop[2], crop[3]);
+                    result = svc.captureWithCallback(pfd, asJpeg, crop[0], crop[1], crop[2], crop[3],
+                            new ICaptureCallback.Stub() {
+                                @Override
+                                public void onCaptured() {
+                                    triggerFeedback(appCtx);
+                                    OverlayHelper.showFlash(appCtx);
+                                }
+
+                                @Override
+                                public void onThumbnail(Bitmap thumb) {
+                                    earlyThumb.set(thumb);
+                                }
+                            });
                 }
 
                 if (result != null && result.startsWith("OK:")) {
@@ -550,10 +610,8 @@ public final class CaptureController {
                     markMediaReady(cr, uri);
                     notifyMediaChanged();
 
-                    triggerFeedback(appCtx);
-                    OverlayHelper.showFlash(appCtx);
-
-                    Bitmap thumb = decodeThumb(appCtx, uri, 512);
+                    Bitmap thumb = earlyThumb.get();
+                    if (thumb == null) thumb = decodeThumb(appCtx, uri, 512);
                     OverlayHelper.showPreviewCard(appCtx, uri, mime, thumb);
                     postSavedNotification(appCtx, uri, mime, thumb, false);
                 } else {
@@ -565,6 +623,7 @@ public final class CaptureController {
                 Log.e(TAG, "takeScreenshot error", t);
                 toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
+                if (dockHidden) HoverButtonManager.setTemporarilyHidden(appCtx, isRecordingActive);
                 if (onDone != null) mainHandler.post(onDone);
             }
         });
@@ -676,9 +735,14 @@ public final class CaptureController {
         final Context appCtx = ctx.getApplicationContext();
         appContextRef = appCtx;
         ensureChannels(appCtx);
-        ioExecutor.execute(() -> {
+        captureExecutor.execute(() -> {
+            boolean dockHidden = false;
             try {
-                ISecureCaptureService svc = prepareService(appCtx, delayMs);
+                // Our own floating windows must not end up in the picture
+                dockHidden = !isRecordingActive && HoverButtonManager.isShowing();
+                if (dockHidden) HoverButtonManager.setTemporarilyHidden(appCtx, true);
+                boolean cleared = OverlayHelper.removeBeforeCapture(appCtx) || dockHidden;
+                ISecureCaptureService svc = prepareService(appCtx, cleared ? Math.max(delayMs, 90L) : delayMs);
                 if (svc == null) return;
 
                 File tmpFile = new File(appCtx.getCacheDir(), "partial_source.jpg");
@@ -701,6 +765,7 @@ public final class CaptureController {
                 Log.e(TAG, "captureForPartial error", t);
                 toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
+                if (dockHidden) HoverButtonManager.setTemporarilyHidden(appCtx, isRecordingActive);
                 if (onDone != null) mainHandler.post(onDone);
             }
         });
@@ -778,6 +843,7 @@ public final class CaptureController {
                     return;
                 }
 
+                recoverInterruptedRecording(appCtx, svc);
                 String fileName = "ShizuRec_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".mp4";
                 ContentResolver cr = appCtx.getContentResolver();
                 ContentValues values = new ContentValues();
@@ -934,7 +1000,7 @@ public final class CaptureController {
                 Log.e(TAG, "stopRecording error", t);
                 toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
-                Prefs.setPendingVideo(appCtx, "");
+                if (uri != null && uri.toString().equals(Prefs.getPendingVideo(appCtx))) Prefs.setPendingVideo(appCtx, "");
                 if (onDone != null) mainHandler.post(onDone);
             }
         });
@@ -1112,28 +1178,36 @@ public final class CaptureController {
         return b.build();
     }
 
-    private static volatile Uri lastSavedNotifUri;
-    private static volatile int lastSavedNotifId = 0;
-
-    public static void cancelSavedNotificationFor(Context ctx, Uri uri) {
-        if (ctx == null || uri == null) return;
+    /** Deletes a capture together with its notification. Every delete button must use this. */
+    public static boolean deleteMedia(Context ctx, Uri uri) {
+        if (ctx == null || uri == null) return false;
+        int rows = 0;
         try {
-            if (uri.equals(lastSavedNotifUri) && lastSavedNotifId != 0) {
-                NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-                if (nm != null) nm.cancel(lastSavedNotifId);
-                lastSavedNotifUri = null;
-                lastSavedNotifId = 0;
-            }
-        } catch (Throwable ignored) {}
+            rows = ctx.getContentResolver().delete(uri, null, null);
+        } catch (Throwable t) {
+            Log.w(TAG, "Delete failed: " + t.getMessage());
+        }
+        if (rows > 0) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null) nm.cancel(uri.toString(), NOTIF_ID_SAVED);
+        }
+        return rows > 0;
+    }
+
+    private static boolean mediaExists(Context ctx, Uri uri) {
+        try (ParcelFileDescriptor pfd = ctx.getContentResolver().openFileDescriptor(uri, "r")) {
+            return pfd != null;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private void postSavedNotification(Context ctx, Uri uri, String mime, Bitmap thumb, boolean isVideo) {
         Context lCtx = loc(ctx);
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
+        if (!mediaExists(ctx, uri)) return; // deleted from the preview in the meantime
         int notifId = (int) (System.currentTimeMillis() & 0x7FFFFFFF);
-        lastSavedNotifUri = uri;
-        lastSavedNotifId = notifId;
 
         Intent viewIntent = new Intent(Intent.ACTION_VIEW);
         viewIntent.setDataAndType(uri, mime);
@@ -1152,7 +1226,6 @@ public final class CaptureController {
         Intent delIntent = new Intent(ctx, NotificationActionReceiver.class);
         delIntent.setAction(NotificationActionReceiver.ACTION_DELETE);
         delIntent.putExtra(NotificationActionReceiver.EXTRA_URI, uri.toString());
-        delIntent.putExtra(NotificationActionReceiver.EXTRA_NOTIF_ID, notifId);
         PendingIntent delPi = PendingIntent.getBroadcast(
                 ctx, notifId + 2, delIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -1171,7 +1244,7 @@ public final class CaptureController {
         }
 
         try {
-            nm.notify(notifId, b.build());
+            nm.notify(uri.toString(), NOTIF_ID_SAVED, b.build());
         } catch (SecurityException ignored) {}
     }
 

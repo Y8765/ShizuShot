@@ -163,7 +163,7 @@ public class MediaViewerActivity extends AppCompatActivity {
                 .setMessage(displayName != null ? displayName : "")
                 .setPositiveButton(R.string.action_delete, (d, w) -> {
                     try {
-                        getContentResolver().delete(mediaUri, null, null);
+                        CaptureController.deleteMedia(this, mediaUri);
                         Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
                         finish();
                     } catch (Throwable ignored) {}

@@ -117,8 +117,6 @@
     <string name="g_3f_up">Glisser 3 doigts vers le haut</string>
     <string name="g_3f_hold">Appui long à 3 doigts</string>
     <string name="g_4f_down">Glisser 4 doigts vers le bas</string>
-    <string name="g_4f_up">Glisser 4 doigts vers le haut</string>
-    <string name="g_5f_hold">Appui long à 5 doigts</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Enregistrer</string>

@@ -117,8 +117,6 @@
     <string name="g_3f_up">Vuốt lên 3 ngón</string>
     <string name="g_3f_hold">Nhấn giữ 3 ngón</string>
     <string name="g_4f_down">Vuốt xuống 4 ngón</string>
-    <string name="g_4f_up">Vuốt lên 4 ngón</string>
-    <string name="g_5f_hold">Nhấn giữ 5 ngón</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Lưu</string>

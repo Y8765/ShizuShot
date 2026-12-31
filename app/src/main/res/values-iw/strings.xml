@@ -117,8 +117,6 @@
     <string name="g_3f_up">3 אצבעות למעלה</string>
     <string name="g_3f_hold">לחיצה ארוכה ב-3 אצבעות</string>
     <string name="g_4f_down">4 אצבעות למטה</string>
-    <string name="g_4f_up">4 אצבעות למעלה</string>
-    <string name="g_5f_hold">לחיצה ארוכה ב-5 אצבעות</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">שמור</string>

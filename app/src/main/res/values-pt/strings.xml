@@ -117,8 +117,6 @@
     <string name="g_3f_up">Deslizar 3 dedos para cima</string>
     <string name="g_3f_hold">Pressionar e segurar com 3 dedos</string>
     <string name="g_4f_down">Deslizar 4 dedos para baixo</string>
-    <string name="g_4f_up">Deslizar 4 dedos para cima</string>
-    <string name="g_5f_hold">Pressionar e segurar com 5 dedos</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Salvar</string>

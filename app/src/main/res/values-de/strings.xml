@@ -117,8 +117,6 @@
     <string name="g_3f_up">3-Finger-Wisch nach oben</string>
     <string name="g_3f_hold">3-Finger-Langdruck</string>
     <string name="g_4f_down">4-Finger-Wisch nach unten</string>
-    <string name="g_4f_up">4-Finger-Wisch nach oben</string>
-    <string name="g_5f_hold">5-Finger-Langdruck</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Speichern</string>

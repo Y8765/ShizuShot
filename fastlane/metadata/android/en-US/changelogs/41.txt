@@ -1,7 +1,7 @@
 v4.1.6:
 - Gestures: fixed swipes that were ignored, and they return by themselves after Shizuku or the phone restarts.
-- New gestures for Partial and Scrolling Screenshot, 4-finger swipe up, 5-finger long press.
+- Faster gesture response from the background.
 - Recording: sound stays in sync, interrupted videos are saved, full resolution in landscape.
 - Scrolling Screenshot: floating buttons no longer repeat.
 - Protected capture recovers after a temporary failure.
-- Stability fixes. Thanks to @Shroud15!
+- Deleting a capture also removes its notification.

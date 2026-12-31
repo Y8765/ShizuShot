@@ -69,6 +69,11 @@ public final class HoverButtonManager {
         });
     }
 
+    public static boolean isShowing() {
+        View dock = dockView;
+        return dock != null && dock.getVisibility() == View.VISIBLE;
+    }
+
     public static void setTemporarilyHidden(Context ctx, boolean hidden) {
         Context app = ctx.getApplicationContext();
         MAIN.post(() -> {

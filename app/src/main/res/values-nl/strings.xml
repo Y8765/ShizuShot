@@ -117,8 +117,6 @@
     <string name="g_3f_up">Met 3 vingers omhoog vegen</string>
     <string name="g_3f_hold">Lang indrukken met 3 vingers</string>
     <string name="g_4f_down">Met 4 vingers omlaag vegen</string>
-    <string name="g_4f_up">Met 4 vingers omhoog vegen</string>
-    <string name="g_5f_hold">Lang indrukken met 5 vingers</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Opslaan</string>

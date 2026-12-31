@@ -62,7 +62,7 @@ public final class OverlayHelper {
     }
 
     // Screenshot preview state
-    private static View previewView;
+    private static volatile View previewView;
     private static Runnable dismissPreviewRunnable;
 
     // Scrolling screenshot floating stop pill
@@ -86,7 +86,7 @@ public final class OverlayHelper {
     private static Runnable autoCollapseCardRunnable;
 
     // Saved banner state
-    private static View savedBannerView;
+    private static volatile View savedBannerView;
     private static Runnable dismissSavedRunnable;
 
     // Cached live state for seamless transitions between capsule <-> expanded card
@@ -319,8 +319,7 @@ public final class OverlayHelper {
                 deletePill.setOnClickListener(v -> {
                     dismissPreview(appCtx);
                     try {
-                        appCtx.getContentResolver().delete(mediaUri, null, null);
-                        CaptureController.cancelSavedNotificationFor(appCtx, mediaUri);
+                        CaptureController.deleteMedia(appCtx, mediaUri);
                         android.widget.Toast.makeText(appCtx, lCtx.getString(R.string.toast_screenshot_deleted), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {}
                 });
@@ -419,6 +418,22 @@ public final class OverlayHelper {
                 }).start();
             }
         });
+    }
+
+    /** Removes the preview card and "saved" banner so they are not in the next picture. False if none was shown. */
+    public static boolean removeBeforeCapture(Context ctx) {
+        if (previewView == null && savedBannerView == null) return false;
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        MAIN.post(() -> {
+            try {
+                dismissPreviewImmediate(ctx);
+                dismissSavedBannerImmediate(ctx);
+            } finally {
+                done.countDown();
+            }
+        });
+        try { done.await(300, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) {}
+        return true;
     }
 
     private static void dismissPreviewImmediate(Context ctx) {
@@ -890,7 +905,7 @@ public final class OverlayHelper {
                 delBtn.setOnClickListener(v -> {
                     dismissSavedBanner(appCtx);
                     try {
-                        appCtx.getContentResolver().delete(videoUri, null, null);
+                        CaptureController.deleteMedia(appCtx, videoUri);
                         android.widget.Toast.makeText(appCtx, loc(appCtx).getString(R.string.toast_recording_deleted), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {}
                 });

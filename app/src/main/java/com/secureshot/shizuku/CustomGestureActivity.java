@@ -122,11 +122,7 @@ public class CustomGestureActivity extends AppCompatActivity {
             int slot = getIntent().getIntExtra(EXTRA_SLOT, 1);
             if (Prefs.getGestureType(this) == 7) Prefs.setGestureType(this, 0);
             if (Prefs.getGesture2Type(this) == 7) Prefs.setGesture2Type(this, 0);
-            if (Prefs.getGesture3Type(this) == 7) Prefs.setGesture3Type(this, 0);
-            if (Prefs.getGesture4Type(this) == 7) Prefs.setGesture4Type(this, 0);
-            if (slot == 4) Prefs.setGesture4Type(this, 7);
-            else if (slot == 3) Prefs.setGesture3Type(this, 7);
-            else if (slot == 2) Prefs.setGesture2Type(this, 7);
+            if (slot == 2) Prefs.setGesture2Type(this, 7);
             else Prefs.setGestureType(this, 7);
             CaptureController.get().syncThreeFingerGesture(this);
             Toast.makeText(this, R.string.custom_gesture_saved, Toast.LENGTH_SHORT).show();

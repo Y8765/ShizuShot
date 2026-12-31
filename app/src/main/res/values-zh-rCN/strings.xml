@@ -117,8 +117,6 @@
     <string name="g_3f_up">三指上滑</string>
     <string name="g_3f_hold">三指长按</string>
     <string name="g_4f_down">四指下滑</string>
-    <string name="g_4f_up">四指上滑</string>
-    <string name="g_5f_hold">五指长按</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">保存</string>

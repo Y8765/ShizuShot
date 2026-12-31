@@ -117,8 +117,6 @@
     <string name="g_3f_up">ปัดขึ้นด้วย 3 นิ้ว</string>
     <string name="g_3f_hold">กดค้างด้วย 3 นิ้ว</string>
     <string name="g_4f_down">ปัดลงด้วย 4 นิ้ว</string>
-    <string name="g_4f_up">ปัดขึ้นด้วย 4 นิ้ว</string>
-    <string name="g_5f_hold">กดค้างด้วย 5 นิ้ว</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">บันทึก</string>
