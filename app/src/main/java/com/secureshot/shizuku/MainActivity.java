@@ -751,17 +751,17 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(8), dp(18), dp(2));
+        root.setPadding(dp(18), dp(8), dp(18), dp(14));
 
-        // Pinned live animated gesture preview on top (never scrolls out of view)
+        // 1. Pinned live animated gesture preview on top (never scrolls out of view)
         GesturePreviewView preview = new GesturePreviewView(this);
         preview.setGestureType(selected[0]);
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(130));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(122));
         pLp.bottomMargin = dp(6);
         root.addView(preview, pLp);
 
-        // Compact radio list (fits all 8 options cleanly; only the list scrolls on small screens)
+        // 2. Compact radio list (only this list scrolls if needed on tiny screens)
         android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
         rg.setOrientation(android.widget.RadioGroup.VERTICAL);
         for (int i = 0; i < items.length; i++) {
@@ -771,9 +771,9 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             rb.setText(items[i]);
             rb.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
             rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            rb.setMinHeight(dp(36));
-            rb.setMinimumHeight(dp(36));
-            rb.setPadding(dp(6), dp(3), dp(6), dp(3));
+            rb.setMinHeight(dp(34));
+            rb.setMinimumHeight(dp(34));
+            rb.setPadding(dp(6), dp(2), dp(6), dp(2));
             rb.setChecked(i == selected[0]);
             rb.setOnClickListener(v -> {
                 selected[0] = idx;
@@ -789,22 +789,63 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         root.addView(listScroll, sLp);
 
-        new MaterialAlertDialogBuilder(this)
+        // 3. Pinned non-scrolling action buttons at bottom (Draw Gesture + Cancel / Save)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.set_gesture_type)
                 .setView(root)
-                .setPositiveButton(R.string.btn_save, (d, w) -> {
-                    if (selected[0] == 7 && Prefs.getCustomGesturePoints(this).isEmpty()) {
-                        startActivity(new Intent(this, CustomGestureActivity.class));
-                        return;
-                    }
-                    Prefs.setGestureType(this, selected[0]);
-                    updateOptionLabels();
-                    CaptureController.get().syncThreeFingerGesture(this);
-                })
-                .setNeutralButton(R.string.btn_draw_gesture, (d, w) ->
-                        startActivity(new Intent(this, CustomGestureActivity.class)))
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+                .create();
+
+        com.google.android.material.button.MaterialButton btnDraw =
+                new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        btnDraw.setText(R.string.btn_draw_gesture);
+        btnDraw.setAllCaps(false);
+        btnDraw.setCornerRadius(dp(12));
+        LinearLayout.LayoutParams drawLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
+        drawLp.topMargin = dp(8);
+        btnDraw.setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(new Intent(this, CustomGestureActivity.class));
+        });
+        root.addView(btnDraw, drawLp);
+
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(android.view.Gravity.END);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(8);
+
+        com.google.android.material.button.MaterialButton btnCancel =
+                new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
+        btnCancel.setText(R.string.btn_cancel);
+        btnCancel.setAllCaps(false);
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        actionRow.addView(btnCancel, new LinearLayout.LayoutParams(
+                0, dp(42), 1f));
+
+        com.google.android.material.button.MaterialButton btnSave =
+                new com.google.android.material.button.MaterialButton(this);
+        btnSave.setText(R.string.btn_save);
+        btnSave.setAllCaps(false);
+        btnSave.setCornerRadius(dp(12));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                0, dp(42), 1f);
+        saveLp.setMarginStart(dp(8));
+        btnSave.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (selected[0] == 7 && Prefs.getCustomGesturePoints(this).isEmpty()) {
+                startActivity(new Intent(this, CustomGestureActivity.class));
+                return;
+            }
+            Prefs.setGestureType(this, selected[0]);
+            updateOptionLabels();
+            CaptureController.get().syncThreeFingerGesture(this);
+        });
+        actionRow.addView(btnSave, saveLp);
+        root.addView(actionRow, rowLp);
+
+        dialog.show();
     }
 
     private void syncAllSwitchesFromPrefs() {
