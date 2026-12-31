@@ -23,8 +23,10 @@ public class ShizuShotApp extends Application {
         }
     };
 
-    private final Shizuku.OnBinderDeadListener binderDeadListener = () ->
-            Log.w(TAG, "Shizuku binder died, waiting for reconnect");
+    private final Shizuku.OnBinderDeadListener binderDeadListener = () -> {
+        Log.w(TAG, "Shizuku binder died, waiting for reconnect");
+        KeepAliveJobService.scheduleReconnect(this, 0);
+    };
 
     @Override
     public void onCreate() {

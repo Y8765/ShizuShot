@@ -937,7 +937,7 @@ public final class CaptureController {
     }
 
     /** A process that was just woken by a gesture receives the Shizuku binder a moment later. */
-    private static boolean waitForShizuku(long timeoutMs) {
+    static boolean waitForShizuku(long timeoutMs) {
         long deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs;
         while (!Shizuku.pingBinder()) {
             if (android.os.SystemClock.elapsedRealtime() >= deadline) return false;

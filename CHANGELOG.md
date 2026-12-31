@@ -4,6 +4,7 @@ All notable changes to **ShizuShot** are documented in this file.
 
 ## v4.1.6
 - Gestures now recover by themselves: the touch listener restarts if the system kills it, and failed Shizuku connections are retried within seconds.
+- Gestures return by themselves after Shizuku or the phone restarts, without opening the app.
 - Recording gestures no longer depend on the "background pop-up" permission on Xiaomi, vivo, Honor and Huawei.
 - Fixed gestures that were ignored when a finger landed on the same row or column as before, and on phones that expose many touch devices.
 - Added dedicated gestures for Partial and Scrolling Screenshot, 4-Finger Swipe Up and 5-Finger Hold (credit: @Shroud15). New installs avoid gestures the phone already uses.

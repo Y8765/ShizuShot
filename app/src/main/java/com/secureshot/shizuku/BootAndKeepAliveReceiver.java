@@ -21,5 +21,6 @@ public class BootAndKeepAliveReceiver extends BroadcastReceiver {
         Context appCtx = context.getApplicationContext();
         CaptureController.get().prewarm(appCtx);
         KeepAliveJobService.schedule(appCtx);
+        KeepAliveJobService.scheduleReconnect(appCtx, 0);
     }
 }
