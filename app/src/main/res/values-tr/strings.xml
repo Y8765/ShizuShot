@@ -313,4 +313,10 @@
     <string name="scroll_progress_fmt">Kaydırılıyor · Sayfa %1$d · Durdurmak için dokun</string>
     <string name="about_star_title">ShizuShot hoşuna gitti mi? GitHub\'da yıldız ver</string>
     <string name="about_star_sub">Ücretsiz yıldızla projeyi destekle</string>
+    <string name="about_changelog_title">Yenilikler / Sürüm Geçmişi</string>
+    <string name="about_changelog_sub">Son sürümlerdeki değişiklikleri gör</string>
+    <string name="btn_got_it">Anladım</string>
+    <string name="btn_dev_options">Geliştirici Seçenekleri</string>
+    <string name="hyperos_help_title">Xiaomi / HyperOS Kurulum İpucu</string>
+    <string name="hyperos_help_msg">Shizuku HyperOS üzerinde bağlanamadı. Hızlı çözüm:\n\n1. Play Store yerine GitHub üzerinden en son Shizuku (veya Shizuku+) sürümünü kurun.\n2. Geliştirici Seçeneklerinde USB hata ayıklama (Güvenlik ayarları) ve Disable child process restrictions açın.\n3. Hem Shizuku hem ShizuShot için Otomatik başlatma ve Kısıtlama yok pil ayarını açın.\n4. Hala çalışmıyorsa Tanılama Raporunu (Ayarlar -> Hakkında) kopyalayıp Hata Bildir ile gönderin.</string>
 </resources>

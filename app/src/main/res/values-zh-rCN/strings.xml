@@ -313,4 +313,10 @@
     <string name="scroll_progress_fmt">正在滚动 · 第 %1$d 页 · 点击停止</string>
     <string name="about_star_title">喜欢 ShizuShot？在 GitHub 点个星标</string>
     <string name="about_star_sub">免费点星支持开源项目</string>
+    <string name="about_changelog_title">更新日志 / 版本历史</string>
+    <string name="about_changelog_sub">查看近期版本的变更记录</string>
+    <string name="btn_got_it">知道了</string>
+    <string name="btn_dev_options">开发者选项</string>
+    <string name="hyperos_help_title">小米 / HyperOS 设置提示</string>
+    <string name="hyperos_help_msg">Shizuku 在 HyperOS 上连接失败，请按以下步骤排查：\n\n1. 请从 GitHub 安装最新版 Shizuku（或 Shizuku+），不要使用旧版商店版本。\n2. 在开发者选项中开启 USB 调试（安全设置）和 停用子进程限制。\n3. 为 Shizuku 和 ShizuShot 开启自启动，并将省电策略设为无限制。\n4. 如仍无法使用，请在 设置 -> 关于 中复制诊断报告，并通过反馈问题发送给我们。</string>
 </resources>

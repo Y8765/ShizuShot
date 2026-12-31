@@ -1,0 +1,3 @@
+- Added What's New / Version History screen in Settings and cumulative multi version release notes in the in app updater.
+- Added automatic HyperOS / Xiaomi UserService fallback (daemon fallback) and a one time targeted troubleshooting guide when bind fails on Xiaomi / POCO devices.
+- Added Shizuku API version to the offline Diagnostics Report and full CHANGELOG.md in the repository.

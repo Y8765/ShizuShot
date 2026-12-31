@@ -313,4 +313,10 @@
     <string name="scroll_progress_fmt">Прокрутка · Стр. %1$d · Нажмите для остановки</string>
     <string name="about_star_title">Нравится ShizuShot? Поставьте звезду на GitHub</string>
     <string name="about_star_sub">Поддержите проект бесплатной звездой</string>
+    <string name="about_changelog_title">Что нового / История версий</string>
+    <string name="about_changelog_sub">Посмотреть изменения последних версий</string>
+    <string name="btn_got_it">Понятно</string>
+    <string name="btn_dev_options">Для разработчиков</string>
+    <string name="hyperos_help_title">Совет для Xiaomi / HyperOS</string>
+    <string name="hyperos_help_msg">Shizuku не смог подключиться на HyperOS. Быстрые шаги:\n\n1. Установите свежий Shizuku с GitHub (или Shizuku+), а не версию из Play Store.\n2. В меню Для разработчиков включите Отладку по USB (Настройки безопасности) и Отключить ограничения дочерних процессов.\n3. Для Shizuku и ShizuShot включите Автозапуск и батарею Без ограничений.\n4. Если не помогло, скопируйте Отчет диагностики (Настройки -> О приложении) и отправьте через Сообщить об ошибке.</string>
 </resources>

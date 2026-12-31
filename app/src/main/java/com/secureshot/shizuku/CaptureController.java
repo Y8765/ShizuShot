@@ -265,7 +265,11 @@ public final class CaptureController {
             boolean overlayOk = android.provider.Settings.canDrawOverlays(appCtx);
             android.os.PowerManager pm = appCtx.getSystemService(android.os.PowerManager.class);
             boolean batteryExempt = pm != null && pm.isIgnoringBatteryOptimizations(appCtx.getPackageName());
-            sb.append("Shizuku Running: ").append(shizukuAlive).append(", Granted: ").append(shizukuGranted).append("\n");
+            sb.append("Shizuku Running: ").append(shizukuAlive).append(", Granted: ").append(shizukuGranted);
+            if (shizukuAlive) {
+                try { sb.append(", API: ").append(Shizuku.getVersion()); } catch (Throwable ignored) {}
+            }
+            sb.append("\n");
             sb.append("Overlay Permission: ").append(overlayOk).append(", Battery Exempt: ").append(batteryExempt).append("\n");
             sb.append("Configured Gesture: type=").append(Prefs.getGestureType(appCtx))
                     .append(", action=").append(Prefs.getThreeFingerAction(appCtx)).append("\n");
@@ -315,24 +319,59 @@ public final class CaptureController {
         }
     }
 
+    private static volatile boolean xiaomiBindFailedFlag = false;
+    private static volatile boolean xiaomiHelpShownSession = false;
+
+    public static boolean isXiaomiDevice() {
+        String mfg = android.os.Build.MANUFACTURER == null ? "" : android.os.Build.MANUFACTURER.toLowerCase(Locale.US);
+        String brand = android.os.Build.BRAND == null ? "" : android.os.Build.BRAND.toLowerCase(Locale.US);
+        return mfg.contains("xiaomi") || mfg.contains("redmi") || mfg.contains("poco")
+                || brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco");
+    }
+
+    public static boolean consumeXiaomiBindFailure() {
+        if (xiaomiBindFailedFlag && !xiaomiHelpShownSession && isXiaomiDevice()) {
+            xiaomiBindFailedFlag = false;
+            xiaomiHelpShownSession = true;
+            return true;
+        }
+        return false;
+    }
+
     private synchronized ISecureCaptureService ensureBound(Context ctx, long timeoutMs) {
         ISecureCaptureService svc = remoteService;
         if (svc != null && svc.asBinder().pingBinder()) {
             return svc;
         }
+        // Primary attempt: daemon(true)
+        svc = bindUserServiceOnce(ctx, true, getAppVersionCode(ctx), timeoutMs);
+        if (svc != null) return svc;
+
+        // Automatic fallback for HyperOS / restrictive OEMs that kill detached daemons: daemon(false)
+        Log.w(TAG, "Primary daemon(true) bind timed out, retrying with daemon(false)");
+        svc = bindUserServiceOnce(ctx, false, getAppVersionCode(ctx) + 1000, Math.min(timeoutMs, 3500L));
+        if (svc == null && isXiaomiDevice()) {
+            xiaomiBindFailedFlag = true;
+        }
+        return svc;
+    }
+
+    private ISecureCaptureService bindUserServiceOnce(Context ctx, boolean daemon, int version, long timeoutMs) {
         remoteService = null;
         bindLatch = new CountDownLatch(1);
         Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
                 new ComponentName(ctx.getPackageName(), SecureCaptureService.class.getName()))
-                .daemon(true)
+                .daemon(daemon)
                 .debuggable(false)
-                .processNameSuffix("secureshot_svc")
-                .version(getAppVersionCode(ctx));
-        Shizuku.bindUserService(args, serviceConnection);
+                .processNameSuffix(daemon ? "secureshot_svc" : "secureshot_svc_nd")
+                .version(version);
         try {
+            Shizuku.bindUserService(args, serviceConnection);
             bindLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
+        } catch (Throwable t) {
+            Log.e(TAG, "bindUserServiceOnce failed (daemon=" + daemon + ")", t);
         }
         return remoteService;
     }

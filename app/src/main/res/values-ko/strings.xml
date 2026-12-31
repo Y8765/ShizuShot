@@ -313,4 +313,10 @@
     <string name="scroll_progress_fmt">스크롤 중 · %1$d페이지 · 탭하여 중지</string>
     <string name="about_star_title">ShizuShot이 마음에 드셨나요? GitHub 스타 주기</string>
     <string name="about_star_sub">무료 스타로 오픈소스 프로젝트 응원하기</string>
+    <string name="about_changelog_title">새로운 기능 / 버전 기록</string>
+    <string name="about_changelog_sub">최근 릴리스의 변경 사항 보기</string>
+    <string name="btn_got_it">확인</string>
+    <string name="btn_dev_options">개발자 옵션</string>
+    <string name="hyperos_help_title">Xiaomi / HyperOS 설정 팁</string>
+    <string name="hyperos_help_msg">HyperOS에서 Shizuku 연결에 실패했습니다. 해결 방법:\n\n1. Play 스토어 버전 대신 GitHub 최신 Shizuku(또는 Shizuku+)를 설치하세요.\n2. 개발자 옵션에서 USB 디버깅(보안 설정)과 하위 프로세스 제한 비활성화를 켜세요.\n3. Shizuku와 ShizuShot 모두 자동 시작을 켜고 배터리를 제한 없음으로 설정하세요.\n4. 계속 안 되면 진단 보고서(설정 -> 정보)를 복사해 버그 신고로 보내주세요.</string>
 </resources>

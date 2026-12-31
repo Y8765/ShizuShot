@@ -718,6 +718,11 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Y8765/ShizuShot"))));
         }
 
+        View rowChangelog = findViewById(R.id.row_about_changelog);
+        if (rowChangelog != null) {
+            rowChangelog.setOnClickListener(v -> AppUpdater.showChangelogScreen(this));
+        }
+
         View rowIssues = findViewById(R.id.row_about_issues);
         if (rowIssues != null) {
             rowIssues.setOnClickListener(v ->
@@ -1190,6 +1195,24 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             getContentResolver().registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, mediaObserver);
         } catch (Throwable ignored) {}
         refreshMedia();
+        mainHandler.postDelayed(() -> {
+            if (!isFinishing() && !isDestroyed() && CaptureController.consumeXiaomiBindFailure()) {
+                showHyperOsHelpDialog();
+            }
+        }, 4000);
+    }
+
+    private void showHyperOsHelpDialog() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.hyperos_help_title)
+                .setMessage(R.string.hyperos_help_msg)
+                .setPositiveButton(R.string.btn_dev_options, (d, w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                    } catch (Throwable ignored) {}
+                })
+                .setNegativeButton(R.string.btn_got_it, null)
+                .show();
     }
 
     @Override

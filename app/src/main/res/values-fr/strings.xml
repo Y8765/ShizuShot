@@ -313,4 +313,10 @@
     <string name="scroll_progress_fmt">Défilement · Page %1$d · Appuyer pour arrêter</string>
     <string name="about_star_title">Vous aimez ShizuShot ? Étoile sur GitHub</string>
     <string name="about_star_sub">Soutenez le projet avec une étoile gratuite</string>
+    <string name="about_changelog_title">Nouveautés / Historique des versions</string>
+    <string name="about_changelog_sub">Voir les changements des dernières versions</string>
+    <string name="btn_got_it">Compris</string>
+    <string name="btn_dev_options">Options développeur</string>
+    <string name="hyperos_help_title">Astuce Xiaomi / HyperOS</string>
+    <string name="hyperos_help_msg">Shizuku n\'a pas pu se connecter sur HyperOS. Étapes rapides :\n\n1. Utilisez la dernière version de Shizuku sur GitHub (ou Shizuku+), pas celle du Play Store.\n2. Dans les options développeur, activez Débogage USB (Paramètres de sécurité) et Disable child process restrictions.\n3. Pour Shizuku et ShizuShot, activez Démarrage automatique et Batterie sans restriction.\n4. Si le problème persiste, copiez le Rapport de diagnostic (Paramètres -> À propos) et envoyez-le via Signaler un bug.</string>
 </resources>

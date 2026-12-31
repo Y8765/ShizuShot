@@ -313,4 +313,10 @@
     <string name="scroll_progress_fmt">Scrollen · Pagina %1$d · Tik om te stoppen</string>
     <string name="about_star_title">Blij met ShizuShot? Geef een ster op GitHub</string>
     <string name="about_star_sub">Steun het project met een gratis ster</string>
+    <string name="about_changelog_title">Wat is er nieuw / Versiegeschiedenis</string>
+    <string name="about_changelog_sub">Bekijk wijzigingen van recente releases</string>
+    <string name="btn_got_it">Begrepen</string>
+    <string name="btn_dev_options">Ontwikkelaarsopties</string>
+    <string name="hyperos_help_title">Xiaomi / HyperOS instellingstip</string>
+    <string name="hyperos_help_msg">Shizuku kon niet verbinden op HyperOS. Snelle stappen:\n\n1. Gebruik de nieuwste Shizuku van GitHub (of Shizuku+), niet de Play Store-versie.\n2. Schakel in Ontwikkelaarsopties USB-foutopsporing (Beveiligingsinstellingen) en Disable child process restrictions in.\n3. Schakel voor Shizuku en ShizuShot Automatisch starten en Batterij zonder beperkingen in.\n4. Werkt het nog niet? Kopieer het Diagnoserapport (Instellingen -> Over) en stuur het via Bug melden.</string>
 </resources>

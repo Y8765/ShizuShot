@@ -43,8 +43,8 @@ import java.util.concurrent.Executors;
  */
 public final class AppUpdater {
 
-    private static final String REPO_LATEST_API =
-            "https://api.github.com/repos/Y8765/ShizuShot/releases/latest";
+    private static final String REPO_RELEASES_API =
+            "https://api.github.com/repos/Y8765/ShizuShot/releases?per_page=10";
     // Public SHA-256 fingerprint of the official Y8765 release signing certificate
     private static final String OFFICIAL_CERT_SHA256 =
             "bc32f9e582a419a7facbdd8b7735faf5be8432420a36d48ad3f48cb86a6c6464";
@@ -117,7 +117,7 @@ public final class AppUpdater {
         EXEC.execute(() -> {
             HttpURLConnection conn = null;
             try {
-                URL url = new URL(REPO_LATEST_API);
+                URL url = new URL(REPO_RELEASES_API);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(8000);
@@ -154,15 +154,33 @@ public final class AppUpdater {
                     while ((line = br.readLine()) != null) sb.append(line);
                 }
 
-                JSONObject json = new JSONObject(sb.toString());
-                String tag = json.optString("tag_name", "").trim();
-                String body = json.optString("body", "").trim();
-                String htmlUrl = json.optString("html_url", "");
+                JSONArray relList = new JSONArray(sb.toString());
+                JSONObject latest = null;
+                StringBuilder cumulativeBody = new StringBuilder();
+                int newerCount = 0;
+                for (int i = 0; i < relList.length(); i++) {
+                    JSONObject r = relList.getJSONObject(i);
+                    if (r.optBoolean("draft", false) || r.optBoolean("prerelease", false)) continue;
+                    String rTag = r.optString("tag_name", "").trim();
+                    if (rTag.isEmpty()) continue;
+                    if (latest == null) latest = r;
+                    if (compareVersions(rTag, currentVersion) > 0 && newerCount < 6) {
+                        String rBody = sanitizeReleaseNotes(activity, r.optString("body", "").trim());
+                        if (cumulativeBody.length() > 0) cumulativeBody.append("\n\n");
+                        cumulativeBody.append("[").append(rTag).append("]\n").append(rBody);
+                        newerCount++;
+                    }
+                }
+                if (latest == null) return;
+
+                String tag = latest.optString("tag_name", "").trim();
+                String body = newerCount > 1 ? cumulativeBody.toString() : latest.optString("body", "").trim();
+                String htmlUrl = latest.optString("html_url", "");
                 String apkUrl = null;
                 String apkName = "ShizuShot-" + tag + ".apk";
                 long apkSize = 0L;
 
-                JSONArray assets = json.optJSONArray("assets");
+                JSONArray assets = latest.optJSONArray("assets");
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject a = assets.getJSONObject(i);
@@ -214,6 +232,155 @@ public final class AppUpdater {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    public static void showChangelogScreen(Activity activity) {
+        Toast.makeText(activity, R.string.gallery_loading, Toast.LENGTH_SHORT).show();
+        final String currentVersion = getInstalledVersionName(activity);
+        EXEC.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(REPO_RELEASES_API);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", "ShizuShot/" + currentVersion);
+                if (conn.getResponseCode() != 200) {
+                    MAIN.post(() -> {
+                        if (!activity.isFinishing()) {
+                            Toast.makeText(activity, R.string.update_check_failed, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                    return;
+                }
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                JSONArray arr = new JSONArray(sb.toString());
+                StringBuilder out = new StringBuilder();
+                int shown = 0;
+                for (int i = 0; i < arr.length() && shown < 10; i++) {
+                    JSONObject r = arr.getJSONObject(i);
+                    if (r.optBoolean("draft", false)) continue;
+                    String rTag = r.optString("tag_name", "").trim();
+                    if (rTag.isEmpty()) continue;
+                    String clean = sanitizeReleaseNotes(activity, r.optString("body", "").trim());
+                    if (out.length() > 0) out.append("\n\n");
+                    out.append(rTag).append("\n").append(clean);
+                    shown++;
+                }
+                final String finalLog = out.length() > 0 ? out.toString() : activity.getString(R.string.update_default_notes);
+                MAIN.post(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        showFullScreenChangelogDialog(activity, currentVersion, finalLog);
+                    }
+                });
+            } catch (Throwable t) {
+                MAIN.post(() -> {
+                    if (!activity.isFinishing()) {
+                        Toast.makeText(activity, R.string.update_check_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    private static void showFullScreenChangelogDialog(Activity activity, String currentVer, String changelogText) {
+        float dp = activity.getResources().getDisplayMetrics().density;
+        int bgColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_bg);
+        int cardColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_card);
+        int textPrimary = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_primary);
+        int accentColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent);
+
+        android.app.Dialog dlg = new android.app.Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bgColor));
+            dlg.getWindow().setStatusBarColor(bgColor);
+            dlg.getWindow().setNavigationBarColor(bgColor);
+            dlg.getWindow().setLayout(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bgColor);
+        root.setFitsSystemWindows(true);
+        int hPad = Math.round(22f * dp);
+        root.setPadding(hPad, Math.round(28f * dp), hPad, Math.round(22f * dp));
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+
+        android.widget.ImageView icon = new android.widget.ImageView(activity);
+        icon.setImageResource(R.mipmap.ic_launcher_round);
+        int iconSize = Math.round(56f * dp);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.bottomMargin = Math.round(12f * dp);
+        header.addView(icon, iconLp);
+
+        TextView titleTv = new TextView(activity);
+        titleTv.setText(R.string.about_changelog_title);
+        titleTv.setTextColor(textPrimary);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
+        titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
+        titleTv.setGravity(android.view.Gravity.CENTER);
+        header.addView(titleTv);
+
+        TextView verBadge = new TextView(activity);
+        verBadge.setText("ShizuShot v" + currentVer);
+        verBadge.setTextColor(accentColor);
+        verBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        verBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+        verBadge.setPadding(Math.round(14f * dp), Math.round(5f * dp), Math.round(14f * dp), Math.round(5f * dp));
+        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+        badgeBg.setCornerRadius(16f * dp);
+        badgeBg.setColor(0x220A84FF);
+        verBadge.setBackground(badgeBg);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        badgeLp.topMargin = Math.round(8f * dp);
+        badgeLp.bottomMargin = Math.round(16f * dp);
+        header.addView(verBadge, badgeLp);
+        root.addView(header);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        scroll.setFillViewport(true);
+        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+        cardBg.setCornerRadius(20f * dp);
+        cardBg.setColor(cardColor);
+        scroll.setBackground(cardBg);
+
+        TextView notesTv = new TextView(activity);
+        notesTv.setText(changelogText);
+        notesTv.setTextColor(textPrimary);
+        notesTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        notesTv.setLineSpacing(0f, 1.38f);
+        int cardPad = Math.round(20f * dp);
+        notesTv.setPadding(cardPad, cardPad, cardPad, cardPad);
+        scroll.addView(notesTv);
+
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView btnClose = makeDialogActionButton(activity, R.string.btn_got_it, 0xFFFFFFFF, true, dp);
+        btnClose.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        btnClose.setPadding(Math.round(16f * dp), Math.round(14f * dp), Math.round(16f * dp), Math.round(14f * dp));
+        btnClose.setOnClickListener(v -> dlg.dismiss());
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        closeLp.topMargin = Math.round(16f * dp);
+        root.addView(btnClose, closeLp);
+
+        dlg.setContentView(root);
+        dlg.show();
     }
 
     private static String sanitizeReleaseNotes(Activity activity, String raw) {
