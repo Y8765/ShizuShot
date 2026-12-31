@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">Geräte- und Gesten-Infos für Fehlerberichte kopieren oder exportieren</string>
     <string name="btn_copy">Kopieren</string>
     <string name="toast_diagnostics_copied">Diagnose in Zwischenablage kopiert</string>
-    <string name="set_gesture2_type">Zweite Geste (z. B. Video)</string>
+    <string name="set_gesture2_type">Zweite Geste</string>
     <string name="set_gesture2_action">Aktion für zweite Geste</string>
     <string name="gesture_in_use_by">Belegt: %1$s</string>
     <string name="gesture_used_by_system">Vom System belegt</string>

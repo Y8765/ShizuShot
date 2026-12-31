@@ -98,8 +98,12 @@ public final class Prefs {
     public static int getGestureType(Context ctx) { return sp(ctx).getInt(KEY_GESTURE_TYPE, 2); }
     public static void setGestureType(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE_TYPE, type).apply(); }
 
-    // Second independent gesture (default Off, default action = 3 Screen Record)
-    public static int getGesture2Type(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_TYPE, 0); }
+    // Second independent gesture (default 3 = 3-Finger Left, default action = 3 Screen Record)
+    public static int getGesture2Type(Context ctx) {
+        SharedPreferences p = sp(ctx);
+        if (p.contains(KEY_GESTURE2_TYPE)) return p.getInt(KEY_GESTURE2_TYPE, 3);
+        return getGestureType(ctx) == 3 ? 0 : 3;
+    }
     public static void setGesture2Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE2_TYPE, type).apply(); }
 
     public static int getGesture2Action(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_ACTION, 3); }

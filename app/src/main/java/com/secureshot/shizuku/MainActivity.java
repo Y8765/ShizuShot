@@ -80,7 +80,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
 
     private View dotHero;
     private TextView txtHeroTitle, txtHeroSub, btnHeroAction;
-    private TextView recordActionLabel, subShotCard, subRecordCard, valQuickGestureSummary;
+    private TextView recordActionLabel, subShotCard, subRecordCard, txtQuickGestureTitle, valQuickGestureSummary, txtQuickGesture2Title, valQuickGesture2Summary;
     private TextView resValue, codecValue, fpsValue, formatValue, previewSideValue, gestureTypeValue, gestureValue, gesture2TypeValue, gesture2ActionValue, saveFolderValue, languageValue;
     private MaterialSwitch swHover, swSysAudio, swMic;
 
@@ -229,7 +229,10 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         recordActionLabel = findViewById(R.id.lbl_record_action);
         subShotCard = findViewById(R.id.sub_shot_card);
         subRecordCard = findViewById(R.id.sub_record_card);
+        txtQuickGestureTitle = findViewById(R.id.txt_quick_gesture_title);
         valQuickGestureSummary = findViewById(R.id.val_quick_gesture_summary);
+        txtQuickGesture2Title = findViewById(R.id.txt_quick_gesture2_title);
+        valQuickGesture2Summary = findViewById(R.id.val_quick_gesture2_summary);
 
         galleryGrid = findViewById(R.id.main_gallery_grid);
         gallerySelectionBar = findViewById(R.id.gallery_selection_bar);
@@ -328,6 +331,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         });
 
         findViewById(R.id.row_quick_gesture).setOnClickListener(v -> showGestureTypePicker(false));
+        View rowG2Home = findViewById(R.id.row_quick_gesture2);
+        if (rowG2Home != null) rowG2Home.setOnClickListener(v -> showGestureTypePicker(true));
         findViewById(R.id.row_hover_position).setOnClickListener(v -> showHoverPositionPicker());
         refreshHoverPositionLabel();
 
@@ -827,7 +832,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         String[] items = {
                 getString(R.string.g_off),
                 getString(R.string.g_3f_down),
-                getString(R.string.g_3f_right_rec),
+                getString(R.string.g_3f_right),
                 getString(R.string.g_3f_left),
                 getString(R.string.g_3f_up),
                 getString(R.string.g_3f_hold),
@@ -1087,16 +1092,20 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 ? getString(Prefs.isRecordMic(this) ? R.string.audio_both : R.string.audio_sys)
                 : getString(Prefs.isRecordMic(this) ? R.string.audio_mic : R.string.audio_none);
         subRecordCard.setText(audioTxt + " · " + resLabel);
-        String g1Sum = (gt > 0 && ga > 0) ? (gTypes[gt] + " → " + gLabels[ga]) : "";
-        String g2Sum = (gt2 > 0 && ga2 > 0) ? (gTypes[gt2] + " → " + gLabels[ga2]) : "";
-        if (!g1Sum.isEmpty() && !g2Sum.isEmpty()) {
-            valQuickGestureSummary.setText(g1Sum + "\n" + g2Sum);
-        } else if (!g1Sum.isEmpty()) {
-            valQuickGestureSummary.setText(g1Sum);
-        } else if (!g2Sum.isEmpty()) {
-            valQuickGestureSummary.setText(g2Sum);
-        } else {
-            valQuickGestureSummary.setText(getString(R.string.val_off_tap));
+        if (txtQuickGestureTitle != null) {
+            txtQuickGestureTitle.setText(ga > 0
+                    ? getString(R.string.quick_gesture_title) + " · " + gLabels[ga]
+                    : getString(R.string.quick_gesture_title));
+        }
+        valQuickGestureSummary.setText((gt > 0 && ga > 0) ? gTypes[gt] : getString(R.string.val_off_tap));
+
+        if (txtQuickGesture2Title != null) {
+            txtQuickGesture2Title.setText(ga2 > 0
+                    ? getString(R.string.set_gesture2_type) + " · " + gLabels[ga2]
+                    : getString(R.string.set_gesture2_type));
+        }
+        if (valQuickGesture2Summary != null) {
+            valQuickGesture2Summary.setText((gt2 > 0 && ga2 > 0) ? gTypes[gt2] : getString(R.string.val_off_tap));
         }
     }
 

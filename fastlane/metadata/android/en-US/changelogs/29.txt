@@ -1,0 +1,4 @@
+- Dual gestures enabled by default (3-Finger Right for Screenshot, 3-Finger Left for Screen Record) with separate home screen controls and system conflict detection.
+- Full screen in app updater with scrollable changelog and pinned action buttons.
+- Rotation aware gestures, foldable dual panel support, and video touch indicators fix.
+- Full MobSF security hardening and 20 language localization.

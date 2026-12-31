@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">คัดลอกหรือส่งออกข้อมูลอุปกรณ์และท่าทางเพื่อแจ้งปัญหา</string>
     <string name="btn_copy">คัดลอก</string>
     <string name="toast_diagnostics_copied">คัดลอกรายงานการวินิจฉัยไปยังคลิปบอร์ดแล้ว</string>
-    <string name="set_gesture2_type">ท่าทางที่สอง (เช่น วิดีโอ)</string>
+    <string name="set_gesture2_type">ท่าทางที่สอง</string>
     <string name="set_gesture2_action">การทำงานของท่าทางที่สอง</string>
     <string name="gesture_in_use_by">ใช้อยู่: %1$s</string>
     <string name="gesture_used_by_system">ระบบกำลังใช้งาน</string>

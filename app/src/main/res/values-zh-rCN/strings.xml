@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">复制或导出设备和手势调试信息用于错误报告</string>
     <string name="btn_copy">复制</string>
     <string name="toast_diagnostics_copied">诊断信息已复制到剪贴板</string>
-    <string name="set_gesture2_type">第二个手势 (例如录屏)</string>
+    <string name="set_gesture2_type">第二个手势</string>
     <string name="set_gesture2_action">第二个手势操作</string>
     <string name="gesture_in_use_by">已用于：%1$s</string>
     <string name="gesture_used_by_system">系统占用</string>

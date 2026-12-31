@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">העתקה או ייצוא של פרטי מכשיר ומחוות לדיווח באגים</string>
     <string name="btn_copy">העתק</string>
     <string name="toast_diagnostics_copied">דוח האבחון הועתק ללוח</string>
-    <string name="set_gesture2_type">מחווה שנייה (למשל וידאו)</string>
+    <string name="set_gesture2_type">מחווה שנייה</string>
     <string name="set_gesture2_action">פעולה למחווה השנייה</string>
     <string name="gesture_in_use_by">תפוסה ע"י: %1$s</string>
     <string name="gesture_used_by_system">תפוסה ע"י המערכת</string>

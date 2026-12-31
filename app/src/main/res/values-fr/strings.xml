@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">Copier ou exporter les infos appareil et gestes pour les bugs</string>
     <string name="btn_copy">Copier</string>
     <string name="toast_diagnostics_copied">Diagnostic copié dans le presse-papiers</string>
-    <string name="set_gesture2_type">Deuxième geste (ex. vidéo)</string>
+    <string name="set_gesture2_type">Deuxième geste</string>
     <string name="set_gesture2_action">Action du deuxième geste</string>
     <string name="gesture_in_use_by">Utilisé : %1$s</string>
     <string name="gesture_used_by_system">Utilisé par le système</string>

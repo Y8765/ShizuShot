@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">Kopieer of exporteer apparaat- en gebareninfo voor bugrapporten</string>
     <string name="btn_copy">Kopiëren</string>
     <string name="toast_diagnostics_copied">Diagnose gekopieerd naar klembord</string>
-    <string name="set_gesture2_type">Tweede gebaar (bijv. video)</string>
+    <string name="set_gesture2_type">Tweede gebaar</string>
     <string name="set_gesture2_action">Actie voor tweede gebaar</string>
     <string name="gesture_in_use_by">In gebruik: %1$s</string>
     <string name="gesture_used_by_system">Gebruikt door systeem</string>

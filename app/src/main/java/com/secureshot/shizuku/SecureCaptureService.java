@@ -146,67 +146,86 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
+    private volatile String lastMatchedGestureKeys = "";
+
     @Override
     public String getSystemGestureConflicts() {
         java.util.Set<String> conflicts = new java.util.LinkedHashSet<>();
+        java.util.List<String> matchedKeys = new java.util.ArrayList<>();
+        boolean[] oplusExplicitDisabled = new boolean[6]; // [1]=down, [4]=up, [5]=longPress
         try {
-            // OnePlus / OPPO / Realme (OxygenOS / ColorOS / Realme UI)
-            if (isSettingEnabled("system", "oplus_customize_gesture_open_screenshot")
-                    || isSettingEnabled("system", "three_finger_screenshot_enable")
-                    || isSettingEnabled("secure", "oplus_customize_gesture_open_screenshot")) {
-                conflicts.add("1"); // 3-Finger Down
+            // Fast 3-pass scan of system, secure & global settings across all OEMs
+            for (String ns : new String[]{"system", "secure", "global"}) {
+                scanSettingsNamespace(ns, conflicts, matchedKeys, oplusExplicitDisabled);
             }
-            if (isSettingEnabled("system", "oplus_customize_gesture_open_partial_screenshot")
-                    || isSettingEnabled("secure", "oplus_customize_gesture_open_partial_screenshot")) {
-                conflicts.add("5"); // 3-Finger Long Press
-            }
-            // Xiaomi / Redmi / POCO (MIUI / HyperOS)
-            String miDown = readSetting("system", "three_gesture_down");
-            if (miDown != null) {
-                String low = miDown.toLowerCase(java.util.Locale.US);
-                if (low.contains("screen_shot") || low.contains("screenshot") || "1".equals(low)) {
-                    conflicts.add("1");
-                }
-            }
-            String miLong = readSetting("system", "three_gesture_long_press");
-            if (miLong != null) {
-                String low = miLong.toLowerCase(java.util.Locale.US);
-                if (low.contains("partial") || low.contains("screen_shot") || low.contains("screenshot") || "1".equals(low)) {
+            // On OnePlus / OPPO / Realme (OxygenOS / ColorOS), 3-Finger Down (full screenshot)
+            // and 3-Finger Long Press (partial screenshot, Android 12+) are ON by default and often
+            // absent from Settings until toggled off explicitly.
+            String mfg = android.os.Build.MANUFACTURER == null
+                    ? "" : android.os.Build.MANUFACTURER.toLowerCase(java.util.Locale.US);
+            if (mfg.contains("oneplus") || mfg.contains("oppo") || mfg.contains("realme")) {
+                if (!oplusExplicitDisabled[1]) conflicts.add("1");
+                if (android.os.Build.VERSION.SDK_INT >= 31 && !oplusExplicitDisabled[5]) {
                     conflicts.add("5");
                 }
             }
-            // Motorola / Nothing / AOSP-based ROMs
-            if (isSettingEnabled("system", "three_finger_gesture")
-                    || isSettingEnabled("secure", "three_finger_gesture")
-                    || isSettingEnabled("system", "three_finger_screenshot")
-                    || isSettingEnabled("secure", "three_finger_screenshot")) {
-                conflicts.add("1");
-            }
         } catch (Throwable ignored) {}
+        lastMatchedGestureKeys = android.text.TextUtils.join(", ", matchedKeys);
         return android.text.TextUtils.join(",", conflicts);
     }
 
-    private static boolean isSettingEnabled(String namespace, String key) {
-        String v = readSetting(namespace, key);
-        if (v == null) return false;
-        String t = v.trim();
-        return "1".equals(t) || "true".equalsIgnoreCase(t);
-    }
-
-    private static String readSetting(String namespace, String key) {
+    private static void scanSettingsNamespace(String ns, java.util.Set<String> conflicts,
+                                              java.util.List<String> matchedKeys,
+                                              boolean[] oplusExplicitDisabled) {
         Process p = null;
         try {
-            p = Runtime.getRuntime().exec(new String[]{"settings", "get", namespace, key});
+            p = Runtime.getRuntime().exec(new String[]{"settings", "list", ns});
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line = br.readLine();
-                p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
-                if (line == null) return null;
-                String t = line.trim();
-                if (t.isEmpty() || "null".equalsIgnoreCase(t)) return null;
-                return t;
+                String line;
+                while ((line = br.readLine()) != null) {
+                    int eq = line.indexOf('=');
+                    if (eq <= 0) continue;
+                    String k = line.substring(0, eq).trim();
+                    String v = line.substring(eq + 1).trim();
+                    String kl = k.toLowerCase(java.util.Locale.US);
+                    if (!kl.contains("three_finger") && !kl.contains("3finger")
+                            && !kl.contains("three_gesture") && !kl.contains("plength")
+                            && !kl.contains("smart_screenshot") && !kl.contains("screenshot_gesture")
+                            && !(kl.contains("gesture") && kl.contains("screenshot"))
+                            && !(kl.contains("gesture") && kl.contains("split_screen"))) {
+                        continue;
+                    }
+                    if (matchedKeys.size() < 16) {
+                        matchedKeys.add(ns + ":" + k + "=" + v);
+                    }
+                    // Ignore non-gesture helper flags (e.g. game anti-mistouch)
+                    if (kl.contains("prevent_game") || kl.contains("mistouch") || kl.contains("guide")) {
+                        continue;
+                    }
+                    String vl = v.toLowerCase(java.util.Locale.US);
+                    boolean disabled = "0".equals(vl) || "false".equals(vl) || "none".equals(vl);
+                    boolean enabled = "1".equals(vl) || "true".equals(vl)
+                            || vl.contains("screen_shot") || vl.contains("screenshot")
+                            || vl.contains("partial") || vl.contains("split");
+
+                    if (kl.contains("partial") || kl.contains("long") || kl.contains("hold")
+                            || kl.contains("plength") || vl.contains("partial")) {
+                        if (disabled) oplusExplicitDisabled[5] = true;
+                        else if (enabled) conflicts.add("5"); // 3-Finger Long Press
+                    } else if (kl.contains("split") || kl.contains("swipe_up")
+                            || kl.contains("three_gesture_up") || kl.contains("flash_memory")
+                            || kl.contains("switch_app") || vl.contains("split")) {
+                        if (disabled) oplusExplicitDisabled[4] = true;
+                        else if (enabled) conflicts.add("4"); // 3-Finger Swipe Up
+                    } else if (kl.contains("screenshot") || kl.contains("screen_shot")
+                            || kl.contains("three_gesture_down") || kl.equals("three_finger_gesture")) {
+                        if (disabled) oplusExplicitDisabled[1] = true;
+                        else if (enabled) conflicts.add("1"); // 3-Finger Swipe Down
+                    }
+                }
             }
+            p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Throwable ignored) {
-            return null;
         } finally {
             if (p != null) {
                 try { p.destroy(); } catch (Throwable ignored) {}
@@ -234,6 +253,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 .append(", Mode: ").append(activeGestureType)
                 .append(", Gesture2 Mode: ").append(activeGestureType2).append("\n");
         sb.append("System Conflicts: ").append(getSystemGestureConflicts()).append("\n");
+        if (lastMatchedGestureKeys != null && !lastMatchedGestureKeys.isEmpty()) {
+            sb.append("System Gesture Keys: ").append(lastMatchedGestureKeys).append("\n");
+        }
         sb.append("Detector Status: ").append(lastGestureStatus).append("\n");
         sb.append("Display Rotation: ").append(getCurrentDisplayRotation() * 90).append(" deg\n");
         sb.append("Selected Touch Device: ").append(lastGestureDevice).append("\n");

@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">Hata bildirimleri için cihaz ve hareket bilgilerini kopyalayın veya dışa aktarın</string>
     <string name="btn_copy">Kopyala</string>
     <string name="toast_diagnostics_copied">Tanılama raporu panoya kopyalandı</string>
-    <string name="set_gesture2_type">İkinci Hareket (ör. video)</string>
+    <string name="set_gesture2_type">İkinci Hareket</string>
     <string name="set_gesture2_action">İkinci Hareket İşlemi</string>
     <string name="gesture_in_use_by">Kullanımda: %1$s</string>
     <string name="gesture_used_by_system">Sistem kullanıyor</string>

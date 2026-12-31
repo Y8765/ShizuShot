@@ -118,9 +118,18 @@ public final class OverlayHelper {
                         PixelFormat.TRANSLUCENT);
                 lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
                 wm.addView(flash, lp);
+                final Runnable cleanup = () -> removeSafe(wm, flash);
+                MAIN.postDelayed(cleanup, 240);
                 flash.animate().alpha(0f).setDuration(130).setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
+                        MAIN.removeCallbacks(cleanup);
+                        removeSafe(wm, flash);
+                    }
+
+                    @Override
+                    public void onAnimationCancel(Animator animation) {
+                        MAIN.removeCallbacks(cleanup);
                         removeSafe(wm, flash);
                     }
                 }).start();
@@ -205,6 +214,7 @@ public final class OverlayHelper {
                     dismissPreview(appCtx);
                     try {
                         appCtx.getContentResolver().delete(mediaUri, null, null);
+                        CaptureController.cancelSavedNotificationFor(appCtx, mediaUri);
                         android.widget.Toast.makeText(appCtx, lCtx.getString(R.string.toast_screenshot_deleted), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {}
                 });

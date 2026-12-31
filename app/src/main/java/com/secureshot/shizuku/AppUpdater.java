@@ -245,63 +245,99 @@ public final class AppUpdater {
         String sizeStr = apkSize > 0
                 ? String.format(java.util.Locale.US, " (%.1f MB)", apkSize / (1024.0 * 1024.0))
                 : "";
-        String msg = activity.getString(R.string.update_available_msg, "v" + currentVer, newTag + sizeStr, cleanNotes);
 
         float dp = activity.getResources().getDisplayMetrics().density;
-        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+        int bgColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_bg);
+        int cardColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_card);
+        int textPrimary = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_primary);
+        int textSecondary = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_secondary);
+        int accentColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent);
+
+        android.app.Dialog dlg = new android.app.Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bgColor));
+            dlg.getWindow().setStatusBarColor(bgColor);
+            dlg.getWindow().setNavigationBarColor(bgColor);
+            dlg.getWindow().setLayout(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        int hPad = Math.round(20f * dp);
-        root.setPadding(hPad, Math.round(8f * dp), hPad, Math.round(16f * dp));
+        root.setBackgroundColor(bgColor);
+        root.setFitsSystemWindows(true);
+        int hPad = Math.round(22f * dp);
+        root.setPadding(hPad, Math.round(28f * dp), hPad, Math.round(22f * dp));
 
-        // Scrollable release notes area capped at measure time so buttons stay pinned & visible
-        final int maxScrollH = Math.round(screenH * 0.42f);
-        android.widget.ScrollView scroll = new android.widget.ScrollView(activity) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec,
-                        android.view.View.MeasureSpec.makeMeasureSpec(maxScrollH, android.view.View.MeasureSpec.AT_MOST));
-            }
-        };
-        TextView tv = new TextView(activity);
-        tv.setText(msg);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        tv.setLineSpacing(0f, 1.3f);
-        tv.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_primary));
-        tv.setPadding(Math.round(4f * dp), Math.round(6f * dp), Math.round(4f * dp), Math.round(8f * dp));
-        scroll.addView(tv);
+        // 1. Pinned Top Header (App Icon + Title + Version Pill)
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+
+        android.widget.ImageView icon = new android.widget.ImageView(activity);
+        icon.setImageResource(R.mipmap.ic_launcher_round);
+        int iconSize = Math.round(64f * dp);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.bottomMargin = Math.round(14f * dp);
+        header.addView(icon, iconLp);
+
+        TextView titleTv = new TextView(activity);
+        titleTv.setText(activity.getString(R.string.update_available_title, newTag));
+        titleTv.setTextColor(textPrimary);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+        titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
+        titleTv.setGravity(android.view.Gravity.CENTER);
+        header.addView(titleTv);
+
+        TextView verBadge = new TextView(activity);
+        verBadge.setText("v" + currentVer + "  ->  " + newTag + sizeStr);
+        verBadge.setTextColor(accentColor);
+        verBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        verBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+        verBadge.setPadding(Math.round(14f * dp), Math.round(6f * dp), Math.round(14f * dp), Math.round(6f * dp));
+        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+        badgeBg.setCornerRadius(16f * dp);
+        badgeBg.setColor(0x220A84FF);
+        verBadge.setBackground(badgeBg);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        badgeLp.topMargin = Math.round(10f * dp);
+        badgeLp.bottomMargin = Math.round(18f * dp);
+        header.addView(verBadge, badgeLp);
+        root.addView(header);
+
+        // 2. Full-Height Scrollable Release Notes Card (takes all remaining vertical space)
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        scroll.setFillViewport(true);
+        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+        cardBg.setCornerRadius(20f * dp);
+        cardBg.setColor(cardColor);
+        scroll.setBackground(cardBg);
+
+        TextView notesTv = new TextView(activity);
+        notesTv.setText(cleanNotes);
+        notesTv.setTextColor(textPrimary);
+        notesTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        notesTv.setLineSpacing(0f, 1.4f);
+        int cardPad = Math.round(20f * dp);
+        notesTv.setPadding(cardPad, cardPad, cardPad, cardPad);
+        scroll.addView(notesTv);
+
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         root.addView(scroll, scrollLp);
 
-        // Pinned horizontal button bar (Skip | Later | Update Now) always side by side
-        LinearLayout btnRow = new LinearLayout(activity);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+        // 3. Pinned Bottom Footer (Full-width Update Now + side-by-side Later & Skip)
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowLp.topMargin = Math.round(14f * dp);
-
-        int accentColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent);
-        int secondaryColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_secondary);
-
-        AlertDialog dlg = new MaterialAlertDialogBuilder(activity)
-                .setTitle(activity.getString(R.string.update_available_title, newTag))
-                .setView(root)
-                .create();
-
-        TextView btnSkip = makeDialogActionButton(activity, R.string.update_btn_skip, secondaryColor, false, dp);
-        btnSkip.setOnClickListener(v -> {
-            activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-                    .edit().putString(KEY_SKIPPED_TAG, newTag).apply();
-            dlg.dismiss();
-        });
-
-        TextView btnLater = makeDialogActionButton(activity, R.string.update_btn_later, accentColor, false, dp);
-        btnLater.setOnClickListener(v -> dlg.dismiss());
+        footerLp.topMargin = Math.round(18f * dp);
 
         TextView btnNow = makeDialogActionButton(activity, R.string.update_btn_now, 0xFFFFFFFF, true, dp);
+        btnNow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        btnNow.setPadding(Math.round(16f * dp), Math.round(14f * dp), Math.round(16f * dp), Math.round(14f * dp));
         btnNow.setOnClickListener(v -> {
             dlg.dismiss();
             if (isOfficialY8765Signature(activity) && isTrustedGithubUrl(apkUrl)) {
@@ -310,18 +346,36 @@ public final class AppUpdater {
                 activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));
             }
         });
+        footer.addView(btnNow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout.LayoutParams sideLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        midLp.setMarginStart(Math.round(6f * dp));
-        midLp.setMarginEnd(Math.round(6f * dp));
-        LinearLayout.LayoutParams primaryLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.35f);
+        LinearLayout secondaryRow = new LinearLayout(activity);
+        secondaryRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams secRowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        secRowLp.topMargin = Math.round(10f * dp);
 
-        btnRow.addView(btnSkip, sideLp);
-        btnRow.addView(btnLater, midLp);
-        btnRow.addView(btnNow, primaryLp);
-        root.addView(btnRow, rowLp);
+        TextView btnLater = makeDialogActionButton(activity, R.string.update_btn_later, textPrimary, false, dp);
+        btnLater.setOnClickListener(v -> dlg.dismiss());
 
+        TextView btnSkip = makeDialogActionButton(activity, R.string.update_btn_skip, textSecondary, false, dp);
+        btnSkip.setOnClickListener(v -> {
+            activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_SKIPPED_TAG, newTag).apply();
+            dlg.dismiss();
+        });
+
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        leftLp.setMarginEnd(Math.round(6f * dp));
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rightLp.setMarginStart(Math.round(6f * dp));
+
+        secondaryRow.addView(btnLater, leftLp);
+        secondaryRow.addView(btnSkip, rightLp);
+        footer.addView(secondaryRow, secRowLp);
+        root.addView(footer, footerLp);
+
+        dlg.setContentView(root);
         dlg.show();
     }
 
@@ -342,7 +396,9 @@ public final class AppUpdater {
         if (filled) {
             bg.setColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent));
         } else {
-            bg.setColor(0x18FFFFFF);
+            bg.setColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_card));
+            bg.setStroke(Math.max(1, Math.round(1f * dp)),
+                    androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_divider));
         }
         btn.setBackground(bg);
         btn.setClickable(true);

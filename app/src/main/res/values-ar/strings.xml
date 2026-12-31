@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">نسخ أو تصدير معلومات الجهاز والإيماءات للإبلاغ عن الأخطاء</string>
     <string name="btn_copy">نسخ</string>
     <string name="toast_diagnostics_copied">تم نسخ تقرير التشخيص إلى الحافظة</string>
-    <string name="set_gesture2_type">الإيماءة الثانية (مثل الفيديو)</string>
+    <string name="set_gesture2_type">الإيماءة الثانية</string>
     <string name="set_gesture2_action">إجراء الإيماءة الثانية</string>
     <string name="gesture_in_use_by">مستخدمة لـ: %1$s</string>
     <string name="gesture_used_by_system">مستخدمة بواسطة النظام</string>

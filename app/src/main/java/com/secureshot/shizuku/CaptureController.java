@@ -87,6 +87,13 @@ public final class CaptureController {
     private volatile String cachedSystemConflicts = "";
 
     public String getSystemGestureConflicts() {
+        ISecureCaptureService svc = remoteService;
+        if (svc != null) {
+            try {
+                String fresh = svc.getSystemGestureConflicts();
+                if (fresh != null) cachedSystemConflicts = fresh;
+            } catch (Throwable ignored) {}
+        }
         return cachedSystemConflicts;
     }
 
@@ -764,11 +771,28 @@ public final class CaptureController {
         return b.build();
     }
 
+    private static volatile Uri lastSavedNotifUri;
+    private static volatile int lastSavedNotifId = 0;
+
+    public static void cancelSavedNotificationFor(Context ctx, Uri uri) {
+        if (ctx == null || uri == null) return;
+        try {
+            if (uri.equals(lastSavedNotifUri) && lastSavedNotifId != 0) {
+                NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+                if (nm != null) nm.cancel(lastSavedNotifId);
+                lastSavedNotifUri = null;
+                lastSavedNotifId = 0;
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void postSavedNotification(Context ctx, Uri uri, String mime, Bitmap thumb, boolean isVideo) {
         Context lCtx = loc(ctx);
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
         int notifId = (int) (System.currentTimeMillis() & 0x7FFFFFFF);
+        lastSavedNotifUri = uri;
+        lastSavedNotifId = notifId;
 
         Intent viewIntent = new Intent(Intent.ACTION_VIEW);
         viewIntent.setDataAndType(uri, mime);

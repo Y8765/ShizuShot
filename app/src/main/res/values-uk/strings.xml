@@ -298,7 +298,7 @@
     <string name="about_diagnostics_sub">Скопіювати або експортувати дані пристрою та жестів</string>
     <string name="btn_copy">Копіювати</string>
     <string name="toast_diagnostics_copied">Діагностику скопійовано в буфер обміну</string>
-    <string name="set_gesture2_type">Другий жест (напр. відео)</string>
+    <string name="set_gesture2_type">Другий жест</string>
     <string name="set_gesture2_action">Дія другого жесту</string>
     <string name="gesture_in_use_by">Зайнято: %1$s</string>
     <string name="gesture_used_by_system">Зайнято системою</string>
