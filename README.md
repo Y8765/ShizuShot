@@ -23,22 +23,29 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 ## Features
 * **Great everyday capture and recording tool:** Clean, fast interface with one app icon, Quick Settings tiles, home widget, and a freely draggable, rotatable floating quick bar.
 * **Private and offline by design:** Works completely offline with no internet needed, zero tracking, zero ads, and zero data collection (internet is only used optionally to check GitHub Releases for updates).
-* **Full and partial screenshots:** Save lossless PNG or JPG in 5 shapes (rectangle, circle, ellipse, rounded, or freehand).
+* **Full, partial, and scrolling screenshots:** Save lossless PNG or JPG in 5 shapes (rectangle, circle, ellipse, rounded, or freehand), drag anywhere to select, or capture long pages with **Scrolling Screenshot (Experimental)**.
+* **Built-in Edit & Redact + 1-tap Copy:** Draw, redact, or blur sensitive details completely offline before sharing, and copy screenshots or recordings to the clipboard in one tap.
 * **Screen recording with real audio:** Full screen or custom area (`Free`, `1:1`, `9:16`, `16:9`) with system audio, optional mic, pause/resume, and touch indicators.
-* **Custom gestures:** Multi-finger swipes, long press, or draw your own shape with 1 to 4 fingers.
-* **Built-in gallery and 20 languages:** View, filter, multi-select, share, or delete captures inside the app, choose any save folder, and switch between 20 fully translated languages.
+* **Dual persistent gestures:** Configure two independent multi-finger gestures (plus draw your own custom shape with 1 to 4 fingers) that keep working in the background and after reboot.
+* **Built-in gallery and 20 languages:** View, filter, multi-select, copy, edit, share, or delete captures inside the app, choose any save folder, and switch between 20 fully translated languages. See the full [Changelog](CHANGELOG.md).
 
 ## Setup
 1. Install and start **Shizuku** (or **Shizuku+**).
 2. Download the latest APK from [Releases (`v4.1.1`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
+### Xiaomi / POCO / Redmi (HyperOS 2 & 3)
+HyperOS adds a custom check inside `WindowManagerService` (`notAllowCaptureDisplay`) that blocks non-root `FLAG_SECURE` capture unless System/MIUI Optimization (`persist.sys.miui_optimization`) is turned off. If you get black screenshots or Shizuku fails to connect on HyperOS 2 or 3:
+1. Use the latest **Shizuku from GitHub (or Shizuku+)** instead of the outdated Play Store version.
+2. Open **Settings → Additional settings → Developer options** and enable **USB debugging (Security settings)** and **Disable child process restrictions**.
+3. Scroll to the very bottom of **Developer options**, tap **Reset to default values** 4 to 5 times until **Turn on System optimization** appears, and toggle it **OFF** *(note: this may reset some app permissions once, and can be re-enabled anytime)*.
+4. In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
+
 ## Security & Verification
 * **VirusTotal (`v4.1.1`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/5014e4c57dc4cb9a819fbf867fd796b08b2e099a90b5a98937a56bea27a76998)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer & Limitations
-* **Xiaomi / POCO HyperOS 2 & 3 (FLAG_SECURE Black Screen Workaround):** HyperOS blocks non-root `captureDisplay` on `FLAG_SECURE` windows unless System/MIUI Optimization is disabled (`persist.sys.miui_optimization=false`). To fix black screenshots on HyperOS 2 or 3: open **Developer Options**, scroll to the bottom, tap **Reset to default values** 4 to 5 times until **Turn on System optimization** appears, and toggle it **OFF** (note: this may reset some app permissions once, and can be re-enabled anytime). Also enable **USB debugging (Security settings)** and use the latest GitHub Shizuku or Shizuku+.
 * **DRM and streaming apps:** ShizuShot bypasses Android's software `FLAG_SECURE` restriction, not hardware DRM. Streaming services and apps protected by hardware Widevine L1 DRM (such as Netflix, Disney+, Prime Video, and similar platforms) render video in a secure hardware layer, so captured video frames will likely appear black and are not supported.
 * **User responsibility:** ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author assumes no responsibility or liability for how you use this app, including any data loss, account restrictions, copyright issues, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
 
