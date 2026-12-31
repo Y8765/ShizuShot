@@ -1,0 +1,3 @@
+ShizuShot v3.6.6:
+- Completed 100% native translations across all 20 supported languages (254/254 strings each, including preview card Edit/Share/Delete buttons, notifications, and folder picker)
+- Ensured floating overlays and notifications always follow the in-app selected language on all Android versions
