@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">スクロール撮影</string>
     <string name="w_scroll">スクロール</string>
     <string name="action_scroll">スクロール</string>
-    <string name="act_scroll_shot">スクロールスクリーンショット</string>
-    <string name="card_scroll_title">スクロールスクリーンショット</string>
+    <string name="act_scroll_shot">スクロールスクリーンショット (実験的)</string>
+    <string name="card_scroll_title">スクロールスクリーンショット (実験的)</string>
     <string name="card_scroll_sub">長いページを自動スクロールして結合</string>
     <string name="scroll_progress_fmt">スクロール中 · %1$d ページ · タップで停止</string>
     <string name="about_star_title">ShizuShotを気に入ったらGitHubでスター</string>

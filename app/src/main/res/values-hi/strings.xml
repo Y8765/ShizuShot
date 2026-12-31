@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">स्क्रॉल शॉट</string>
     <string name="w_scroll">स्क्रॉल</string>
     <string name="action_scroll">स्क्रॉल</string>
-    <string name="act_scroll_shot">स्क्रॉलिंग स्क्रीनशॉट</string>
-    <string name="card_scroll_title">स्क्रॉलिंग स्क्रीनशॉट</string>
+    <string name="act_scroll_shot">स्क्रॉलिंग स्क्रीनशॉट (प्रयोगात्मक)</string>
+    <string name="card_scroll_title">स्क्रॉलिंग स्क्रीनशॉट (प्रयोगात्मक)</string>
     <string name="card_scroll_sub">लंबे पेजों को ऑटो-स्क्रॉल करके जोड़ें</string>
     <string name="scroll_progress_fmt">स्क्रॉल हो रहा है · पेज %1$d · रोकने के लिए टैप करें</string>
     <string name="about_star_title">ShizuShot पसंद आया? GitHub पर स्टार दें</string>

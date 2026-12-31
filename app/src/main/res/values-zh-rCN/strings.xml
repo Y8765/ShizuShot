@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">长截屏</string>
     <string name="w_scroll">长截屏</string>
     <string name="action_scroll">滚动</string>
-    <string name="act_scroll_shot">滚动长截屏</string>
-    <string name="card_scroll_title">滚动长截屏</string>
+    <string name="act_scroll_shot">滚动长截屏 (实验性)</string>
+    <string name="card_scroll_title">滚动长截屏 (实验性)</string>
     <string name="card_scroll_sub">自动滚动并无缝拼接长页面</string>
     <string name="scroll_progress_fmt">正在滚动 · 第 %1$d 页 · 点击停止</string>
     <string name="about_star_title">喜欢 ShizuShot？在 GitHub 点个星标</string>

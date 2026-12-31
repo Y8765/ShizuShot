@@ -1,0 +1,5 @@
+v4.0.3:
+- Experimental fix for Xiaomi / POCO HyperOS 2 & 3 (Android 16) FLAG_SECURE capture.
+- Expanded Diagnostics Report with Capture Engine trace, active strategy, and HyperOS security flag status. If HyperOS still captures a black screen, please share your Diagnostics Report via Report a Bug in Settings -> About.
+- Fixed HyperOS 3 horizontal 3-finger gesture conflict detection.
+- Marked Scrolling Screenshot as (Experimental) in all 20 languages.

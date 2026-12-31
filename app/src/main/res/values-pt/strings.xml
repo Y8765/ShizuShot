@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Captura longa</string>
     <string name="w_scroll">Rolar</string>
     <string name="action_scroll">Rolar</string>
-    <string name="act_scroll_shot">Captura com rolagem</string>
-    <string name="card_scroll_title">Captura com rolagem</string>
+    <string name="act_scroll_shot">Captura com rolagem (Experimental)</string>
+    <string name="card_scroll_title">Captura com rolagem (Experimental)</string>
     <string name="card_scroll_sub">Rola e une páginas longas automaticamente</string>
     <string name="scroll_progress_fmt">Rolando · Página %1$d · Toque para parar</string>
     <string name="about_star_title">Gostou do ShizuShot? Dê uma estrela no GitHub</string>

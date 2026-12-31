@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Captura larga</string>
     <string name="w_scroll">Larga</string>
     <string name="action_scroll">Desplazar</string>
-    <string name="act_scroll_shot">Captura con desplazamiento</string>
-    <string name="card_scroll_title">Captura con desplazamiento</string>
+    <string name="act_scroll_shot">Captura con desplazamiento (Experimental)</string>
+    <string name="card_scroll_title">Captura con desplazamiento (Experimental)</string>
     <string name="card_scroll_sub">Desplaza y une páginas largas automáticamente</string>
     <string name="scroll_progress_fmt">Desplazando · Página %1$d · Toca para parar</string>
     <string name="about_star_title">¿Te gusta ShizuShot? Danos una estrella en GitHub</string>

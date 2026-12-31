@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">צילום נגלל</string>
     <string name="w_scroll">נגלל</string>
     <string name="action_scroll">גלול</string>
-    <string name="act_scroll_shot">צילום מסך נגלל</string>
-    <string name="card_scroll_title">צילום מסך נגלל</string>
+    <string name="act_scroll_shot">צילום מסך נגלל (ניסיוני)</string>
+    <string name="card_scroll_title">צילום מסך נגלל (ניסיוני)</string>
     <string name="card_scroll_sub">גלילה ותפירה אוטומטית של דפים ארוכים</string>
     <string name="scroll_progress_fmt">גולל · עמוד %1$d · הקש לעצירה</string>
     <string name="about_star_title">אהבת את ShizuShot? תן כוכב ב-GitHub</string>

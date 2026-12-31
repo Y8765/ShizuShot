@@ -2,6 +2,12 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.0.3
+- Added an experimental fix for Xiaomi / POCO HyperOS 2 & 3 (Android 16) `FLAG_SECURE` capture by setting both `setCaptureSecureLayers` and `setSecureContentPolicy` on the capture builder (single capture, zero impact on other devices).
+- Expanded the offline Diagnostics Report with a `Capture Engine` section (active strategy, result, probe trace, available `ScreenCapture` / `IWindowManager` APIs, and HyperOS security toggle status). If HyperOS still captures a black screen, please share your Diagnostics Report via **Settings -> About -> Report a Bug**.
+- Fixed Xiaomi HyperOS 3 horizontal 3-finger swipe (`split_ltr` / `split_rtl`) system gesture conflict detection.
+- Marked Scrolling Screenshot clearly as `(Experimental)` across all 20 languages.
+
 ## v4.0.2
 - Added **What's New / Version History** full screen viewer in Settings -> About and cumulative multi version changelogs in the in app updater.
 - Added automatic `UserService` fallback (`daemon(false)`) and a non intrusive Xiaomi / POCO HyperOS troubleshooting dialog (only shown on Xiaomi/POCO/Redmi when bind fails, with direct link to Developer Options and Diagnostics Report instructions).

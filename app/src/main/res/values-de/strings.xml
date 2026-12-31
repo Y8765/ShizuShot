@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Scrollshot</string>
     <string name="w_scroll">Scroll</string>
     <string name="action_scroll">Scrollen</string>
-    <string name="act_scroll_shot">Scroll-Screenshot</string>
-    <string name="card_scroll_title">Scroll-Screenshot</string>
+    <string name="act_scroll_shot">Scroll-Screenshot (Experimentell)</string>
+    <string name="card_scroll_title">Scroll-Screenshot (Experimentell)</string>
     <string name="card_scroll_sub">Lange Seiten automatisch scrollen &amp; zusammenfügen</string>
     <string name="scroll_progress_fmt">Scrollt · Seite %1$d · Tippen zum Stoppen</string>
     <string name="about_star_title">Gefällt dir ShizuShot? Stern auf GitHub</string>

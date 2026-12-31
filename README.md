@@ -38,6 +38,7 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer & Limitations
+* **Xiaomi / POCO HyperOS 2 & 3 (Known Issue):** Some Xiaomi and POCO devices running HyperOS 2 or 3 apply extra system-level capture restrictions that may still produce a black screen on `FLAG_SECURE` apps even with Shizuku connected. This is currently under active investigation to see whether a reliable non-root workaround is possible. If affected, please enable **USB debugging (Security settings)** in Developer Options, update to the latest version, and share your offline **Diagnostics Report** via **Settings -> About -> Report a Bug**.
 * **DRM and streaming apps:** ShizuShot bypasses Android's software `FLAG_SECURE` restriction, not hardware DRM. Streaming services and apps protected by hardware Widevine L1 DRM (such as Netflix, Disney+, Prime Video, and similar platforms) render video in a secure hardware layer, so captured video frames will likely appear black and are not supported.
 * **User responsibility:** ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author assumes no responsibility or liability for how you use this app, including any data loss, account restrictions, copyright issues, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
 

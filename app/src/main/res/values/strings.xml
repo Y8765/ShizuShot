@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Scroll Shot</string>
     <string name="w_scroll">Scroll</string>
     <string name="action_scroll">Scroll</string>
-    <string name="act_scroll_shot">Scrolling Screenshot</string>
-    <string name="card_scroll_title">Scrolling Screenshot</string>
+    <string name="act_scroll_shot">Scrolling Screenshot (Experimental)</string>
+    <string name="card_scroll_title">Scrolling Screenshot (Experimental)</string>
     <string name="card_scroll_sub">Auto-scroll &amp; stitch long pages</string>
     <string name="scroll_progress_fmt">Scrolling · Page %1$d · Tap to stop</string>
     <string name="about_star_title">Enjoying ShizuShot? Star on GitHub</string>

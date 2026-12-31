@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Capture longue</string>
     <string name="w_scroll">Défiler</string>
     <string name="action_scroll">Défiler</string>
-    <string name="act_scroll_shot">Capture défilante</string>
-    <string name="card_scroll_title">Capture défilante</string>
+    <string name="act_scroll_shot">Capture défilante (Expérimental)</string>
+    <string name="card_scroll_title">Capture défilante (Expérimental)</string>
     <string name="card_scroll_sub">Défile et assemble automatiquement les longues pages</string>
     <string name="scroll_progress_fmt">Défilement · Page %1$d · Appuyer pour arrêter</string>
     <string name="about_star_title">Vous aimez ShizuShot ? Étoile sur GitHub</string>

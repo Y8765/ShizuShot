@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Chụp cuộn</string>
     <string name="w_scroll">Cuộn</string>
     <string name="action_scroll">Cuộn</string>
-    <string name="act_scroll_shot">Chụp màn hình cuộn</string>
-    <string name="card_scroll_title">Chụp màn hình cuộn</string>
+    <string name="act_scroll_shot">Chụp màn hình cuộn (Thử nghiệm)</string>
+    <string name="card_scroll_title">Chụp màn hình cuộn (Thử nghiệm)</string>
     <string name="card_scroll_sub">Tự động cuộn và ghép trang dài</string>
     <string name="scroll_progress_fmt">Đang cuộn · Trang %1$d · Chạm để dừng</string>
     <string name="about_star_title">Thích ShizuShot? Tặng sao trên GitHub</string>

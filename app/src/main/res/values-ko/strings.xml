@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">스크롤 캡처</string>
     <string name="w_scroll">스크롤</string>
     <string name="action_scroll">스크롤</string>
-    <string name="act_scroll_shot">스크롤 스크린샷</string>
-    <string name="card_scroll_title">스크롤 스크린샷</string>
+    <string name="act_scroll_shot">스크롤 스크린샷 (실험적)</string>
+    <string name="card_scroll_title">스크롤 스크린샷 (실험적)</string>
     <string name="card_scroll_sub">긴 페이지를 자동 스크롤하여 이어붙이기</string>
     <string name="scroll_progress_fmt">스크롤 중 · %1$d페이지 · 탭하여 중지</string>
     <string name="about_star_title">ShizuShot이 마음에 드셨나요? GitHub 스타 주기</string>

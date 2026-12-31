@@ -89,6 +89,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     }
 
     private volatile CaptureStrategy cachedStrategy;
+    private volatile String lastCaptureStrategy = "none";
+    private volatile String lastCaptureResult = "none";
+    private volatile String lastCaptureTrace = "";
 
     @Override
     public void destroy() {
@@ -232,7 +235,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             || vl.contains("screen_shot") || vl.contains("screenshot")
                             || vl.contains("partial") || vl.contains("split");
 
-                    if (kl.contains("partial") || kl.contains("long") || kl.contains("hold")
+                    if (kl.contains("horizontal_ltr") || vl.contains("split_ltr")) {
+                        if (!disabled && enabled) conflicts.add("2"); // 3-Finger Swipe Right
+                    } else if (kl.contains("horizontal_rtl") || vl.contains("split_rtl")) {
+                        if (!disabled && enabled) conflicts.add("3"); // 3-Finger Swipe Left
+                    } else if (kl.contains("partial") || kl.contains("long") || kl.contains("hold")
                             || kl.contains("plength") || vl.contains("partial")) {
                         if (disabled) oplusExplicitDisabled[5] = true;
                         else if (enabled) conflicts.add("5"); // 3-Finger Long Press
@@ -286,6 +293,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         if (lastGestureError != null && !lastGestureError.isEmpty()) {
             sb.append("Last Gesture Error: ").append(lastGestureError).append("\n");
         }
+        sb.append("\n--- Capture Engine ---\n");
+        sb.append("Active Capture Strategy: ").append(lastCaptureStrategy).append("\n");
+        sb.append("Last Capture Result: ").append(lastCaptureResult).append("\n");
+        if (lastCaptureTrace != null && !lastCaptureTrace.isEmpty()) {
+            sb.append("Strategy Probe Trace: ").append(lastCaptureTrace).append("\n");
+        }
+        appendCaptureApiProbe(sb);
         sb.append("\n--- getevent -p probe ---\n");
         try {
             ProcessBuilder pb = new ProcessBuilder("getevent", "-p");
@@ -317,6 +331,93 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             sb.append("getevent -p exception: ").append(t.getMessage()).append("\n");
         }
         return sb.toString();
+    }
+
+    private static void appendCaptureApiProbe(StringBuilder sb) {
+        exemptHiddenApis();
+        try {
+            StringBuilder scInfo = new StringBuilder();
+            for (String clsName : new String[]{"android.window.ScreenCaptureInternal", "android.window.ScreenCapture"}) {
+                try {
+                    Class.forName(clsName);
+                    if (scInfo.length() > 0) scInfo.append(", ");
+                    scInfo.append(clsName.substring(clsName.lastIndexOf('.') + 1)).append("[");
+                    try {
+                        Class<?> cab = Class.forName(clsName + "$CaptureArgs$Builder");
+                        boolean first = true;
+                        for (Method m : cab.getMethods()) {
+                            String mn = m.getName();
+                            if (mn.contains("Secure") || mn.contains("Protected") || mn.contains("Policy")) {
+                                if (!first) scInfo.append(",");
+                                scInfo.append(mn).append("(");
+                                Class<?>[] pts = m.getParameterTypes();
+                                for (int k = 0; k < pts.length; k++) {
+                                    if (k > 0) scInfo.append(",");
+                                    scInfo.append(pts[k].getSimpleName());
+                                }
+                                scInfo.append(")");
+                                first = false;
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                    scInfo.append("]");
+                } catch (Throwable ignored) {}
+            }
+            sb.append("ScreenCapture APIs: ").append(scInfo.length() > 0 ? scInfo : "none").append("\n");
+        } catch (Throwable ignored) {}
+
+        try {
+            IBinder binder = (IBinder) Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String.class).invoke(null, "window");
+            Object wm = Class.forName("android.view.IWindowManager$Stub")
+                    .getMethod("asInterface", IBinder.class).invoke(null, binder);
+            StringBuilder wmMethods = new StringBuilder();
+            for (Method m : wm.getClass().getMethods()) {
+                if (m.getName().toLowerCase(java.util.Locale.US).contains("capture")) {
+                    if (wmMethods.length() > 0) wmMethods.append(" | ");
+                    wmMethods.append(m.getName()).append("(");
+                    Class<?>[] pts = m.getParameterTypes();
+                    for (int k = 0; k < pts.length; k++) {
+                        if (k > 0) wmMethods.append(",");
+                        wmMethods.append(pts[k].getSimpleName());
+                    }
+                    wmMethods.append(")");
+                }
+            }
+            sb.append("IWindowManager capture*: ").append(wmMethods.length() > 0 ? wmMethods : "none").append("\n");
+        } catch (Throwable t) {
+            sb.append("IWindowManager probe err: ").append(rootMessage(t)).append("\n");
+        }
+
+        try {
+            String mfg = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.US);
+            if (mfg.contains("xiaomi") || mfg.contains("poco") || mfg.contains("redmi")) {
+                String adbInput = readSysProp("persist.security.adbinput");
+                String hyperVer = readSysProp("ro.mi.os.version.name");
+                String miuiVer = readSysProp("ro.miui.ui.version.name");
+                sb.append("Xiaomi/HyperOS: os=").append(!hyperVer.isEmpty() ? hyperVer : miuiVer)
+                        .append(", adbinput(SecuritySettings)=").append(adbInput.isEmpty() ? "unset" : adbInput)
+                        .append("\n");
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static String readSysProp(String key) {
+        Process p = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"getprop", key});
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line = br.readLine();
+                p.waitFor(1, java.util.concurrent.TimeUnit.SECONDS);
+                return line == null ? "" : line.trim();
+            }
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
     }
 
     private void launchGestureDetectors() {
@@ -1530,6 +1631,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         if (s != null) {
             RawCapture r = s.capture();
             if (r != null && r.bitmap != null) {
+                lastCaptureResult = r.bitmap.getWidth() + "x" + r.bitmap.getHeight()
+                        + " cfg=" + r.bitmap.getConfig() + " secure=" + r.containsSecure;
                 return r;
             }
             cachedStrategy = null;
@@ -1554,24 +1657,39 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 "VirtualDisplay:secure", "VirtualDisplay:standard",
                 "Fallback:screencap"
         };
+        StringBuilder trace = new StringBuilder();
         for (int i = 0; i < candidates.length; i++) {
             CaptureStrategy candidate = candidates[i];
+            if (trace.length() > 0) trace.append(" | ");
             if (candidate == null) {
+                trace.append(names[i]).append("=unavail");
                 Log.w(TAG, "Strategy[" + names[i] + "] not built (null)");
                 continue;
             }
             try {
                 RawCapture res = candidate.capture();
                 if (res != null && res.bitmap != null) {
-                    Log.i(TAG, "Strategy[" + names[i] + "] SUCCEEDED: " + res.bitmap.getWidth() + "x" + res.bitmap.getHeight() + " cfg=" + res.bitmap.getConfig());
+                    String summary = res.bitmap.getWidth() + "x" + res.bitmap.getHeight()
+                            + " cfg=" + res.bitmap.getConfig() + " secure=" + res.containsSecure;
+                    trace.append(names[i]).append("=OK(").append(summary).append(")");
+                    lastCaptureStrategy = names[i];
+                    lastCaptureResult = summary;
+                    lastCaptureTrace = trace.toString();
+                    Log.i(TAG, "Strategy[" + names[i] + "] SUCCEEDED: " + summary);
                     cachedStrategy = candidate;
                     return res;
                 }
+                trace.append(names[i]).append("=null");
                 Log.w(TAG, "Strategy[" + names[i] + "] returned null bitmap");
             } catch (Throwable t) {
-                Log.w(TAG, "Strategy[" + names[i] + "] threw: " + rootMessage(t));
+                String err = rootMessage(t);
+                trace.append(names[i]).append("=err(").append(err).append(")");
+                Log.w(TAG, "Strategy[" + names[i] + "] threw: " + err);
             }
         }
+        lastCaptureStrategy = "failed";
+        lastCaptureResult = "none";
+        lastCaptureTrace = trace.toString();
         return null;
     }
 
@@ -1590,13 +1708,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     .invoke(null, binder);
 
             Object builder = cabCls.getDeclaredConstructor().newInstance();
-            if (policyIntApi) {
-                invokeOptional(builder, "setSecureContentPolicy", new Class[]{int.class}, 1);
-                invokeOptional(builder, "setProtectedContentPolicy", new Class[]{int.class}, 1);
-            } else {
-                invokeOptional(builder, "setCaptureSecureLayers", new Class[]{boolean.class}, true);
-                invokeOptional(builder, "setAllowProtected", new Class[]{boolean.class}, true);
-            }
+            invokeOptional(builder, "setCaptureSecureLayers", new Class[]{boolean.class}, true);
+            invokeOptional(builder, "setAllowProtected", new Class[]{boolean.class}, true);
+            invokeOptional(builder, "setSecureContentPolicy", new Class[]{int.class}, 1);
+            invokeOptional(builder, "setProtectedContentPolicy", new Class[]{int.class}, 1);
             final Object captureArgs = cabCls.getMethod("build").invoke(builder);
             final Method createListener = sc.getMethod("createSyncCaptureListener");
             final Method capMethod = wm.getClass().getMethod("captureDisplay", int.class, caCls, lisCls);
@@ -1660,13 +1775,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             Constructor<?> ctor = builderCls.getDeclaredConstructor(IBinder.class);
             ctor.setAccessible(true);
             Object builder = ctor.newInstance(token);
-            if (policyIntApi) {
-                invokeOptional(builder, "setSecureContentPolicy", new Class[]{int.class}, 1);
-                invokeOptional(builder, "setProtectedContentPolicy", new Class[]{int.class}, 1);
-            } else {
-                invokeOptional(builder, "setCaptureSecureLayers", new Class[]{boolean.class}, true);
-                invokeOptional(builder, "setAllowProtected", new Class[]{boolean.class}, true);
-            }
+            invokeOptional(builder, "setCaptureSecureLayers", new Class[]{boolean.class}, true);
+            invokeOptional(builder, "setAllowProtected", new Class[]{boolean.class}, true);
+            invokeOptional(builder, "setSecureContentPolicy", new Class[]{int.class}, 1);
+            invokeOptional(builder, "setProtectedContentPolicy", new Class[]{int.class}, 1);
             int[] sz = getDefaultDisplaySize();
             if (sz != null && sz[0] > 0 && sz[1] > 0) {
                 invokeOptional(builder, "setSize", new Class[]{int.class, int.class}, sz[0], sz[1]);

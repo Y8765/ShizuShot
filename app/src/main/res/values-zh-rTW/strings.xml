@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">長截圖</string>
     <string name="w_scroll">長截圖</string>
     <string name="action_scroll">捲動</string>
-    <string name="act_scroll_shot">捲動長截圖</string>
-    <string name="card_scroll_title">捲動長截圖</string>
+    <string name="act_scroll_shot">捲動長截圖 (實驗性)</string>
+    <string name="card_scroll_title">捲動長截圖 (實驗性)</string>
     <string name="card_scroll_sub">自動捲動並無縫拼接長頁面</string>
     <string name="scroll_progress_fmt">正在捲動 · 第 %1$d 頁 · 點擊停止</string>
     <string name="about_star_title">喜歡 ShizuShot？在 GitHub 給顆星</string>

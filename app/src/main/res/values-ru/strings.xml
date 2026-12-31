@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Длинный снимок</string>
     <string name="w_scroll">Прокрутка</string>
     <string name="action_scroll">Прокрутка</string>
-    <string name="act_scroll_shot">Скриншот с прокруткой</string>
-    <string name="card_scroll_title">Скриншот с прокруткой</string>
+    <string name="act_scroll_shot">Скриншот с прокруткой (Экспериментально)</string>
+    <string name="card_scroll_title">Скриншот с прокруткой (Экспериментально)</string>
     <string name="card_scroll_sub">Автопрокрутка и склейка длинных страниц</string>
     <string name="scroll_progress_fmt">Прокрутка · Стр. %1$d · Нажмите для остановки</string>
     <string name="about_star_title">Нравится ShizuShot? Поставьте звезду на GitHub</string>

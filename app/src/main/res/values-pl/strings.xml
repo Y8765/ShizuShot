@@ -307,8 +307,8 @@
     <string name="shortcut_scroll_shot">Zrzut przewijany</string>
     <string name="w_scroll">Przewiń</string>
     <string name="action_scroll">Przewiń</string>
-    <string name="act_scroll_shot">Przewijany zrzut ekranu</string>
-    <string name="card_scroll_title">Przewijany zrzut ekranu</string>
+    <string name="act_scroll_shot">Przewijany zrzut ekranu (Eksperymentalne)</string>
+    <string name="card_scroll_title">Przewijany zrzut ekranu (Eksperymentalne)</string>
     <string name="card_scroll_sub">Automatyczne przewijanie i łączenie długich stron</string>
     <string name="scroll_progress_fmt">Przewijanie · Strona %1$d · Dotknij, aby zatrzymać</string>
     <string name="about_star_title">Podoba Ci się ShizuShot? Daj gwiazdkę na GitHub</string>
