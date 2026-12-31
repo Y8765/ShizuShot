@@ -16,4 +16,5 @@ interface ISecureCaptureService {
     void setGestureMode(int gestureType, IGestureCallback callback) = 8;
     IBinder createSilentProjection(int appUid, String packageName) = 9;
     void setCustomGesturePattern(int fingers, String pointsCsv) = 10;
+    String getGestureDiagnostics() = 11;
 }

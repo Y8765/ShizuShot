@@ -683,6 +683,46 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Y8765/ShizuShot/issues"))));
         }
 
+        View rowDiag = findViewById(R.id.row_about_diagnostics);
+        if (rowDiag != null) {
+            rowDiag.setOnClickListener(v -> {
+                Toast.makeText(this, R.string.gallery_loading, Toast.LENGTH_SHORT).show();
+                CaptureController.get().collectDiagnostics(this, report -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    android.widget.ScrollView sv = new android.widget.ScrollView(this);
+                    TextView tv = new TextView(this);
+                    tv.setText(report);
+                    tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                    tv.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
+                    tv.setTextIsSelectable(true);
+                    int pad = dp(18);
+                    tv.setPadding(pad, dp(12), pad, dp(8));
+                    sv.addView(tv);
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle(R.string.about_diagnostics_title)
+                            .setView(sv)
+                            .setPositiveButton(R.string.btn_copy, (d, w) -> {
+                                android.content.ClipboardManager cm =
+                                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                                if (cm != null) {
+                                    cm.setPrimaryClip(android.content.ClipData.newPlainText("ShizuShot Diagnostics", report));
+                                    Toast.makeText(this, R.string.toast_diagnostics_copied, Toast.LENGTH_SHORT).show();
+                                }
+                            })
+                            .setNeutralButton(R.string.action_share, (d, w) -> {
+                                Intent send = new Intent(Intent.ACTION_SEND);
+                                send.setType("text/plain");
+                                send.putExtra(Intent.EXTRA_SUBJECT, "ShizuShot Diagnostics");
+                                send.putExtra(Intent.EXTRA_TEXT, report);
+                                startActivity(Intent.createChooser(send, getString(R.string.action_share)));
+                            })
+                            .setNegativeButton(R.string.btn_cancel, null)
+                            .show();
+                });
+            });
+        }
+
         findViewById(R.id.row_setup).setOnClickListener(v -> {
             Intent i = new Intent(this, SetupActivity.class);
             i.putExtra("from_settings", true);

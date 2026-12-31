@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Shizuku hizmetine bağlanılamadı</string>
     <string name="toast_shizuku_inactive">Shizuku çalışmıyor, önce başlatın</string>
     <string name="toast_shizuku_perm_needed">Shizuku izni gerekli, ShizuShot\'ı açın</string>
+    <string name="about_diagnostics_title">Tanılama Raporu (Çevrimdışı)</string>
+    <string name="about_diagnostics_sub">Hata bildirimleri için cihaz ve hareket bilgilerini kopyalayın veya dışa aktarın</string>
+    <string name="btn_copy">Kopyala</string>
+    <string name="toast_diagnostics_copied">Tanılama raporu panoya kopyalandı</string>
 </resources>

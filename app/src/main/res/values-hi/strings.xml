@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Shizuku सेवा से कनेक्ट करने में विफल</string>
     <string name="toast_shizuku_inactive">Shizuku चालू नहीं है, पहले इसे शुरू करें</string>
     <string name="toast_shizuku_perm_needed">Shizuku अनुमति आवश्यक है, ShizuShot खोलें</string>
+    <string name="about_diagnostics_title">डायग्नोस्टिक्स रिपोर्ट (ऑफ़लाइन)</string>
+    <string name="about_diagnostics_sub">बग रिपोर्ट के लिए डिवाइस और जेस्चर जानकारी कॉपी या निर्यात करें</string>
+    <string name="btn_copy">कॉपी करें</string>
+    <string name="toast_diagnostics_copied">डायग्नोस्टिक्स क्लिपबोर्ड पर कॉपी हो गया</string>
 </resources>

@@ -53,6 +53,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile IGestureCallback gestureCallback;
     private Thread gestureThread;
     private volatile Process gestureProcess;
+    private volatile String lastGestureStatus = "idle";
+    private volatile String lastGestureDevice = "none";
+    private volatile String lastGestureError = "";
     private final java.util.concurrent.ScheduledExecutorService holdTimer =
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
     private volatile java.util.concurrent.ScheduledFuture<?> pendingHoldFuture;
@@ -96,11 +99,61 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
+    @Override
+    public String getGestureDiagnostics() {
+        StringBuilder sb = new StringBuilder();
+        int uid = android.os.Process.myUid();
+        sb.append("Shizuku Service UID: ").append(uid)
+                .append(uid == 0 ? " (root)" : (uid == 2000 ? " (shell)" : " (other)")).append("\n");
+        sb.append("Gesture Enabled: ").append(gestureEnabled.get())
+                .append(", Mode: ").append(activeGestureType).append("\n");
+        sb.append("Detector Status: ").append(lastGestureStatus).append("\n");
+        sb.append("Selected Touch Device: ").append(lastGestureDevice).append("\n");
+        if (lastGestureError != null && !lastGestureError.isEmpty()) {
+            sb.append("Last Gesture Error: ").append(lastGestureError).append("\n");
+        }
+        sb.append("\n--- getevent -p probe ---\n");
+        try {
+            ProcessBuilder pb = new ProcessBuilder("getevent", "-p");
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
+            int lines = 0;
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    String t = line.trim();
+                    if (t.startsWith("add device") || t.startsWith("name:")
+                            || t.contains("0035") || t.contains("0036")
+                            || t.contains("002f") || t.contains("0039")
+                            || t.toLowerCase(java.util.Locale.US).contains("denied")
+                            || t.toLowerCase(java.util.Locale.US).contains("could not open")
+                            || t.toLowerCase(java.util.Locale.US).contains("error")) {
+                        sb.append(t).append("\n");
+                        if (++lines >= 45) {
+                            sb.append("... (truncated)\n");
+                            break;
+                        }
+                    }
+                }
+            }
+            p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
+            sb.append("getevent -p exit: ").append(p.isAlive() ? "timeout" : p.exitValue()).append("\n");
+            if (p.isAlive()) p.destroy();
+        } catch (Throwable t) {
+            sb.append("getevent -p exception: ").append(t.getMessage()).append("\n");
+        }
+        return sb.toString();
+    }
+
     private void runGestureDetector() {
         try {
+            lastGestureStatus = "probing";
+            lastGestureError = "";
             String[] touchInfo = findTouchscreenDevice();
             if (touchInfo == null) {
                 Log.w(TAG, "No multitouch input device found for custom gesture");
+                lastGestureStatus = "no_touchscreen_found";
+                lastGestureError = "getevent -p found no readable multitouch device";
                 gestureEnabled.set(false);
                 return;
             }
@@ -110,9 +163,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             int threshX = Math.max(100, (int) (maxX * 0.10f));
             int threshY = Math.max(120, (int) (maxY * 0.08f));
             int holdMaxMove = Math.max(60, (int) (Math.min(maxX, maxY) * 0.04f));
+            lastGestureDevice = devPath + " (" + maxX + "x" + maxY + ")";
+            lastGestureStatus = "listening";
             Log.i(TAG, "Gesture detector listening on " + devPath + " maxX=" + maxX + " maxY=" + maxY + " type=" + activeGestureType);
 
-            Process p = Runtime.getRuntime().exec(new String[]{"getevent", devPath});
+            ProcessBuilder pb = new ProcessBuilder("getevent", devPath);
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
             gestureProcess = p;
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 int currentSlot = 0;
@@ -133,7 +190,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
                 String line;
                 while (gestureEnabled.get() && (line = br.readLine()) != null) {
-                    String[] parts = line.trim().split("\\s+");
+                    String trimmed = line.trim();
+                    if (trimmed.contains("could not open") || trimmed.contains("Permission denied")) {
+                        lastGestureError = trimmed;
+                        lastGestureStatus = "permission_denied";
+                        Log.w(TAG, "getevent error: " + trimmed);
+                        continue;
+                    }
+                    String[] parts = trimmed.split("\\s+");
                     if (parts.length < 3) continue;
                     int type = parseHex(parts[0]);
                     int code = parseHex(parts[1]);

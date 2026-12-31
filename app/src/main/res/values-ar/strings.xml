@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">فشل الاتصال بخدمة Shizuku</string>
     <string name="toast_shizuku_inactive">Shizuku غير نشط, قم بتشغيله أولاً</string>
     <string name="toast_shizuku_perm_needed">مطلوب إذن Shizuku, افتح ShizuShot</string>
+    <string name="about_diagnostics_title">تقرير التشخيص (دون إنترنت)</string>
+    <string name="about_diagnostics_sub">نسخ أو تصدير معلومات الجهاز والإيماءات للإبلاغ عن الأخطاء</string>
+    <string name="btn_copy">نسخ</string>
+    <string name="toast_diagnostics_copied">تم نسخ تقرير التشخيص إلى الحافظة</string>
 </resources>

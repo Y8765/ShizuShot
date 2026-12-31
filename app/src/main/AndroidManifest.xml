@@ -13,7 +13,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -64,7 +63,7 @@
         <activity
             android:name=".CustomGestureActivity"
             android:exported="false"
-            android:label="Custom Gesture" />
+            android:label="@string/custom_gesture_title" />
 
         <activity
             android:name=".MediaViewerActivity"
@@ -128,7 +127,7 @@
         <service
             android:name=".CaptureForegroundService"
             android:exported="false"
-            android:foregroundServiceType="specialUse|microphone|mediaProjection">
+            android:foregroundServiceType="specialUse|microphone">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shizuku secure screen capture and recording" />

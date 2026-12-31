@@ -45,6 +45,9 @@ public final class AppUpdater {
 
     private static final String REPO_LATEST_API =
             "https://api.github.com/repos/Y8765/ShizuShot/releases/latest";
+    // Public SHA-256 fingerprint of the official Y8765 release signing certificate
+    private static final String OFFICIAL_CERT_SHA256 =
+            "bc32f9e582a419a7facbdd8b7735faf5be8432420a36d48ad3f48cb86a6c6464";
     private static final String PREF_NAME = "shizushot_updater";
     private static final String KEY_LAST_CHECK = "last_check_ms";
     private static final String KEY_SKIPPED_TAG = "skipped_tag";
@@ -54,6 +57,29 @@ public final class AppUpdater {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private AppUpdater() {}
+
+    /** Returns true if the installed APK is signed with the official Y8765 release certificate. */
+    public static boolean isOfficialY8765Signature(Context ctx) {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(
+                    ctx.getPackageName(),
+                    android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            if (pi.signingInfo == null) return false;
+            android.content.pm.Signature[] sigs = pi.signingInfo.hasMultipleSigners()
+                    ? pi.signingInfo.getApkContentsSigners()
+                    : pi.signingInfo.getSigningCertificateHistory();
+            if (sigs == null || sigs.length == 0) return false;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(sigs[0].toByteArray());
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                hex.append(String.format(java.util.Locale.US, "%02x", b));
+            }
+            return OFFICIAL_CERT_SHA256.equalsIgnoreCase(hex.toString());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 
     /** Returns true if installed via an F-Droid client (which manages its own updates). */
     private static boolean isManagedByFdroid(Context ctx) {
@@ -69,7 +95,8 @@ public final class AppUpdater {
     }
 
     public static void checkSilentlyIfDue(Activity activity) {
-        if (isManagedByFdroid(activity)) {
+        // Skip silent self-update if installed via F-Droid or signed by a third-party/store key
+        if (isManagedByFdroid(activity) || !isOfficialY8765Signature(activity)) {
             return;
         }
         SharedPreferences sp = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -236,7 +263,7 @@ public final class AppUpdater {
                 .setTitle(activity.getString(R.string.update_available_title, newTag))
                 .setView(scroll)
                 .setPositiveButton(R.string.update_btn_now, (d, w) -> {
-                    if (apkUrl != null && !apkUrl.isEmpty()) {
+                    if (isOfficialY8765Signature(activity) && apkUrl != null && !apkUrl.isEmpty()) {
                         downloadAndInstall(activity, apkUrl, apkName, apkSize);
                     } else if (htmlUrl != null && !htmlUrl.isEmpty()) {
                         activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));

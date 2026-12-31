@@ -294,4 +294,8 @@
     <string name="folder_preset_dedicated">ShizuShot (Dedicated folder)</string>
     <string name="folder_preset_custom">Custom folder…</string>
     <string name="folder_hint_example">Example: MyCaptures</string>
+    <string name="about_diagnostics_title">Diagnostics Report (Offline)</string>
+    <string name="about_diagnostics_sub">Copy or export device &amp; gesture debug info for bug reports</string>
+    <string name="btn_copy">Copy</string>
+    <string name="toast_diagnostics_copied">Diagnostics copied to clipboard</string>
 </resources>

@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Verbinding met Shizuku-service mislukt</string>
     <string name="toast_shizuku_inactive">Shizuku is niet actief, start deze eerst</string>
     <string name="toast_shizuku_perm_needed">Shizuku-toestemming vereist, open ShizuShot</string>
+    <string name="about_diagnostics_title">Diagnoserapport (Offline)</string>
+    <string name="about_diagnostics_sub">Kopieer of exporteer apparaat- en gebareninfo voor bugrapporten</string>
+    <string name="btn_copy">Kopiëren</string>
+    <string name="toast_diagnostics_copied">Diagnose gekopieerd naar klembord</string>
 </resources>

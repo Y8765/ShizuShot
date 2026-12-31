@@ -294,4 +294,8 @@
     <string name="folder_preset_dedicated">ShizuShot (תיקייה ייעודית)</string>
     <string name="folder_preset_custom">תיקייה מותאמת אישית...</string>
     <string name="folder_hint_example">לדוגמה: MyCaptures</string>
+    <string name="about_diagnostics_title">דוח אבחון (אופליין)</string>
+    <string name="about_diagnostics_sub">העתקה או ייצוא של פרטי מכשיר ומחוות לדיווח באגים</string>
+    <string name="btn_copy">העתק</string>
+    <string name="toast_diagnostics_copied">דוח האבחון הועתק ללוח</string>
 </resources>

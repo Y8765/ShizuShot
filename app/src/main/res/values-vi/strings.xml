@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Không thể kết nối dịch vụ Shizuku</string>
     <string name="toast_shizuku_inactive">Shizuku chưa chạy, hãy khởi động trước</string>
     <string name="toast_shizuku_perm_needed">Cần cấp quyền Shizuku, hãy mở ShizuShot</string>
+    <string name="about_diagnostics_title">Báo cáo chẩn đoán (Ngoại tuyến)</string>
+    <string name="about_diagnostics_sub">Sao chép hoặc xuất thông tin thiết bị và cử chỉ để báo lỗi</string>
+    <string name="btn_copy">Sao chép</string>
+    <string name="toast_diagnostics_copied">Đã sao chép báo cáo chẩn đoán</string>
 </resources>

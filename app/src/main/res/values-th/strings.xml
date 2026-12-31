@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">เชื่อมต่อบริการ Shizuku ไม่สำเร็จ</string>
     <string name="toast_shizuku_inactive">Shizuku ยังไม่ทำงาน กรุณาเปิดก่อน</string>
     <string name="toast_shizuku_perm_needed">ต้องอนุญาต Shizuku กรุณาเปิด ShizuShot</string>
+    <string name="about_diagnostics_title">รายงานการวินิจฉัย (ออฟไลน์)</string>
+    <string name="about_diagnostics_sub">คัดลอกหรือส่งออกข้อมูลอุปกรณ์และท่าทางเพื่อแจ้งปัญหา</string>
+    <string name="btn_copy">คัดลอก</string>
+    <string name="toast_diagnostics_copied">คัดลอกรายงานการวินิจฉัยไปยังคลิปบอร์ดแล้ว</string>
 </resources>

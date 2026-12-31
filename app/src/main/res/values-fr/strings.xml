@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Échec de connexion au service Shizuku</string>
     <string name="toast_shizuku_inactive">Shizuku n\'est pas actif, lancez-le d\'abord</string>
     <string name="toast_shizuku_perm_needed">Autorisation Shizuku requise, ouvrez ShizuShot</string>
+    <string name="about_diagnostics_title">Rapport de diagnostic (Hors ligne)</string>
+    <string name="about_diagnostics_sub">Copier ou exporter les infos appareil et gestes pour les bugs</string>
+    <string name="btn_copy">Copier</string>
+    <string name="toast_diagnostics_copied">Diagnostic copié dans le presse-papiers</string>
 </resources>

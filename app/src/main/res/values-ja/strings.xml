@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Shizukuサービスへの接続に失敗しました</string>
     <string name="toast_shizuku_inactive">Shizukuが起動していません, 先に起動してください</string>
     <string name="toast_shizuku_perm_needed">Shizukuの権限が必要です, ShizuShotを開いてください</string>
+    <string name="about_diagnostics_title">診断レポート (オフライン)</string>
+    <string name="about_diagnostics_sub">バグ報告用にデバイスとジェスチャー情報をコピーまたは出力</string>
+    <string name="btn_copy">コピー</string>
+    <string name="toast_diagnostics_copied">診断レポートをクリップボードにコピーしました</string>
 </resources>

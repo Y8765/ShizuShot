@@ -294,4 +294,8 @@
     <string name="toast_shizuku_bind_failed">Не вдалося підключитися до служби Shizuku</string>
     <string name="toast_shizuku_inactive">Shizuku не запущено, запустіть його спочатку</string>
     <string name="toast_shizuku_perm_needed">Потрібен дозвіл Shizuku, відкрийте ShizuShot</string>
+    <string name="about_diagnostics_title">Звіт діагностики (Офлайн)</string>
+    <string name="about_diagnostics_sub">Скопіювати або експортувати дані пристрою та жестів</string>
+    <string name="btn_copy">Копіювати</string>
+    <string name="toast_diagnostics_copied">Діагностику скопійовано в буфер обміну</string>
 </resources>

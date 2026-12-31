@@ -1,0 +1,5 @@
+What's new in ShizuShot v3.6.12:
+- Fixed Shizuku UserService keeping the old background process after app updates (now automatically restarts with the latest gesture and capture fixes on every update, including Samsung S25 Ultra).
+- Added offline Diagnostics Report under Settings -> About (copy to clipboard or export) for troubleshooting device-specific issues.
+- Added signing certificate SHA-256 verification to the in-app updater to prevent package conflicts across app stores.
+- Removed unused FOREGROUND_SERVICE_MEDIA_PROJECTION permission and improved notification localization across all 20 languages.

@@ -175,16 +175,81 @@ public final class CaptureController {
         });
     }
 
+    private static Context loc(Context ctx) {
+        try {
+            androidx.core.os.LocaleListCompat locales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
+            if (!locales.isEmpty() && locales.get(0) != null) {
+                android.content.res.Configuration cfg = new android.content.res.Configuration(ctx.getResources().getConfiguration());
+                cfg.setLocale(locales.get(0));
+                return ctx.createConfigurationContext(cfg);
+            }
+        } catch (Throwable ignored) {}
+        return ctx;
+    }
+
+    public void collectDiagnostics(Context ctx, java.util.function.Consumer<String> onDone) {
+        final Context appCtx = ctx.getApplicationContext();
+        ioExecutor.execute(() -> {
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== ShizuShot Diagnostics ===\n");
+            sb.append("App Version: v").append(AppUpdater.getInstalledVersionName(appCtx)).append("\n");
+            sb.append("Signature: ").append(AppUpdater.isOfficialY8765Signature(appCtx) ? "Official (Y8765)" : "Third-Party / Custom").append("\n");
+            sb.append("Device: ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL)
+                    .append(" (").append(android.os.Build.DEVICE).append(")\n");
+            sb.append("Android: ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
+            boolean shizukuAlive = false;
+            boolean shizukuGranted = false;
+            try {
+                shizukuAlive = Shizuku.pingBinder();
+                shizukuGranted = shizukuAlive && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+            } catch (Throwable ignored) {}
+            boolean overlayOk = android.provider.Settings.canDrawOverlays(appCtx);
+            android.os.PowerManager pm = appCtx.getSystemService(android.os.PowerManager.class);
+            boolean batteryExempt = pm != null && pm.isIgnoringBatteryOptimizations(appCtx.getPackageName());
+            sb.append("Shizuku Running: ").append(shizukuAlive).append(", Granted: ").append(shizukuGranted).append("\n");
+            sb.append("Overlay Permission: ").append(overlayOk).append(", Battery Exempt: ").append(batteryExempt).append("\n");
+            sb.append("Configured Gesture: type=").append(Prefs.getGestureType(appCtx))
+                    .append(", action=").append(Prefs.getThreeFingerAction(appCtx)).append("\n");
+            sb.append("Save Folder: ").append(Prefs.getImageRelativePath(appCtx)).append("\n\n");
+            if (shizukuGranted) {
+                try {
+                    ISecureCaptureService svc = ensureBound(appCtx, 2500);
+                    if (svc != null) {
+                        sb.append(svc.getGestureDiagnostics());
+                    } else {
+                        sb.append("Shizuku UserService: failed to bind\n");
+                    }
+                } catch (Throwable t) {
+                    sb.append("Shizuku UserService error: ").append(t.getMessage()).append("\n");
+                }
+            } else {
+                sb.append("Shizuku UserService: not available (grant Shizuku first)\n");
+            }
+            String report = sb.toString();
+            mainHandler.post(() -> onDone.accept(report));
+        });
+    }
+
     public void ensureChannels(Context ctx) {
+        Context lCtx = loc(ctx);
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
         NotificationChannel results = new NotificationChannel(
-                CHANNEL_RESULTS, ctx.getString(R.string.notif_channel_results), NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_RESULTS, lCtx.getString(R.string.notif_channel_results), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(results);
 
         NotificationChannel ongoing = new NotificationChannel(
-                CHANNEL_ONGOING, ctx.getString(R.string.notif_channel_ongoing), NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ONGOING, lCtx.getString(R.string.notif_channel_ongoing), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(ongoing);
+    }
+
+    private static int getAppVersionCode(Context ctx) {
+        try {
+            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return (int) pi.getLongVersionCode();
+        } catch (Throwable ignored) {
+            return 26;
+        }
     }
 
     private synchronized ISecureCaptureService ensureBound(Context ctx, long timeoutMs) {
@@ -199,7 +264,7 @@ public final class CaptureController {
                 .daemon(true)
                 .debuggable(false)
                 .processNameSuffix("secureshot_svc")
-                .version(12);
+                .version(getAppVersionCode(ctx));
         Shizuku.bindUserService(args, serviceConnection);
         try {
             bindLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
@@ -607,12 +672,13 @@ public final class CaptureController {
 
     public Notification buildOngoingNotification(Context ctx, boolean recording) {
         ensureChannels(ctx);
+        Context lCtx = loc(ctx);
         if (recording && android.os.Build.VERSION.SDK_INT >= 36) {
             try {
                 Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ONGOING)
                         .setSmallIcon(R.drawable.ic_qs_record)
-                        .setContentTitle(ctx.getString(R.string.notif_recording_title))
-                        .setContentText(ctx.getString(R.string.notif_tap_controls))
+                        .setContentTitle(lCtx.getString(R.string.notif_recording_title))
+                        .setContentText(lCtx.getString(R.string.notif_tap_controls))
                         .setOngoing(true)
                         .setUsesChronometer(true)
                         .setWhen(System.currentTimeMillis())
@@ -629,7 +695,7 @@ public final class CaptureController {
                 stopIntent.setAction(NotificationActionReceiver.ACTION_STOP_RECORD);
                 PendingIntent stopPi = PendingIntent.getBroadcast(
                         ctx, 10, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                nb.addAction(new Notification.Action.Builder(null, ctx.getString(R.string.card_record_stop), stopPi).build());
+                nb.addAction(new Notification.Action.Builder(null, lCtx.getString(R.string.card_record_stop), stopPi).build());
 
                 // Android 16/17 Native Live Update / Dynamic Island promotion around camera cutout
                 nb.setShortCriticalText("REC");
@@ -640,8 +706,8 @@ public final class CaptureController {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ONGOING)
                 .setSmallIcon(recording ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
-                .setContentTitle(recording ? ctx.getString(R.string.notif_recording_title_dots) : ctx.getString(R.string.notif_capturing_title))
-                .setContentText(recording ? ctx.getString(R.string.notif_tap_controls) : "ShizuShot · Shizuku")
+                .setContentTitle(recording ? lCtx.getString(R.string.notif_recording_title_dots) : lCtx.getString(R.string.notif_capturing_title))
+                .setContentText(recording ? lCtx.getString(R.string.notif_tap_controls) : "ShizuShot · Shizuku")
                 .setOngoing(true)
                 .setSilent(true);
 
@@ -657,12 +723,13 @@ public final class CaptureController {
             stopIntent.setAction(NotificationActionReceiver.ACTION_STOP_RECORD);
             PendingIntent stopPi = PendingIntent.getBroadcast(
                     ctx, 10, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            b.addAction(0, ctx.getString(R.string.card_record_stop), stopPi);
+            b.addAction(0, lCtx.getString(R.string.card_record_stop), stopPi);
         }
         return b.build();
     }
 
     private void postSavedNotification(Context ctx, Uri uri, String mime, Bitmap thumb, boolean isVideo) {
+        Context lCtx = loc(ctx);
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
         int notifId = (int) (System.currentTimeMillis() & 0x7FFFFFFF);
@@ -678,7 +745,7 @@ public final class CaptureController {
         shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
         shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         PendingIntent sharePi = PendingIntent.getActivity(
-                ctx, notifId + 1, Intent.createChooser(shareIntent, ctx.getString(R.string.action_share)),
+                ctx, notifId + 1, Intent.createChooser(shareIntent, lCtx.getString(R.string.action_share)),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Intent delIntent = new Intent(ctx, NotificationActionReceiver.class);
@@ -690,12 +757,12 @@ public final class CaptureController {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_RESULTS)
                 .setSmallIcon(isVideo ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
-                .setContentTitle(isVideo ? ctx.getString(R.string.banner_saved_photos) : ctx.getString(R.string.notif_shot_saved))
-                .setContentText(isVideo ? ctx.getString(R.string.banner_tap_to_view) : ctx.getString(R.string.notif_saved_in))
+                .setContentTitle(isVideo ? lCtx.getString(R.string.banner_saved_photos) : lCtx.getString(R.string.notif_shot_saved))
+                .setContentText(isVideo ? lCtx.getString(R.string.banner_tap_to_view) : lCtx.getString(R.string.notif_saved_in))
                 .setContentIntent(viewPi)
                 .setAutoCancel(true)
-                .addAction(0, ctx.getString(R.string.action_share), sharePi)
-                .addAction(0, ctx.getString(R.string.action_delete), delPi);
+                .addAction(0, lCtx.getString(R.string.action_share), sharePi)
+                .addAction(0, lCtx.getString(R.string.action_delete), delPi);
 
         if (thumb != null) {
             b.setLargeIcon(thumb);
