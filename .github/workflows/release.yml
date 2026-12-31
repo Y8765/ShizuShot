@@ -80,19 +80,27 @@ jobs:
           elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="v3.6.4-build.${GITHUB_RUN_NUMBER}"
+            TAG="v3.6.8-build.${GITHUB_RUN_NUMBER}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           OUT_APK="ShizuShot-${TAG}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$OUT_APK"
           sha256sum "$OUT_APK" > "${OUT_APK}.sha256"
+          VER_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle | head -n1)
+          CL_FILE="fastlane/metadata/android/en-US/changelogs/${VER_CODE}.txt"
+          if [ -n "$VER_CODE" ] && [ -f "$CL_FILE" ]; then
+            cp "$CL_FILE" release_notes.txt
+          else
+            echo "ShizuShot ${TAG}: bug fixes and improvements." > release_notes.txt
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: ShizuShot ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
+          body_path: release_notes.txt
+          generate_release_notes: false
           files: |
             ShizuShot-${{ steps.meta.outputs.tag }}.apk
             ShizuShot-${{ steps.meta.outputs.tag }}.apk.sha256

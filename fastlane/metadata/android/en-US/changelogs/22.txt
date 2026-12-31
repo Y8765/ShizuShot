@@ -1,0 +1,3 @@
+What's new in ShizuShot v3.6.8:
+- Save Folder now opens your phone's native file explorer to pick any folder directly.
+- In-app update dialog now shows clear release notes in a larger scrollable view instead of raw GitHub links.

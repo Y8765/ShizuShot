@@ -189,21 +189,52 @@ public final class AppUpdater {
         });
     }
 
+    private static String sanitizeReleaseNotes(Activity activity, String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return activity.getString(R.string.update_default_notes);
+        }
+        StringBuilder out = new StringBuilder();
+        for (String line : raw.split("\n")) {
+            String t = line.trim();
+            if (t.isEmpty()) continue;
+            // Skip auto-generated GitHub compare URLs so users see human release notes
+            if (t.toLowerCase(java.util.Locale.US).contains("full changelog") && t.contains("http")) continue;
+            t = t.replace("**", "").replace("## ", "").replace("### ", "");
+            if (out.length() > 0) out.append("\n");
+            out.append(t);
+        }
+        String clean = out.toString().trim();
+        if (clean.isEmpty()) return activity.getString(R.string.update_default_notes);
+        if (clean.length() > 1200) {
+            clean = clean.substring(0, 1200) + "…";
+        }
+        return clean;
+    }
+
     private static void showUpdateDialog(Activity activity, String currentVer, String newTag,
                                          String notes, String apkUrl, String apkName,
                                          long apkSize, String htmlUrl) {
-        String cleanNotes = notes.isEmpty() ? activity.getString(R.string.update_default_notes) : notes;
-        if (cleanNotes.length() > 450) {
-            cleanNotes = cleanNotes.substring(0, 450) + "…";
-        }
+        String cleanNotes = sanitizeReleaseNotes(activity, notes);
         String sizeStr = apkSize > 0
                 ? String.format(java.util.Locale.US, " (%.1f MB)", apkSize / (1024.0 * 1024.0))
                 : "";
         String msg = activity.getString(R.string.update_available_msg, "v" + currentVer, newTag + sizeStr, cleanNotes);
 
+        float dp = activity.getResources().getDisplayMetrics().density;
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        TextView tv = new TextView(activity);
+        tv.setText(msg);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        tv.setLineSpacing(0f, 1.3f);
+        tv.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_primary));
+        int hPad = Math.round(24f * dp);
+        int vPad = Math.round(14f * dp);
+        tv.setPadding(hPad, vPad, hPad, Math.round(8f * dp));
+        scroll.addView(tv);
+
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.update_available_title, newTag))
-                .setMessage(msg)
+                .setView(scroll)
                 .setPositiveButton(R.string.update_btn_now, (d, w) -> {
                     if (apkUrl != null && !apkUrl.isEmpty()) {
                         downloadAndInstall(activity, apkUrl, apkName, apkSize);
