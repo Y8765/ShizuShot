@@ -26,11 +26,11 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 
 ## Setup
 1. Install and start **Shizuku** (or **Shizuku+**).
-2. Download the latest APK from **Releases** and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
+2. Download the latest APK from [Releases (`v3.6.8`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
 ## Security & Verification
-* **VirusTotal (`v3.6.3`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/81bf91ed52dff502e0f1aee5142b439ea98393604e3e2d06cf6009478dddc985)
+* **VirusTotal (`v3.6.8`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/08dfbd7d660636334bad224cbd065191ecc2da03e47418861ec08038db87f88e)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer
