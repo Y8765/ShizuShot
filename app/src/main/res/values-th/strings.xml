@@ -223,7 +223,7 @@
     <string name="shape_rounded">มุมมน</string>
     <string name="shape_free">วาดอิสระ</string>
     <string name="crop_too_small">โปรดเลือกพื้นที่ที่ใหญ่ขึ้น</string>
-    <string name="action_open_with">เปิดด้วย</string>
+    <string name="action_open_with">เปิด</string>
     <string name="err_no_app_open">ไม่พบแอปสำหรับเปิดไฟล์นี้</string>
     <string name="sel_select_all">เลือกทั้งหมด</string>
     <string name="sel_unselect_all">ยกเลิกการเลือกทั้งหมด</string>

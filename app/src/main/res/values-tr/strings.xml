@@ -223,7 +223,7 @@
     <string name="shape_rounded">Yuvarlatılmış</string>
     <string name="shape_free">Serbest</string>
     <string name="crop_too_small">Daha büyük bir alan seçin</string>
-    <string name="action_open_with">Birlikte Aç</string>
+    <string name="action_open_with">Aç</string>
     <string name="err_no_app_open">Bu dosyayı açacak uygulama bulunamadı</string>
     <string name="sel_select_all">Tümünü Seç</string>
     <string name="sel_unselect_all">Seçimi Kaldır</string>

@@ -223,7 +223,7 @@
     <string name="shape_rounded">Заокруглений</string>
     <string name="shape_free">Довільно</string>
     <string name="crop_too_small">Виберіть більшу область</string>
-    <string name="action_open_with">Відкрити за допомогою</string>
+    <string name="action_open_with">Відкрити</string>
     <string name="err_no_app_open">Не знайдено додатка для відкриття цього файлу</string>
     <string name="sel_select_all">Вибрати все</string>
     <string name="sel_unselect_all">Зняти виділення</string>

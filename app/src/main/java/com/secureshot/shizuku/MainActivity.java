@@ -737,6 +737,11 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             rowChangelog.setOnClickListener(v -> AppUpdater.showChangelogScreen(this));
         }
 
+        View rowHyperOs = findViewById(R.id.row_about_hyperos);
+        if (rowHyperOs != null) {
+            rowHyperOs.setOnClickListener(v -> showHyperOsHelpDialog());
+        }
+
         View rowIssues = findViewById(R.id.row_about_issues);
         if (rowIssues != null) {
             rowIssues.setOnClickListener(v ->
@@ -1222,7 +1227,12 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 .setMessage(R.string.hyperos_help_msg)
                 .setPositiveButton(R.string.btn_dev_options, (d, w) -> {
                     try {
-                        startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                        Intent devIntent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+                        Bundle args = new Bundle();
+                        args.putString(":settings:fragment_args_key", "miui_optimization");
+                        devIntent.putExtra(":settings:fragment_args_key", "miui_optimization");
+                        devIntent.putExtra(":settings:show_fragment_args", args);
+                        startActivity(devIntent);
                     } catch (Throwable ignored) {}
                 })
                 .setNegativeButton(R.string.btn_got_it, null)

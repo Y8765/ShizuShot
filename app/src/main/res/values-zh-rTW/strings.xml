@@ -223,7 +223,7 @@
     <string name="shape_rounded">圓角矩形</string>
     <string name="shape_free">自由手繪</string>
     <string name="crop_too_small">請選取更大的區域</string>
-    <string name="action_open_with">開啟方式</string>
+    <string name="action_open_with">開啟</string>
     <string name="err_no_app_open">找不到可開啟此檔案的應用程式</string>
     <string name="sel_select_all">全選</string>
     <string name="sel_unselect_all">取消全選</string>

@@ -223,7 +223,7 @@
     <string name="shape_rounded">Abgerundet</string>
     <string name="shape_free">Freihand</string>
     <string name="crop_too_small">Größeren Bereich auswählen</string>
-    <string name="action_open_with">Öffnen mit</string>
+    <string name="action_open_with">Öffnen</string>
     <string name="err_no_app_open">Keine App zum Öffnen dieser Datei gefunden</string>
     <string name="sel_select_all">Alle auswählen</string>
     <string name="sel_unselect_all">Auswahl aufheben</string>

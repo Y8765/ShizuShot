@@ -223,7 +223,7 @@
     <string name="shape_rounded">गोलाकार कोने</string>
     <string name="shape_free">मुक्तहस्त</string>
     <string name="crop_too_small">बड़ा क्षेत्र चुनें</string>
-    <string name="action_open_with">इसके साथ खोलें</string>
+    <string name="action_open_with">खोलें</string>
     <string name="err_no_app_open">इस फ़ाइल को खोलने के लिए कोई ऐप नहीं मिला</string>
     <string name="sel_select_all">सभी चुनें</string>
     <string name="sel_unselect_all">सभी अचयनित करें</string>

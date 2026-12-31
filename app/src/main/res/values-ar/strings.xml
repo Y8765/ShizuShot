@@ -223,7 +223,7 @@
     <string name="shape_rounded">مستطيل دائري الزوايا</string>
     <string name="shape_free">رسم حر</string>
     <string name="crop_too_small">حدّد منطقة أكبر</string>
-    <string name="action_open_with">فتح باستخدام</string>
+    <string name="action_open_with">فتح</string>
     <string name="err_no_app_open">لم يتم العثور على تطبيق لفتح هذا الملف</string>
     <string name="sel_select_all">تحديد الكل</string>
     <string name="sel_unselect_all">إلغاء تحديد الكل</string>

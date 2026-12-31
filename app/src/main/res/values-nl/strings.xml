@@ -223,7 +223,7 @@
     <string name="shape_rounded">Afgerond</string>
     <string name="shape_free">Vrije vorm</string>
     <string name="crop_too_small">Selecteer een groter gebied</string>
-    <string name="action_open_with">Openen met</string>
+    <string name="action_open_with">Openen</string>
     <string name="err_no_app_open">Geen app gevonden om dit bestand te openen</string>
     <string name="sel_select_all">Alles selecteren</string>
     <string name="sel_unselect_all">Alles deselecteren</string>

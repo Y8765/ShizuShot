@@ -223,7 +223,7 @@
     <string name="shape_rounded">角丸</string>
     <string name="shape_free">フリーハンド</string>
     <string name="crop_too_small">もう少し広い範囲を選択してください</string>
-    <string name="action_open_with">アプリで開く</string>
+    <string name="action_open_with">開く</string>
     <string name="err_no_app_open">このファイルを開けるアプリが見つかりません</string>
     <string name="sel_select_all">すべて選択</string>
     <string name="sel_unselect_all">選択をすべて解除</string>

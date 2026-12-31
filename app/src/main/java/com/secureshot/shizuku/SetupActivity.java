@@ -125,7 +125,12 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
             if (btnDev != null) {
                 btnDev.setOnClickListener(v -> {
                     try {
-                        startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                        Intent devIntent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+                        Bundle args = new Bundle();
+                        args.putString(":settings:fragment_args_key", "miui_optimization");
+                        devIntent.putExtra(":settings:fragment_args_key", "miui_optimization");
+                        devIntent.putExtra(":settings:show_fragment_args", args);
+                        startActivity(devIntent);
                     } catch (Throwable ignored) {}
                 });
             }

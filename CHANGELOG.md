@@ -2,6 +2,10 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.3
+- Shortened the `Open` action label across all 20 languages so all 5 Gallery media viewer buttons stay crisp on a single line with zero clipping.
+- Added a **Xiaomi / HyperOS Setup Tip** entry directly in **Settings -> About** with a direct **Developer Options** shortcut (including scroll hint to `miui_optimization`).
+
 ## v4.1.2
 - Fixed clipped action button labels (such as Copy) in the built-in Gallery media viewer and floating preview pills across all 20 languages using single-line auto-sizing text and tighter padding.
 - Added full **Undo + Redo** support (including Undo after accidental Clear) with bolder vector arrows (`ic_undo` / `ic_redo`) and active/disabled visual states in the Screenshot Editor.
