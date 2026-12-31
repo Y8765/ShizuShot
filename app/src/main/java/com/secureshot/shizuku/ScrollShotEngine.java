@@ -26,7 +26,7 @@ public final class ScrollShotEngine {
     private static final String TAG = "ScrollShotEngine";
     private static final int MAX_PAGES = 35;
     private static final int MAX_TOTAL_HEIGHT = 40000;
-    private static final int SAMPLE_COLS = 32;
+    private static final int SAMPLE_COLS = 40;
     private static final int TEMPLATE_HEIGHT = 140;
     public static volatile String lastDebugSummary = "";
 
@@ -82,6 +82,7 @@ public final class ScrollShotEngine {
             int swipeStartY = (int) (frameH * 0.62f);
             int swipeEndY = (int) (frameH * 0.38f);
             int pages = 1;
+            int identicalRetries = 0;
 
             while (pages < MAX_PAGES && !stopRequested.get()) {
                 // Inject controlled upward drag to scroll cleanly without fling
@@ -126,11 +127,17 @@ public final class ScrollShotEngine {
 
                 // Check if screen barely moved (reached end of scrollable content)
                 if (framesIdenticalInRegion(prevFrame, curFrame, contentTop, contentBottom)) {
+                    if (identicalRetries < 1) {
+                        identicalRetries++;
+                        curFrame.recycle();
+                        continue;
+                    }
                     stopReason = "end_of_scroll_identical";
                     footerBmp = extractFooter(curFrame, contentBottom, frameH);
                     curFrame.recycle();
                     break;
                 }
+                identicalRetries = 0;
 
                 int newRowsStart = findStitchOffset(prevFrame, curFrame, contentTop, contentBottom);
                 if (newRowsStart < 0) {
@@ -302,31 +309,49 @@ public final class ScrollShotEngine {
 
     private static boolean framesIdenticalInRegion(Bitmap a, Bitmap b, int top, int bottom) {
         int w = a.getWidth();
-        int step = Math.max(8, (bottom - top) / 28);
-        long total = 0;
-        int count = 0;
-        for (int y = top + 8; y < bottom - 8; y += step) {
-            total += rowDiff(a, y, b, y, w);
-            count++;
+        int margin = (w * 5) / 100;
+        int span = Math.max(1, w - 2 * margin);
+        int rows = 48;
+        int cols = 40;
+        int hSpan = Math.max(1, (bottom - top) - 16);
+        int changedPixels = 0;
+        int totalPixels = 0;
+        long totalDiff = 0;
+        for (int r = 0; r < rows; r++) {
+            int y = top + 8 + (r * hSpan) / Math.max(1, rows - 1);
+            if (y >= bottom - 4) break;
+            for (int c = 0; c < cols; c++) {
+                int x = margin + (c * span) / (cols - 1);
+                int p1 = a.getPixel(x, y);
+                int p2 = b.getPixel(x, y);
+                int dr = Math.abs(((p1 >> 16) & 0xFF) - ((p2 >> 16) & 0xFF));
+                int dg = Math.abs(((p1 >> 8) & 0xFF) - ((p2 >> 8) & 0xFF));
+                int db = Math.abs((p1 & 0xFF) - (p2 & 0xFF));
+                totalDiff += dr + dg + db;
+                if (dr > 18 || dg > 18 || db > 18) {
+                    changedPixels++;
+                }
+                totalPixels++;
+            }
         }
-        return count > 0 && (total / count) <= 4;
+        if (totalPixels == 0) return true;
+        // Consider identical only when <0.8% of sampled pixels changed AND avg channel diff <= 3
+        return (changedPixels * 1000 < totalPixels * 8) && (totalDiff / (totalPixels * 3L)) <= 3;
     }
 
     /**
-     * Full-overlap shift alignment: instead of matching a single small band (which can fail on
-     * blank gaps, tall photos, or WhatsApp's static wallpaper), compares 24 evenly spaced rows
-     * across the ENTIRE overlapping region [contentTop + dy .. contentBottom] in prev against
-     * [contentTop .. contentBottom - dy] in cur (center 56% width to ignore left/right FABs).
-     * Returns the Y coordinate in cur where new non-overlapping content begins, or -1 if no match.
+     * Full-overlap shift alignment: compares 36 evenly spaced rows across the ENTIRE overlapping
+     * region [contentTop + dy .. contentBottom] in prev against [contentTop .. contentBottom - dy]
+     * in cur across 6%..94% width (bottom FABs are already excluded by contentBottom).
      */
     private static int findStitchOffset(Bitmap prev, Bitmap cur, int contentTop, int contentBottom) {
         int w = prev.getWidth();
         int contentH = contentBottom - contentTop;
         if (contentH < 200) return -1;
 
-        final int cols = 24;
+        final int cols = 36;
         int[] xs = new int[cols];
-        int marginX = (w * 22) / 100;
+        int marginX = (w * 6) / 100;
         int spanX = Math.max(1, w - 2 * marginX);
         for (int c = 0; c < cols; c++) {
             xs[c] = marginX + (c * spanX) / (cols - 1);
@@ -373,7 +398,7 @@ public final class ScrollShotEngine {
                                         int contentTop, int contentBottom, int dy) {
         int ovH = (contentBottom - contentTop) - dy;
         if (ovH < 80) return Long.MAX_VALUE;
-        final int samples = 24;
+        final int samples = 36;
         long sum = 0;
         int cols = xs.length;
         for (int i = 0; i < samples; i++) {
@@ -393,7 +418,7 @@ public final class ScrollShotEngine {
     }
 
     private static int rowDiff(Bitmap a, int ya, Bitmap b, int yb, int w) {
-        int margin = (w * 22) / 100;
+        int margin = (w * 5) / 100;
         int span = Math.max(1, w - 2 * margin);
         int sum = 0;
         for (int i = 0; i < SAMPLE_COLS; i++) {

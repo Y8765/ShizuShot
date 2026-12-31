@@ -142,28 +142,32 @@ public final class AudioPipeStreamer {
     }
 
     private void streamLoop(ParcelFileDescriptor writeEnd, AudioRecord sysRec, AudioRecord micRec, int chunkSamples) {
-        short[] sysBuf = new short[chunkSamples];
-        short[] micBuf = new short[chunkSamples];
-        byte[] outBytes = new byte[chunkSamples * 2];
+        // Read up to 2x chunkSamples (40ms) per tick so minor scheduler jitter never overflows AudioRecord!
+        final int maxReadSamples = chunkSamples * 2;
+        short[] sysBuf = new short[maxReadSamples];
+        short[] micBuf = new short[maxReadSamples];
+        byte[] outBytes = new byte[maxReadSamples * 2];
+        final long periodNs = 20_000_000L; // exact 20ms
 
         try (ParcelFileDescriptor autoClose = writeEnd;
              FileOutputStream fos = new FileOutputStream(autoClose.getFileDescriptor())) {
             if (sysRec != null) sysRec.startRecording();
             if (micRec != null) micRec.startRecording();
 
+            long nextTickNs = System.nanoTime() + periodNs;
             while (running.get()) {
-                long t0 = System.nanoTime();
                 int nSys = 0;
                 int nMic = 0;
                 if (sysRec != null) {
-                    nSys = Math.max(0, sysRec.read(sysBuf, 0, chunkSamples, AudioRecord.READ_NON_BLOCKING));
+                    nSys = Math.max(0, sysRec.read(sysBuf, 0, maxReadSamples, AudioRecord.READ_NON_BLOCKING));
                 }
                 if (micRec != null) {
-                    nMic = Math.max(0, micRec.read(micBuf, 0, chunkSamples, AudioRecord.READ_NON_BLOCKING));
+                    nMic = Math.max(0, micRec.read(micBuf, 0, maxReadSamples, AudioRecord.READ_NON_BLOCKING));
                 }
 
                 if (paused.get()) {
                     try { Thread.sleep(20); } catch (InterruptedException ignored) { break; }
+                    nextTickNs = System.nanoTime() + periodNs;
                     continue;
                 }
 
@@ -191,10 +195,21 @@ public final class AudioPipeStreamer {
                 }
                 fos.write(outBytes, 0, n * 2);
 
-                long elapsedMs = (System.nanoTime() - t0) / 1_000_000L;
-                long sleepMs = 20L - elapsedMs;
-                if (sleepMs > 1L) {
-                    try { Thread.sleep(sleepMs); } catch (InterruptedException ignored) { break; }
+                // Pace against an absolute monotonic clock so sleep overshoot never accumulates into audio drift
+                long nowNs = System.nanoTime();
+                long waitNs = nextTickNs - nowNs;
+                if (waitNs > 1_000_000L) {
+                    try {
+                        Thread.sleep(waitNs / 1_000_000L, (int) (waitNs % 1_000_000L));
+                    } catch (InterruptedException ignored) {
+                        break;
+                    }
+                    nextTickNs += periodNs;
+                } else if (waitNs < -100_000_000L) {
+                    // Reset clock only after a major stall (>100ms)
+                    nextTickNs = nowNs + periodNs;
+                } else {
+                    nextTickNs += periodNs;
                 }
             }
             fos.flush();

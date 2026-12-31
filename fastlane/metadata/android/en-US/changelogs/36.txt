@@ -1,0 +1,5 @@
+v4.1.1:
+- Fixed recording FPS drop on MediaTek Helio G99 (mt6789) and lowered per-frame sleep floor for smoother 24 to 30 FPS recording (#5).
+- Fixed audio drifting ahead of video (~1.3s/min) in longer recordings using monotonic clock pacing and full AudioRecord draining (#6).
+- Fixed Scrolling Screenshot stopping early on 2-column lists with denser full-width pixel-change detection and retry swipe (#7).
+- Thanks to @Airstrike200 for the detailed reports!

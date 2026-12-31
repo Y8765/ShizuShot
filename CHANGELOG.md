@@ -2,6 +2,12 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.1
+- Fixed recording FPS drop on MediaTek Helio G99 (`mt6789`) by limiting the software-canvas fallback strictly to older Mali-G52 / PowerVR Helio chips (`mt6765`..`mt6785`) and lowering the per-frame yield floor from `26ms` to `12ms` for smoother 24 to 30 FPS recordings (#5).
+- Fixed audio running ahead of video (~1.3s/min) in longer recordings by pacing `AudioPipeStreamer` against an absolute monotonic clock and doubling the read drain buffer so `AudioRecord` never drops samples (#6).
+- Fixed Scrolling Screenshot stopping early on 2-column lists (such as expense trackers) by sampling a denser full-width grid (`5%..95%`), counting changed pixels, and retrying once before stopping (#7).
+- Thanks to **@Airstrike200** for the detailed bug reports and diagnostics!
+
 ## v4.1.0
 - Added built-in offline **Edit & Redact** screenshot editor (Draw, Redact, Blur, Undo, Clear, Save) accessible from the floating preview card, built-in Gallery, and Partial Crop.
 - Added 1-tap **Copy to clipboard** button in the floating preview card, recording saved banner, and built-in Gallery.

@@ -1255,9 +1255,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         try {
             String hw = (android.os.Build.HARDWARE == null ? "" : android.os.Build.HARDWARE).toLowerCase(java.util.Locale.US);
             String plat = readSysProp("ro.board.platform").toLowerCase(java.util.Locale.US);
-            // MediaTek Helio (mt67xx, e.g. Realme C55 Helio G88 mt6768) Mali-G52 can silently render black
-            // when drawing Bitmap.Config.HARDWARE onto a MediaCodec input surface via lockHardwareCanvas().
-            return hw.startsWith("mt67") || plat.startsWith("mt67");
+            // Only older MediaTek Helio G/P chips (Mali-G52 / PowerVR, e.g. Realme C55 mt6768)
+            // have lockHardwareCanvas() black-frame issues on MediaCodec surfaces.
+            // Modern Helio G99 (mt6789, Mali-G57) works smoothly with hardware canvas!
+            for (String chip : new String[]{"mt6765", "mt6768", "mt6769", "mt6771", "mt6779", "mt6785"}) {
+                if (hw.startsWith(chip) || plat.startsWith(chip)) return true;
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
@@ -1375,9 +1379,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     }
                 }
 
-                // Always yield at least 26ms so WindowManagerService & touch input NEVER lag or freeze!
+                // Yield at least 12ms so WindowManagerService & touch input stay responsive while allowing 24-30 FPS
                 long elapsed = SystemClock.elapsedRealtime() - frameStart;
-                long sleepMs = Math.max(26L, framePeriodMs - elapsed);
+                long sleepMs = Math.max(12L, framePeriodMs - elapsed);
                 try {
                     Thread.sleep(sleepMs);
                 } catch (InterruptedException ignored) {
