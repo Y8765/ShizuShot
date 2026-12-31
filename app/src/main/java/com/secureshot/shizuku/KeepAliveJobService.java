@@ -22,9 +22,7 @@ public class KeepAliveJobService extends JobService {
             Context appCtx = ctx.getApplicationContext();
             JobScheduler js = (JobScheduler) appCtx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
-            boolean wantAny = (Prefs.getThreeFingerAction(appCtx) > 0 && Prefs.getGestureType(appCtx) > 0)
-                    || (Prefs.getGesture2Action(appCtx) > 0 && Prefs.getGesture2Type(appCtx) > 0)
-                    || Prefs.isHoverButtonEnabled(appCtx);
+            boolean wantAny = Prefs.isAnyGestureEnabled(appCtx) || Prefs.isHoverButtonEnabled(appCtx);
             if (!wantAny) {
                 js.cancel(JOB_ID);
                 return;

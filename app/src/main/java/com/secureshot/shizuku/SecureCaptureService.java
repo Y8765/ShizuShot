@@ -45,10 +45,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private IBinder.DeathRecipient deathRecipient;
 
     // Multi-gesture detector via /dev/input (UID 2000 group input, 0% CPU when idle)
-    // 0=Off, 1=3F Down, 2=3F Right, 3=3F Left, 4=3F Up, 5=3F Long-Press, 6=4F Down
+    // 0=Off, 1=3F Down, 2=3F Right, 3=3F Left, 4=3F Up, 5=3F Long-Press, 6=4F Down, 7=Custom, 8=4F Up, 9=5F Hold
     private final AtomicBoolean gestureEnabled = new AtomicBoolean(false);
     private volatile int activeGestureType = 0;
     private volatile int activeGestureType2 = 0;
+    // Dedicated gestures: slot 2 = partial screenshot, slot 3 = scrolling screenshot
+    private volatile int activeGestureType3 = 0;
+    private volatile int activeGestureType4 = 0;
+    private volatile int[] gestureModes = new int[4];
     private volatile int activeGestureAction = 1;
     private volatile int activeGestureAction2 = 3;
     private volatile String wakeAppPackage = "com.shizushot.app";
@@ -57,6 +61,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile float[] customGesturePattern = null;
     private volatile IGestureCallback gestureCallback;
     private volatile IGestureCallback gestureCallback2;
+    private volatile IGestureCallback gestureCallback3;
     // One supervisor thread owns the getevent readers and restarts them whenever they die.
     private final Object detectorLock = new Object();
     private Thread detectorThread;
@@ -84,8 +89,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private static volatile int cachedRotationMethodArgs = -1; // 0 = no-arg, 1 = (int displayId)
     private final java.util.concurrent.ScheduledExecutorService holdTimer =
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
-    private volatile java.util.concurrent.ScheduledFuture<?> pendingHoldFuture;
-    private volatile java.util.concurrent.ScheduledFuture<?> pendingHoldFuture2;
 
     public SecureCaptureService() {
         touchShadowPaint.setStyle(Paint.Style.STROKE);
@@ -109,6 +112,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     public void destroy() {
         setGestureMode(0, null);
         setGestureMode2(0, null);
+        setExtraGestures(0, 0, null);
         stopRecording();
         System.exit(0);
     }
@@ -206,10 +210,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     public synchronized void setGestureMode(int gestureType, IGestureCallback callback) {
         gestureCallback = callback;
         activeGestureType = gestureType;
-        if (gestureType <= 0 || callback == null) {
-            java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
-            if (oldF != null) { oldF.cancel(false); pendingHoldFuture = null; }
-        }
         syncGestureLoopState();
     }
 
@@ -217,16 +217,26 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     public synchronized void setGestureMode2(int gestureType2, IGestureCallback callback2) {
         gestureCallback2 = callback2;
         activeGestureType2 = gestureType2;
-        if (gestureType2 <= 0 || callback2 == null) {
-            java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture2;
-            if (oldF != null) { oldF.cancel(false); pendingHoldFuture2 = null; }
-        }
+        syncGestureLoopState();
+    }
+
+    @Override
+    public synchronized void setExtraGestures(int partialType, int scrollType, IGestureCallback callback) {
+        gestureCallback3 = callback;
+        activeGestureType3 = partialType;
+        activeGestureType4 = scrollType;
         syncGestureLoopState();
     }
 
     private void syncGestureLoopState() {
-        boolean anyActive = (activeGestureType > 0 && gestureCallback != null)
-                || (activeGestureType2 > 0 && gestureCallback2 != null);
+        int[] m = {
+                gestureCallback != null ? activeGestureType : 0,
+                gestureCallback2 != null ? activeGestureType2 : 0,
+                gestureCallback3 != null ? activeGestureType3 : 0,
+                gestureCallback3 != null ? activeGestureType4 : 0
+        };
+        gestureModes = m;
+        boolean anyActive = m[0] > 0 || m[1] > 0 || m[2] > 0 || m[3] > 0;
         gestureEnabled.set(anyActive);
         if (anyActive) {
             ensureDetectorRunning();
@@ -253,6 +263,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     /** Keeps getevent alive for as long as gestures (or touch indicators) are wanted. */
     private void superviseDetectors() {
         long backoffMs = 500L;
+        // Readers of a previous service that was killed are adopted by init (parent 1) and, on touch
+        // nodes that never report anything, would stay alive until reboot.
+        try {
+            Runtime.getRuntime().exec(new String[]{"pkill", "-P", "1", "-x", "getevent"})
+                    .waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Throwable ignored) {}
         while (true) {
             synchronized (detectorLock) {
                 if (!wantsDetector()) {
@@ -414,7 +430,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 .append(uid == 0 ? " (root)" : (uid == 2000 ? " (shell)" : " (other)")).append("\n");
         sb.append("Gesture Enabled: ").append(gestureEnabled.get())
                 .append(", Mode: ").append(activeGestureType)
-                .append(", Gesture2 Mode: ").append(activeGestureType2).append("\n");
+                .append(", Gesture2 Mode: ").append(activeGestureType2)
+                .append(", Partial: ").append(activeGestureType3)
+                .append(", Scroll: ").append(activeGestureType4).append("\n");
         sb.append("System Conflicts: ").append(getSystemGestureConflicts()).append("\n");
         if (lastMatchedGestureKeys != null && !lastMatchedGestureKeys.isEmpty()) {
             sb.append("System Gesture Keys: ").append(lastMatchedGestureKeys).append("\n");
@@ -615,7 +633,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             int threshX = Math.max(100, (int) (maxX * 0.10f));
             int threshY = Math.max(120, (int) (maxY * 0.08f));
             int holdMaxMove = Math.max(60, (int) (Math.min(maxX, maxY) * 0.04f));
-            Log.i(TAG, "Gesture detector listening on " + devPath + " maxX=" + maxX + " maxY=" + maxY + " type=" + activeGestureType);
+            Log.i(TAG, "Gesture detector listening on " + devPath + " maxX=" + maxX + " maxY=" + maxY + " types=" + java.util.Arrays.toString(gestureModes));
 
             ProcessBuilder pb = new ProcessBuilder("getevent", devPath);
             pb.redirectErrorStream(true);
@@ -631,7 +649,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 int[] slotCurY = new int[10];
                 boolean[] slotHasCurX = new boolean[10];
                 boolean[] slotHasCurY = new boolean[10];
-                long holdStartMs = 0L;
+                int heldSlot = -1;
+                java.util.concurrent.ScheduledFuture<?> holdFuture = null;
                 int prevActiveCount = 0;
                 int cachedRotation = 0;
                 long lastRotationCheckMs = 0L;
@@ -711,10 +730,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             }
                         }
 
-                        int mode1 = activeGestureType;
-                        int mode2 = activeGestureType2;
+                        final int[] modes = gestureModes;
                         boolean wantTouches = touchTrackingForRecording;
-                        if (mode1 <= 0 && mode2 <= 0 && !wantTouches) continue;
+                        boolean anyMode = modes[0] > 0 || modes[1] > 0 || modes[2] > 0 || modes[3] > 0;
+                        if (!anyMode && !wantTouches) continue;
 
                         long now = SystemClock.elapsedRealtime();
                         int activeCount = 0;
@@ -763,7 +782,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             }
                         }
 
-                        if (!gestureEnabled.get() || (mode1 <= 0 && mode2 <= 0)) continue;
+                        if (!gestureEnabled.get() || !anyMode) continue;
 
                         final int effThreshX = (rot == 1 || rot == 3) ? threshY : threshX;
                         final int effThreshY = (rot == 1 || rot == 3) ? threshX : threshY;
@@ -794,11 +813,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
                         }
 
-                        boolean fourFinger = mode1 == 6 || mode1 == 8 || mode2 == 6 || mode2 == 8;
-                        boolean trig1 = matchesDirectionalGesture(mode1, fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt);
-                        boolean trig2 = matchesDirectionalGesture(mode2, fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt);
+                        boolean fourFinger = slotOf(modes, 6) >= 0 || slotOf(modes, 8) >= 0;
+                        int triggered = -1;
+                        for (int g = 0; g < modes.length && triggered < 0; g++) {
+                            if (matchesDirectionalGesture(modes[g], fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt)) triggered = g;
+                        }
 
-                        if (mode1 == 7 || mode2 == 7) {
+                        final int customSlot = slotOf(modes, 7);
+                        if (customSlot >= 0) {
                             float[] pat = customGesturePattern;
                             int reqFingers = customGestureFingers;
                             if (pat != null) {
@@ -847,8 +869,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                         float[] drawn = GestureShapeUtil.normalize(strokeX, strokeY, strokeCount);
                                         float sim = GestureShapeUtil.similarity(drawn, pat);
                                         if (sim >= minSim) {
-                                            if (mode1 == 7) trig1 = true;
-                                            else if (mode2 == 7) trig2 = true;
+                                            triggered = customSlot;
                                         }
                                     }
                                     strokeCount = 0;
@@ -856,46 +877,33 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             }
                         }
 
-                        if (mode1 == 5 || mode2 == 5) {
-                            final boolean holdFor1 = (mode1 == 5);
-                            if (activeCount >= 3 && stillCnt >= 3) {
-                                if (holdStartMs == 0L) {
-                                    holdStartMs = now;
-                                    java.util.concurrent.ScheduledFuture<?> oldF = holdFor1 ? pendingHoldFuture : pendingHoldFuture2;
-                                    if (oldF != null) oldF.cancel(false);
-                                    java.util.concurrent.ScheduledFuture<?> nextF = holdTimer.schedule(() -> {
-                                        long fireNow = SystemClock.elapsedRealtime();
-                                        if (!gestureEnabled.get() || (fireNow - lastGlobalTriggerMs <= 1500L)) return;
-                                        if (holdFor1 && activeGestureType == 5) {
-                                            lastGlobalTriggerMs = fireNow;
-                                            dispatchGestureTrigger(activeGestureAction, gestureCallback);
-                                        } else if (!holdFor1 && activeGestureType2 == 5) {
-                                            lastGlobalTriggerMs = fireNow;
-                                            dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
-                                        }
-                                    }, 420L, java.util.concurrent.TimeUnit.MILLISECONDS);
-                                    if (holdFor1) pendingHoldFuture = nextF;
-                                    else pendingHoldFuture2 = nextF;
-                                }
-                            } else {
-                                holdStartMs = 0L;
-                                java.util.concurrent.ScheduledFuture<?> oldF = holdFor1 ? pendingHoldFuture : pendingHoldFuture2;
-                                if (oldF != null) { oldF.cancel(false); }
-                                if (holdFor1) pendingHoldFuture = null;
-                                else pendingHoldFuture2 = null;
+                        // Long press: 3 fingers (type 5) or 5 fingers (type 9), held still for 420 ms
+                        final int hold3 = slotOf(modes, 5);
+                        final int hold5 = slotOf(modes, 9);
+                        int holding = -1;
+                        if (hold5 >= 0 && activeCount >= 5 && stillCnt >= 5) holding = hold5;
+                        else if (hold3 >= 0 && stillCnt >= 3 && activeCount >= 3 && (hold5 < 0 || activeCount == 3)) holding = hold3;
+                        if (holding != heldSlot) {
+                            heldSlot = holding;
+                            if (holdFuture != null) holdFuture.cancel(false);
+                            holdFuture = null;
+                            if (holding >= 0) {
+                                final int slot = holding;
+                                final int holdType = modes[slot];
+                                holdFuture = holdTimer.schedule(() -> {
+                                    long fireNow = SystemClock.elapsedRealtime();
+                                    if (!gestureEnabled.get() || gestureModes[slot] != holdType
+                                            || fireNow - lastGlobalTriggerMs <= 1500L) return;
+                                    lastGlobalTriggerMs = fireNow;
+                                    dispatchSlot(slot);
+                                }, 420L, java.util.concurrent.TimeUnit.MILLISECONDS);
                             }
                         }
 
-                        if ((trig1 || trig2) && (now - lastGlobalTriggerMs > 1500L)) {
+                        if (triggered >= 0 && (now - lastGlobalTriggerMs > 1500L)) {
                             lastGlobalTriggerMs = now;
-                            for (int s = 0; s < 10; s++) {
-                                slotStartSet[s] = false;
-                            }
-                            if (trig1) {
-                                dispatchGestureTrigger(activeGestureAction, gestureCallback);
-                            } else {
-                                dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
-                            }
+                            java.util.Arrays.fill(slotStartSet, false);
+                            dispatchSlot(triggered);
                         }
                     }
                 }
@@ -908,6 +916,17 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 try { p.destroy(); } catch (Throwable ignored) {}
             }
         }
+    }
+
+    private static int slotOf(int[] modes, int type) {
+        for (int i = 0; i < modes.length; i++) if (modes[i] == type) return i;
+        return -1;
+    }
+
+    private void dispatchSlot(int slot) {
+        if (slot == 0) dispatchGestureTrigger(activeGestureAction, gestureCallback);
+        else if (slot == 1) dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
+        else dispatchGestureTrigger(slot == 2 ? 2 : 5, gestureCallback3);
     }
 
     private static boolean matchesDirectionalGesture(int mode, boolean fourFingerInUse, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {

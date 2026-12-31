@@ -112,11 +112,24 @@ public final class ScrollShotEngine {
                 // On first transition (Frame 0 -> Frame 1), detect fixed top bar & bottom bar
                 // Reserve an extra 14% FAB margin above bottomFixed so floating buttons (like WhatsApp
                 // Meta AI / New Chat FABs) never repeat in middle strips, only once in the final footer.
-                if (pages == 1) {
+                if (strips.isEmpty()) {
+                    if (ScrollMatcher.identical(prevLuma, curLuma, frameH / 10, frameH * 8 / 10)) {
+                        curFrame.recycle();
+                        if (identicalRetries++ < 1) continue;
+                        stopReason = "nothing_scrolled";
+                        break;
+                    }
                     topFixed = detectTopFixedHeight(prevLuma, curLuma, frameH);
                     int rawBottom = detectBottomFixedHeight(prevLuma, curLuma, frameH, topFixed);
                     int fabSafeBottom = Math.min((int) (frameH * 0.32f), rawBottom + (int) (frameH * 0.14f));
                     bottomFixed = Math.max(rawBottom, fabSafeBottom);
+                    // Stacked floating buttons can reach higher than that margin, so look for them
+                    int firstShift = ScrollMatcher.findShift(prevLuma, curLuma, topFixed, frameH - bottomFixed, expectedShift);
+                    if (firstShift > 0) {
+                        int floating = ScrollMatcher.floatingTop(prevLuma, curLuma, topFixed, frameH - rawBottom,
+                                firstShift, topFixed + expectedShift + frameH / 12);
+                        bottomFixed = Math.max(bottomFixed, frameH - floating);
+                    }
                     int contentBottom = Math.max(topFixed + 200, frameH - bottomFixed);
                     // Save header + first page's scrollable content (above any floating FAB)
                     Bitmap firstStrip = Bitmap.createBitmap(prevFrame, 0, 0, frameW, contentBottom);

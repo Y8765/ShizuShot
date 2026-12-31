@@ -225,6 +225,13 @@ public final class CaptureController {
                 svc.setGestureMode(gAct1 > 0 ? Prefs.getGestureType(ctx) : 0, gAct1 > 0 ? gestureCallback : null);
                 svc.setGestureMode2(gAct2 > 0 ? Prefs.getGesture2Type(ctx) : 0, gAct2 > 0 ? gestureCallback2 : null);
             }
+            int main1 = gAct1 > 0 ? Prefs.getGestureType(ctx) : 0;
+            int main2 = gAct2 > 0 ? Prefs.getGesture2Type(ctx) : 0;
+            int partial = Prefs.getGesture3Type(ctx);
+            if (partial == main1 || partial == main2) partial = 0;
+            int scroll = Prefs.getGesture4Type(ctx);
+            if (scroll == main1 || scroll == main2 || scroll == partial) scroll = 0;
+            svc.setExtraGestures(partial, scroll, (partial > 0 || scroll > 0) ? gestureCallback : null);
             gestureRetry = 0;
             KeepAliveJobService.schedule(ctx);
         } catch (Throwable ignored) {}
@@ -242,6 +249,7 @@ public final class CaptureController {
                     try {
                         incoming.setGestureMode(0, null);
                         incoming.setGestureMode2(0, null);
+                        incoming.setExtraGestures(0, 0, null);
                     } catch (Throwable ignored) {}
                 });
                 return;
@@ -268,9 +276,7 @@ public final class CaptureController {
                 try { CaptureForegroundService.requestStopRecording(ctx); } catch (Throwable ignored) {}
             }
             isRecordingActive = false;
-            boolean wantAny = ctx != null && (
-                    (Prefs.getThreeFingerAction(ctx) > 0 && Prefs.getGestureType(ctx) > 0)
-                    || (Prefs.getGesture2Action(ctx) > 0 && Prefs.getGesture2Type(ctx) > 0));
+            boolean wantAny = ctx != null && Prefs.isAnyGestureEnabled(ctx);
             if (wantAny) {
                 mainHandler.postDelayed(() -> syncThreeFingerGesture(ctx), 2500L);
             }
@@ -930,9 +936,19 @@ public final class CaptureController {
         });
     }
 
+    /** A process that was just woken by a gesture receives the Shizuku binder a moment later. */
+    private static boolean waitForShizuku(long timeoutMs) {
+        long deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs;
+        while (!Shizuku.pingBinder()) {
+            if (android.os.SystemClock.elapsedRealtime() >= deadline) return false;
+            try { Thread.sleep(50); } catch (InterruptedException ignored) { return false; }
+        }
+        return true;
+    }
+
     private ISecureCaptureService prepareService(Context appCtx, long delayMs) {
         delayMs = Math.max(0L, Math.min(10_000L, delayMs));
-        if (!Shizuku.pingBinder()) {
+        if (!waitForShizuku(2500L)) {
             toast(appCtx, loc(appCtx).getString(R.string.toast_shizuku_inactive));
             return null;
         }

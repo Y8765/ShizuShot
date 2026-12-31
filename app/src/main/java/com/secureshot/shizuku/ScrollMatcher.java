@@ -39,6 +39,32 @@ final class ScrollMatcher {
     }
 
     /**
+     * Finds where floating buttons (chat, AI, back to top) begin. They stay in place while the content
+     * under them moves, so a strip that includes them would repeat them on every page.
+     * Returns bottom when there are none. Never goes above minTop.
+     */
+    static int floatingTop(byte[] a, byte[] b, int top, int bottom, int shift, int minTop) {
+        final int run = 24;
+        int first = Math.max(top + shift, minTop);
+        int hits = 0;
+        boolean[] recent = new boolean[run];
+        for (int y = first; y < bottom; y++) {
+            int fixed = 0;
+            for (int c = 0; c < COLS; c++) {
+                int i = y * COLS + c;
+                // unchanged on screen although the scrolled content should have replaced it
+                if (diff(a, i, b, i) <= 6 && diff(a, i, b, i - shift * COLS) > CHANGED) fixed++;
+            }
+            int slot = y % run;
+            if (recent[slot]) hits--;
+            recent[slot] = fixed >= 3;
+            if (recent[slot]) hits++;
+            if (hits >= run * 3 / 4) return Math.max(first, y - run - 12);
+        }
+        return bottom;
+    }
+
+    /**
      * Finds how many pixels the content moved up between a and b, or -1 when nothing lines up.
      * Repeating rows can match at several shifts, so near-ties go to the one closest to expected.
      */

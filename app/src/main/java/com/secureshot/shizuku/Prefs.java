@@ -25,6 +25,8 @@ public final class Prefs {
     private static final String KEY_GESTURE_TYPE = "gesture_type";
     private static final String KEY_GESTURE2_ACTION = "gesture2_action";
     private static final String KEY_GESTURE2_TYPE = "gesture2_type";
+    private static final String KEY_GESTURE3_TYPE = "gesture3_type";
+    private static final String KEY_GESTURE4_TYPE = "gesture4_type";
     private static final String KEY_DAEMON_TOKEN = "daemon_wake_token";
     private static final String KEY_SETUP_DONE = "setup_completed";
     private static final String KEY_HOVER_ENABLED = "hover_enabled";
@@ -129,6 +131,18 @@ public final class Prefs {
 
     public static int getGesture2Action(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_ACTION, 3); }
     public static void setGesture2Action(Context ctx, int action) { sp(ctx).edit().putInt(KEY_GESTURE2_ACTION, action).apply(); }
+
+    // Dedicated gestures, off by default: 3 = partial screenshot, 4 = scrolling screenshot
+    public static int getGesture3Type(Context ctx) { return sp(ctx).getInt(KEY_GESTURE3_TYPE, 0); }
+    public static void setGesture3Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE3_TYPE, type).apply(); }
+    public static int getGesture4Type(Context ctx) { return sp(ctx).getInt(KEY_GESTURE4_TYPE, 0); }
+    public static void setGesture4Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE4_TYPE, type).apply(); }
+
+    public static boolean isAnyGestureEnabled(Context ctx) {
+        return (getThreeFingerAction(ctx) > 0 && getGestureType(ctx) > 0)
+                || (getGesture2Action(ctx) > 0 && getGesture2Type(ctx) > 0)
+                || getGesture3Type(ctx) > 0 || getGesture4Type(ctx) > 0;
+    }
 
     public static synchronized String getDaemonToken(Context ctx) {
         SharedPreferences p = sp(ctx);
@@ -263,6 +277,8 @@ public final class Prefs {
                 .remove(KEY_GESTURE_TYPE)
                 .remove(KEY_GESTURE2_ACTION)
                 .remove(KEY_GESTURE2_TYPE)
+                .remove(KEY_GESTURE3_TYPE)
+                .remove(KEY_GESTURE4_TYPE)
                 .remove(KEY_HOVER_ENABLED)
                 .remove(KEY_HOVER_POS)
                 .remove(KEY_HOVER_X)

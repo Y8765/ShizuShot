@@ -194,28 +194,47 @@ public class GesturePreviewView extends View {
             return;
         }
 
-        if (gestureType == 5) {
-            // 3-Finger Long-Press: stationary 3 dots + expanding concentric ripple rings
+        if (gestureType == 5 || gestureType == 9) {
+            // 3-Finger Long-Press (5) or 5-Finger Hold (9): stationary finger dots + expanding concentric ripple rings
             float cy = phoneRect.centerY();
-            float spacing = pw * 0.22f;
-            float startX = phoneRect.centerX() - spacing;
-            for (int i = 0; i < 3; i++) {
-                float fx = startX + i * spacing;
-                float fy = cy + (i == 1 ? -dp(8) : dp(4));
-                fingerFill.setAlpha(alpha255);
-                c.drawCircle(fx, fy, r, fingerFill);
+            if (gestureType == 5) {
+                float spacing = pw * 0.22f;
+                float startX = phoneRect.centerX() - spacing;
+                for (int i = 0; i < 3; i++) {
+                    float fx = startX + i * spacing;
+                    float fy = cy + (i == 1 ? -dp(8) : dp(4));
+                    fingerFill.setAlpha(alpha255);
+                    c.drawCircle(fx, fy, r, fingerFill);
 
-                float ringR = r + moveT * dp(18);
-                int ringAlpha = Math.round((1f - moveT) * alphaFactor * 210);
-                fingerRing.setAlpha(ringAlpha);
-                c.drawCircle(fx, fy, ringR, fingerRing);
+                    float ringR = r + moveT * dp(18);
+                    int ringAlpha = Math.round((1f - moveT) * alphaFactor * 210);
+                    fingerRing.setAlpha(ringAlpha);
+                    c.drawCircle(fx, fy, ringR, fingerRing);
+                }
+            } else {
+                // 5-Finger Hold: natural ergonomic 5-finger placement (thumb + 4 fingertips in gentle arc)
+                float cx = phoneRect.centerX();
+                float[] xOff = {-pw * 0.34f, -pw * 0.22f, -pw * 0.03f, pw * 0.16f, pw * 0.33f};
+                float[] yOff = {dp(20), -dp(4), -dp(14), -dp(8), dp(6)};
+                float r5 = dp(6);
+                for (int i = 0; i < 5; i++) {
+                    float fx = cx + xOff[i];
+                    float fy = cy + yOff[i];
+                    fingerFill.setAlpha(alpha255);
+                    c.drawCircle(fx, fy, r5, fingerFill);
+
+                    float ringR = r5 + moveT * dp(15);
+                    int ringAlpha = Math.round((1f - moveT) * alphaFactor * 210);
+                    fingerRing.setAlpha(ringAlpha);
+                    c.drawCircle(fx, fy, ringR, fingerRing);
+                }
             }
             return;
         }
 
         boolean horizontal = (gestureType == 2 || gestureType == 3);
         if (!horizontal) {
-            // Vertical swipes (Down=1, Up=4, 4-Finger Down=6)
+            // Vertical swipes (Down=1, Up=4, 4-Finger Down=6, 4-Finger Up=8)
             boolean down = (gestureType == 1 || gestureType == 6);
             float yStart = down ? (phoneRect.top + ph * 0.26f) : (phoneRect.bottom - ph * 0.24f);
             float yEnd = down ? (phoneRect.bottom - ph * 0.24f) : (phoneRect.top + ph * 0.26f);

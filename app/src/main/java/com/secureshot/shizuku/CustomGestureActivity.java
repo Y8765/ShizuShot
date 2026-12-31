@@ -25,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity;
  * Saves 24 normalized points via GestureShapeUtil and activates gesture mode 7 (Custom Drawn).
  */
 public class CustomGestureActivity extends AppCompatActivity {
+    public static final String EXTRA_SLOT = "gesture_slot";
 
     private int selectedFingers = 3;
     private TextView chip1, chip2, chip3, chip4;
@@ -117,7 +118,16 @@ public class CustomGestureActivity extends AppCompatActivity {
             }
             Prefs.setCustomGestureFingers(this, selectedFingers);
             Prefs.setCustomGesturePoints(this, GestureShapeUtil.serialize(norm));
-            Prefs.setGestureType(this, 7);
+            // A drawn gesture belongs to the row it was opened from, and to only one row at a time
+            int slot = getIntent().getIntExtra(EXTRA_SLOT, 1);
+            if (Prefs.getGestureType(this) == 7) Prefs.setGestureType(this, 0);
+            if (Prefs.getGesture2Type(this) == 7) Prefs.setGesture2Type(this, 0);
+            if (Prefs.getGesture3Type(this) == 7) Prefs.setGesture3Type(this, 0);
+            if (Prefs.getGesture4Type(this) == 7) Prefs.setGesture4Type(this, 0);
+            if (slot == 4) Prefs.setGesture4Type(this, 7);
+            else if (slot == 3) Prefs.setGesture3Type(this, 7);
+            else if (slot == 2) Prefs.setGesture2Type(this, 7);
+            else Prefs.setGestureType(this, 7);
             CaptureController.get().syncThreeFingerGesture(this);
             Toast.makeText(this, R.string.custom_gesture_saved, Toast.LENGTH_SHORT).show();
             finish();

@@ -118,6 +118,7 @@
     <string name="g_3f_hold">Mantener pulsado con 3 dedos</string>
     <string name="g_4f_down">Deslizar 4 dedos hacia abajo</string>
     <string name="g_4f_up">Deslizar 4 dedos hacia arriba</string>
+    <string name="g_5f_hold">Mantener pulsado con 5 dedos</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Guardar</string>

@@ -118,6 +118,7 @@
     <string name="g_3f_hold">세 손가락으로 길게 누르기</string>
     <string name="g_4f_down">네 손가락으로 아래로 쓸기</string>
     <string name="g_4f_up">네 손가락으로 위로 쓸기</string>
+    <string name="g_5f_hold">다섯 손가락으로 길게 누르기</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">저장</string>

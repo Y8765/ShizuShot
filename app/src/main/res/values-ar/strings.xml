@@ -118,6 +118,7 @@
     <string name="g_3f_hold">ضغط مطوّل بـ 3 أصابع</string>
     <string name="g_4f_down">سحب لأسفل بـ 4 أصابع</string>
     <string name="g_4f_up">سحب لأعلى بـ 4 أصابع</string>
+    <string name="g_5f_hold">ضغط مطوّل بـ 5 أصابع</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">حفظ</string>

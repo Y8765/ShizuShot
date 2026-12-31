@@ -410,8 +410,8 @@ public class PartialCropActivity extends AppCompatActivity {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
-            float x = e.getX();
-            float y = e.getY();
+            float x = clamp(e.getX(), 0, Math.max(1, getWidth()));
+            float y = clamp(e.getY(), 0, Math.max(1, getHeight()));
             if (mode == MODE_LASSO) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
