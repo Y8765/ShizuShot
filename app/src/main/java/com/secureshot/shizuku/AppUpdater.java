@@ -248,33 +248,106 @@ public final class AppUpdater {
         String msg = activity.getString(R.string.update_available_msg, "v" + currentVer, newTag + sizeStr, cleanNotes);
 
         float dp = activity.getResources().getDisplayMetrics().density;
-        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int hPad = Math.round(20f * dp);
+        root.setPadding(hPad, Math.round(8f * dp), hPad, Math.round(16f * dp));
+
+        // Scrollable release notes area capped at measure time so buttons stay pinned & visible
+        final int maxScrollH = Math.round(screenH * 0.42f);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec,
+                        android.view.View.MeasureSpec.makeMeasureSpec(maxScrollH, android.view.View.MeasureSpec.AT_MOST));
+            }
+        };
         TextView tv = new TextView(activity);
         tv.setText(msg);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         tv.setLineSpacing(0f, 1.3f);
         tv.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_primary));
-        int hPad = Math.round(24f * dp);
-        int vPad = Math.round(14f * dp);
-        tv.setPadding(hPad, vPad, hPad, Math.round(8f * dp));
+        tv.setPadding(Math.round(4f * dp), Math.round(6f * dp), Math.round(4f * dp), Math.round(8f * dp));
         scroll.addView(tv);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        root.addView(scroll, scrollLp);
 
-        new MaterialAlertDialogBuilder(activity)
+        // Pinned horizontal button bar (Skip | Later | Update Now) always side by side
+        LinearLayout btnRow = new LinearLayout(activity);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = Math.round(14f * dp);
+
+        int accentColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent);
+        int secondaryColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_secondary);
+
+        AlertDialog dlg = new MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.update_available_title, newTag))
-                .setView(scroll)
-                .setPositiveButton(R.string.update_btn_now, (d, w) -> {
-                    if (isOfficialY8765Signature(activity) && isTrustedGithubUrl(apkUrl)) {
-                        downloadAndInstall(activity, apkUrl, apkSize);
-                    } else if (isTrustedGithubUrl(htmlUrl)) {
-                        activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));
-                    }
-                })
-                .setNeutralButton(R.string.update_btn_skip, (d, w) -> {
-                    activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-                            .edit().putString(KEY_SKIPPED_TAG, newTag).apply();
-                })
-                .setNegativeButton(R.string.update_btn_later, null)
-                .show();
+                .setView(root)
+                .create();
+
+        TextView btnSkip = makeDialogActionButton(activity, R.string.update_btn_skip, secondaryColor, false, dp);
+        btnSkip.setOnClickListener(v -> {
+            activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_SKIPPED_TAG, newTag).apply();
+            dlg.dismiss();
+        });
+
+        TextView btnLater = makeDialogActionButton(activity, R.string.update_btn_later, accentColor, false, dp);
+        btnLater.setOnClickListener(v -> dlg.dismiss());
+
+        TextView btnNow = makeDialogActionButton(activity, R.string.update_btn_now, 0xFFFFFFFF, true, dp);
+        btnNow.setOnClickListener(v -> {
+            dlg.dismiss();
+            if (isOfficialY8765Signature(activity) && isTrustedGithubUrl(apkUrl)) {
+                downloadAndInstall(activity, apkUrl, apkSize);
+            } else if (isTrustedGithubUrl(htmlUrl)) {
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));
+            }
+        });
+
+        LinearLayout.LayoutParams sideLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        midLp.setMarginStart(Math.round(6f * dp));
+        midLp.setMarginEnd(Math.round(6f * dp));
+        LinearLayout.LayoutParams primaryLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.35f);
+
+        btnRow.addView(btnSkip, sideLp);
+        btnRow.addView(btnLater, midLp);
+        btnRow.addView(btnNow, primaryLp);
+        root.addView(btnRow, rowLp);
+
+        dlg.show();
+    }
+
+    private static TextView makeDialogActionButton(Activity activity, int textRes, int textColor, boolean filled, float dp) {
+        TextView btn = new TextView(activity);
+        btn.setText(textRes);
+        btn.setTextColor(textColor);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        btn.setTypeface(null, android.graphics.Typeface.BOLD);
+        btn.setGravity(android.view.Gravity.CENTER);
+        btn.setSingleLine(true);
+        btn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        int vPad = Math.round(11f * dp);
+        int hPad = Math.round(8f * dp);
+        btn.setPadding(hPad, vPad, hPad, vPad);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(20f * dp);
+        if (filled) {
+            bg.setColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent));
+        } else {
+            bg.setColor(0x18FFFFFF);
+        }
+        btn.setBackground(bg);
+        btn.setClickable(true);
+        btn.setFocusable(true);
+        return btn;
     }
 
     private static boolean isTrustedGithubUrl(String url) {
