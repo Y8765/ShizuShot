@@ -33,8 +33,9 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 * **VirusTotal (`v3.6.13`):** [0 / 66 detections (Clean)](https://www.virustotal.com/gui/file/70feb6271db5492b3da45b2d1f11fcb6ff1bff2cbd82c8b3a4691ed59b801be3)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
-## Disclaimer
-ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author takes no responsibility or liability for how you use this app, for any data loss, account restrictions, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
+## Disclaimer & Limitations
+* **DRM and streaming apps:** ShizuShot bypasses Android's software `FLAG_SECURE` restriction, not hardware DRM. Streaming services and apps protected by hardware Widevine L1 DRM (such as Netflix, Disney+, Prime Video, and similar platforms) render video in a secure hardware layer, so captured video frames will likely appear black and are not supported.
+* **User responsibility:** ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author assumes no responsibility or liability for how you use this app, including any data loss, account restrictions, copyright issues, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
 
 ## License
 This project is open source and licensed under the **MIT License**. See [LICENSE](LICENSE) for full details.
