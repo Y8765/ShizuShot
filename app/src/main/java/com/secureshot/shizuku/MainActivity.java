@@ -783,7 +783,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         }
 
         android.widget.ScrollView listScroll = new android.widget.ScrollView(this);
-        listScroll.setFadeScrollbars(false);
+        listScroll.setScrollbarFadingEnabled(false);
         listScroll.addView(rg);
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
