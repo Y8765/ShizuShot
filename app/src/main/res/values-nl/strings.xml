@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Ontwikkelaarsopties</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS instellingstip</string>
     <string name="hyperos_help_msg">HyperOS-tips voor Shizuku en FLAG_SECURE:\n\n1. Gebruik de nieuwste Shizuku van GitHub (of Shizuku+), niet de oude Play Store-versie.\n2. Schakel in Ontwikkelaarsopties USB-foutopsporing (Beveiligingsinstellingen) en Disable child process restrictions in.\n3. Bij zwarte screenshots op HyperOS 2 of 3: scrol onderaan Ontwikkelaarsopties, tik 4 tot 5 keer op Standaardwaarden herstellen en zet Systeemoptimalisatie inschakelen UIT.\n4. Schakel bij App-info voor Shizuku en ShizuShot Automatisch starten in en zet Batterij op Geen beperkingen.\n5. Werkt het nog niet, kopieer dan het Diagnoserapport (Instellingen -> Over) en stuur het via Bug melden.</string>
+    <string name="action_copy">Kopiëren</string>
+    <string name="toast_copied">Gekopieerd naar klembord</string>
+    <string name="toast_recording_copied">Opname gekopieerd naar klembord</string>
+    <string name="toast_copy_failed">Kopiëren mislukt</string>
+    <string name="crop_drag_hint">Sleep om een rechthoek te tekenen · sleep hoeken om aan te passen</string>
+    <string name="editor_title">Bewerken &amp; Onzichtbaar maken</string>
+    <string name="editor_draw">Tekenen</string>
+    <string name="editor_redact">Zwart maken</string>
+    <string name="editor_blur">Vervagen</string>
+    <string name="editor_undo">Ongedaan maken</string>
+    <string name="editor_clear">Wissen</string>
+    <string name="editor_saved">Bewerkte schermafbeelding opgeslagen</string>
+    <string name="editor_save_failed">Opslaan mislukt</string>
 </resources>

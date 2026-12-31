@@ -1,5 +1,5 @@
 package com.secureshot.shizuku;
 
-oneway interface IGestureCallback {
-    void onThreeFingerSwipe();
+interface IGestureCallback {
+    boolean onGestureAction(int action);
 }

@@ -85,14 +85,21 @@ public final class CaptureController {
     private volatile Context appContextRef;
 
     private volatile String cachedSystemConflicts = "";
+    private volatile long lastConflictsFetchMs = 0L;
 
     public String getSystemGestureConflicts() {
-        ISecureCaptureService svc = remoteService;
-        if (svc != null) {
-            try {
-                String fresh = svc.getSystemGestureConflicts();
-                if (fresh != null) cachedSystemConflicts = fresh;
-            } catch (Throwable ignored) {}
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (lastConflictsFetchMs == 0L || (now - lastConflictsFetchMs) >= 60_000L) {
+            lastConflictsFetchMs = now;
+            ioExecutor.execute(() -> {
+                ISecureCaptureService svc = remoteService;
+                if (svc != null) {
+                    try {
+                        String fresh = svc.getSystemGestureConflicts();
+                        if (fresh != null) cachedSystemConflicts = fresh;
+                    } catch (Throwable ignored) {}
+                }
+            });
         }
         return cachedSystemConflicts;
     }
@@ -108,61 +115,93 @@ public final class CaptureController {
         if (eng != null) eng.requestStop();
     }
 
-    private void dispatchGestureAction(Context ctx, int action) {
-        if (ctx == null || action <= 0) return;
-        if (action == 1) {
-            CaptureForegroundService.requestScreenshot(ctx, 50);
-        } else if (action == 2) {
-            CaptureForegroundService.requestPartialScreenshot(ctx, 50);
-        } else if (action == 3) {
-            if (isRecordingActive) {
-                CaptureForegroundService.requestStopRecording(ctx);
-            } else {
+    private static boolean isAppInForeground(Context ctx) {
+        try {
+            android.app.ActivityManager.RunningAppProcessInfo info =
+                    new android.app.ActivityManager.RunningAppProcessInfo();
+            android.app.ActivityManager.getMyMemoryState(info);
+            return info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private boolean dispatchGestureAction(Context ctx, int action) {
+        if (ctx == null || action <= 0) return false;
+        boolean canLaunchActivity = isAppInForeground(ctx) || android.provider.Settings.canDrawOverlays(ctx);
+        try {
+            if (action == 1) {
+                CaptureForegroundService.requestScreenshot(ctx, 50);
+                return true;
+            } else if (action == 2) {
+                if (!canLaunchActivity) return false;
+                CaptureForegroundService.requestPartialScreenshot(ctx, 50);
+                return true;
+            } else if (action == 3) {
+                if (isRecordingActive) {
+                    CaptureForegroundService.requestStopRecording(ctx);
+                    return true;
+                }
+                if (!canLaunchActivity) return false;
                 Intent rec = new Intent(ctx, QuickRecordActivity.class);
                 rec.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 ctx.startActivity(rec);
+                return true;
+            } else if (action == 4) {
+                if (!canLaunchActivity) return false;
+                CaptureForegroundService.requestPartialRecordPicker(ctx, 50);
+                return true;
+            } else if (action == 5) {
+                if (isScrollCapturing()) {
+                    stopScrollScreenshot();
+                } else {
+                    CaptureForegroundService.requestScrollScreenshot(ctx, 50);
+                }
+                return true;
             }
-        } else if (action == 4) {
-            CaptureForegroundService.requestPartialRecordPicker(ctx, 50);
-        } else if (action == 5) {
-            if (isScrollCapturing()) {
-                stopScrollScreenshot();
-            } else {
-                CaptureForegroundService.requestScrollScreenshot(ctx, 50);
-            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Direct gesture dispatch blocked (" + t.getClass().getSimpleName() + "), delegating to daemon wake");
+            return false;
         }
+        return false;
     }
 
     private final IGestureCallback.Stub gestureCallback = new IGestureCallback.Stub() {
         @Override
-        public void onThreeFingerSwipe() {
+        public boolean onGestureAction(int action) {
             Context ctx = appContextRef;
-            if (ctx == null) return;
-            dispatchGestureAction(ctx, Prefs.getThreeFingerAction(ctx));
+            if (ctx == null) return false;
+            int effAction = action > 0 ? action : Prefs.getThreeFingerAction(ctx);
+            return dispatchGestureAction(ctx, effAction);
         }
     };
 
     private final IGestureCallback.Stub gestureCallback2 = new IGestureCallback.Stub() {
         @Override
-        public void onThreeFingerSwipe() {
+        public boolean onGestureAction(int action) {
             Context ctx = appContextRef;
-            if (ctx == null) return;
-            dispatchGestureAction(ctx, Prefs.getGesture2Action(ctx));
+            if (ctx == null) return false;
+            int effAction = action > 0 ? action : Prefs.getGesture2Action(ctx);
+            return dispatchGestureAction(ctx, effAction);
         }
     };
 
     private void syncGestureStateLocked(ISecureCaptureService svc, Context ctx) {
         try {
             svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
-            int gType1 = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
-            int gType2 = Prefs.getGesture2Action(ctx) > 0 ? Prefs.getGesture2Type(ctx) : 0;
+            int gAct1 = Prefs.getThreeFingerAction(ctx);
+            int gType1 = gAct1 > 0 ? Prefs.getGestureType(ctx) : 0;
+            int gAct2 = Prefs.getGesture2Action(ctx);
+            int gType2 = gAct2 > 0 ? Prefs.getGesture2Type(ctx) : 0;
             if (gType2 > 0 && gType2 == gType1) {
                 gType2 = 0; // Never register the exact same gesture twice
             }
+            svc.configureWakeTarget(ctx.getPackageName(), Prefs.getDaemonToken(ctx), gAct1, gAct2);
             svc.setGestureMode(gType1, gType1 > 0 ? gestureCallback : null);
             svc.setGestureMode2(gType2, gType2 > 0 ? gestureCallback2 : null);
             String conflicts = svc.getSystemGestureConflicts();
             cachedSystemConflicts = conflicts != null ? conflicts : "";
+            KeepAliveJobService.schedule(ctx);
         } catch (Throwable ignored) {}
     }
 

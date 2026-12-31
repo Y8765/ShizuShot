@@ -49,6 +49,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private final AtomicBoolean gestureEnabled = new AtomicBoolean(false);
     private volatile int activeGestureType = 0;
     private volatile int activeGestureType2 = 0;
+    private volatile int activeGestureAction = 1;
+    private volatile int activeGestureAction2 = 3;
+    private volatile String wakeAppPackage = "com.shizushot.app";
+    private volatile String wakeDaemonToken = "";
     private volatile int customGestureFingers = 3;
     private volatile float[] customGesturePattern = null;
     private volatile IGestureCallback gestureCallback;
@@ -106,6 +110,52 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         customGestureFingers = Math.max(1, Math.min(4, fingers));
         customGesturePattern = GestureShapeUtil.deserialize(pointsCsv);
         Log.i(TAG, "Updated custom gesture pattern: fingers=" + customGestureFingers + " valid=" + (customGesturePattern != null));
+    }
+
+    @Override
+    public synchronized void configureWakeTarget(String appPackage, String daemonToken, int action1, int action2) {
+        if (appPackage != null && !appPackage.isEmpty()) wakeAppPackage = appPackage;
+        if (daemonToken != null) wakeDaemonToken = daemonToken;
+        activeGestureAction = action1;
+        activeGestureAction2 = action2;
+    }
+
+    private void dispatchGestureTrigger(int action, IGestureCallback cb) {
+        if (action <= 0) return;
+        boolean handled = false;
+        if (cb != null) {
+            try {
+                if (cb.asBinder().pingBinder()) {
+                    handled = cb.onGestureAction(action);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Binder gesture callback failed, waking app via shell: " + t.getMessage());
+            }
+        }
+        if (handled) return;
+        final String pkg = wakeAppPackage;
+        final String tok = wakeDaemonToken;
+        if (pkg == null || pkg.isEmpty() || tok == null || tok.isEmpty()) return;
+        Thread wakeThread = new Thread(() -> {
+            Process p = null;
+            try {
+                p = new ProcessBuilder(
+                        "am", "start",
+                        "-n", pkg + "/com.secureshot.shizuku.GestureTriggerActivity",
+                        "--ei", "action", String.valueOf(action),
+                        "--es", "daemon_token", tok,
+                        "--activity-no-animation",
+                        "--activity-exclude-from-recents"
+                ).redirectErrorStream(true).start();
+                p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Throwable t) {
+                Log.w(TAG, "Shell wake GestureTriggerActivity failed: " + t.getMessage());
+            } finally {
+                if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+            }
+        }, "ShizuDaemonWake");
+        wakeThread.setDaemon(true);
+        wakeThread.start();
     }
 
     @Override
@@ -696,16 +746,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                         if (!gestureEnabled.get() || (fireNow - lastGlobalTriggerMs <= 1500L)) return;
                                         if (holdFor1 && activeGestureType == 5) {
                                             lastGlobalTriggerMs = fireNow;
-                                            IGestureCallback cb = gestureCallback;
-                                            if (cb != null) {
-                                                try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
-                                            }
+                                            dispatchGestureTrigger(activeGestureAction, gestureCallback);
                                         } else if (!holdFor1 && activeGestureType2 == 5) {
                                             lastGlobalTriggerMs = fireNow;
-                                            IGestureCallback cb = gestureCallback2;
-                                            if (cb != null) {
-                                                try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
-                                            }
+                                            dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
                                         }
                                     }, 420L, java.util.concurrent.TimeUnit.MILLISECONDS);
                                     if (holdFor1) pendingHoldFuture = nextF;
@@ -725,9 +769,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             for (int s = 0; s < 10; s++) {
                                 slotStartSet[s] = false;
                             }
-                            IGestureCallback cb = trig1 ? gestureCallback : gestureCallback2;
-                            if (cb != null) {
-                                try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
+                            if (trig1) {
+                                dispatchGestureTrigger(activeGestureAction, gestureCallback);
+                            } else {
+                                dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
                             }
                         }
                     }

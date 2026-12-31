@@ -78,6 +78,24 @@ public class PartialCropActivity extends AppCompatActivity {
         root.addView(cropView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        // Top subtle drag hint pill (fades out once the user drags)
+        TextView dragHint = new TextView(this);
+        dragHint.setText(R.string.crop_drag_hint);
+        dragHint.setTextColor(0xEEFFFFFF);
+        dragHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        dragHint.setPadding(dp(14), dp(7), dp(14), dp(7));
+        GradientDrawable hintBg = new GradientDrawable();
+        hintBg.setColor(0xCC181B22);
+        hintBg.setCornerRadius(dp(20));
+        hintBg.setStroke(dp(1), 0x33FFFFFF);
+        dragHint.setBackground(hintBg);
+        FrameLayout.LayoutParams hintLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        hintLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        hintLp.topMargin = dp(48);
+        root.addView(dragHint, hintLp);
+        cropView.onFirstDrag = () -> dragHint.animate().alpha(0f).setDuration(250).start();
+
         // Floating dark frosted bottom toolbar
         LinearLayout outerBar = new LinearLayout(this);
         outerBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -139,6 +157,14 @@ public class PartialCropActivity extends AppCompatActivity {
         cLp.rightMargin = dp(8);
         outerBar.addView(cancelBtn, cLp);
 
+        if (!forRecording) {
+            TextView editBtn = makeCircleTextBtn("✎", 0xFF2B303B);
+            editBtn.setOnClickListener(v -> openInEditor());
+            LinearLayout.LayoutParams eLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+            eLp.rightMargin = dp(8);
+            outerBar.addView(editBtn, eLp);
+        }
+
         TextView saveBtn = makeCircleTextBtn(forRecording ? "●" : "✓", forRecording ? 0xFFF54E3B : 0xFF1A8CFF);
         saveBtn.setOnClickListener(v -> saveSelection());
         outerBar.addView(saveBtn, new LinearLayout.LayoutParams(dp(38), dp(38)));
@@ -150,6 +176,31 @@ public class PartialCropActivity extends AppCompatActivity {
         root.addView(outerBar, barLp);
 
         setContentView(root);
+    }
+
+    private void openInEditor() {
+        Bitmap result = cropView.extractCropped(sourceBitmap);
+        if (result == null) {
+            Toast.makeText(this, R.string.crop_too_small, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean transparent = (cropView.mode != MODE_RECT);
+        try {
+            File editTmp = new File(getCacheDir(), "partial_edit_" + System.currentTimeMillis() + ".png");
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(editTmp)) {
+                result.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                fos.flush();
+            }
+            result.recycle();
+            Intent i = new Intent(this, ScreenshotEditorActivity.class);
+            i.putExtra(ScreenshotEditorActivity.EXTRA_TEMP_BITMAP_PATH, editTmp.getAbsolutePath());
+            i.putExtra(ScreenshotEditorActivity.EXTRA_TRANSPARENT_PNG, transparent);
+            startActivity(i);
+            finish();
+        } catch (Throwable t) {
+            result.recycle();
+            Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void setShotMode(int mode) {
@@ -254,6 +305,8 @@ public class PartialCropActivity extends AppCompatActivity {
         final Path lassoPath = new Path();
         boolean hasLasso = false;
         boolean initialized = false;
+        Runnable onFirstDrag;
+        boolean firstDragFired = false;
 
         final Paint dimPaint = new Paint();
         final Paint clearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -262,6 +315,7 @@ public class PartialCropActivity extends AppCompatActivity {
 
         int dragHandle = -1;
         float lastX, lastY;
+        float anchorX, anchorY;
 
         CropOverlayView(Context ctx) {
             super(ctx);
@@ -272,6 +326,13 @@ public class PartialCropActivity extends AppCompatActivity {
             borderPaint.setColor(0xFF1A8CFF);
             borderPaint.setStrokeWidth(dp(2));
             handlePaint.setColor(Color.WHITE);
+        }
+
+        private void notifyFirstDrag() {
+            if (!firstDragFired) {
+                firstDragFired = true;
+                if (onFirstDrag != null) onFirstDrag.run();
+            }
         }
 
         void setMode(int m) {
@@ -374,22 +435,42 @@ public class PartialCropActivity extends AppCompatActivity {
             float hit = dp(28);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    notifyFirstDrag();
                     lastX = x;
                     lastY = y;
-                    if (near(x, y, sel.left, sel.top, hit)) dragHandle = 0;
-                    else if (near(x, y, sel.right, sel.top, hit)) dragHandle = 1;
-                    else if (near(x, y, sel.left, sel.bottom, hit)) dragHandle = 2;
-                    else if (near(x, y, sel.right, sel.bottom, hit)) dragHandle = 3;
-                    else if (sel.contains(x, y)) dragHandle = 4;
-                    else dragHandle = -1;
+                    anchorX = x;
+                    anchorY = y;
+                    if (!sel.isEmpty() && near(x, y, sel.left, sel.top, hit)) dragHandle = 0;
+                    else if (!sel.isEmpty() && near(x, y, sel.right, sel.top, hit)) dragHandle = 1;
+                    else if (!sel.isEmpty() && near(x, y, sel.left, sel.bottom, hit)) dragHandle = 2;
+                    else if (!sel.isEmpty() && near(x, y, sel.right, sel.bottom, hit)) dragHandle = 3;
+                    else if (!sel.isEmpty() && sel.contains(x, y)) dragHandle = 4;
+                    else {
+                        dragHandle = 5;
+                        sel.set(x, y, x, y);
+                        invalidate();
+                    }
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     float dx = x - lastX;
                     float dy = y - lastY;
                     lastX = x;
                     lastY = y;
-                    float minSz = dp(60);
-                    if (dragHandle == 0) {
+                    float minSz = dp(40);
+                    if (dragHandle == 5) {
+                        float left = Math.min(anchorX, x);
+                        float top = Math.min(anchorY, y);
+                        float right = Math.max(anchorX, x);
+                        float bottom = Math.max(anchorY, y);
+                        if (mode == MODE_CIRCLE) {
+                            float side = Math.min(right - left, bottom - top);
+                            left = (x >= anchorX) ? anchorX : anchorX - side;
+                            right = (x >= anchorX) ? anchorX + side : anchorX;
+                            top = (y >= anchorY) ? anchorY : anchorY - side;
+                            bottom = (y >= anchorY) ? anchorY + side : anchorY;
+                        }
+                        sel.set(left, top, right, bottom);
+                    } else if (dragHandle == 0) {
                         sel.left = clamp(sel.left + dx, 0, sel.right - minSz);
                         sel.top = clamp(sel.top + dy, 0, sel.bottom - minSz);
                     } else if (dragHandle == 1) {

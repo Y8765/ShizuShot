@@ -2,6 +2,14 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.0
+- Added built-in offline **Edit & Redact** screenshot editor (Draw, Redact, Blur, Undo, Clear, Save) accessible from the floating preview card, built-in Gallery, and Partial Crop.
+- Added 1-tap **Copy to clipboard** button in the floating preview card, recording saved banner, and built-in Gallery.
+- Added persistent zero-lag background gesture wake-up (`ShizuShotApp`, `BootAndKeepAliveReceiver`, `KeepAliveJobService`, and `GestureTriggerActivity` hardened with `READ_FRAME_BUFFER` permission + per-install `daemonToken`) so gestures keep working even after swiping ShizuShot from Recents or rebooting.
+- Improved **Partial Crop** with a fade-out drag hint, drag-anywhere rectangle drawing, and direct Edit button.
+- Full 20-language localization for all new features.
+- Special thanks to **@Shroud15** for contributing these features!
+
 ## v4.0.4
 - Fixed black video with audio-only MP4 recordings at 1080p / 16Mbps with microphone and internal audio (e.g. Realme C55 / MediaTek Helio): prevented `MediaMuxer` from starting with audio-only before the video track arrives, clamped recording dimensions and bitrate to the device encoder's `VideoCapabilities`, and added automatic software-canvas fallback on MediaTek Helio (`mt67*`) GPUs.
 - Added verified Xiaomi / POCO HyperOS 2 & 3 `FLAG_SECURE` setup guidance (disabling **Turn on System optimization** in Developer Options) in the Setup screen (shown only on Xiaomi/POCO/Redmi), automatic HyperOS block detection, `README.md`, and `miui_opt` status in the offline Diagnostics Report.

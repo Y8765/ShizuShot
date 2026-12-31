@@ -17,8 +17,10 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
+        android:name=".ShizuShotApp"
         android:allowBackup="false"
         android:description="@string/app_description"
         android:icon="@mipmap/ic_launcher"
@@ -127,14 +129,47 @@
             android:screenOrientation="locked"
             android:theme="@style/Theme.SecureShot.Fullscreen" />
 
+        <activity
+            android:name=".ScreenshotEditorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:screenOrientation="locked"
+            android:theme="@style/Theme.SecureShot.Fullscreen" />
+
+        <activity
+            android:name=".GestureTriggerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:permission="android.permission.READ_FRAME_BUFFER"
+            android:theme="@style/Theme.SecureShot.Transparent" />
+
         <service
             android:name=".CaptureForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse|microphone|mediaProjection">
+            android:exported="true"
+            android:foregroundServiceType="specialUse|microphone|mediaProjection"
+            android:permission="android.permission.READ_FRAME_BUFFER">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shizuku secure screen capture and recording" />
         </service>
+
+        <service
+            android:name=".KeepAliveJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".BootAndKeepAliveReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- 4 Quick Settings Tiles matching OnePlus's 4 tools -->
         <service

@@ -32,40 +32,43 @@ public class CaptureForegroundService extends Service {
     public static final String EXTRA_CROP_B = "crop_b";
     public static final String EXTRA_PROJ_CODE = "proj_code";
     public static final String EXTRA_PROJ_DATA = "proj_data";
+    public static final String EXTRA_DAEMON_TOKEN = "daemon_token";
 
     private BroadcastReceiver screenOffReceiver;
 
-    public static void requestScreenshot(Context ctx, long delayMs) {
+    private static Intent baseIntent(Context ctx, String action) {
         Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_SCREENSHOT);
+        i.setAction(action);
+        i.putExtra(EXTRA_DAEMON_TOKEN, Prefs.getDaemonToken(ctx));
+        return i;
+    }
+
+    public static void requestScreenshot(Context ctx, long delayMs) {
+        Intent i = baseIntent(ctx, ACTION_SCREENSHOT);
         i.putExtra(EXTRA_DELAY_MS, delayMs);
         ContextCompat.startForegroundService(ctx, i);
     }
 
     public static void requestScrollScreenshot(Context ctx, long delayMs) {
-        Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_SCROLL_SHOT);
+        Intent i = baseIntent(ctx, ACTION_SCROLL_SHOT);
         i.putExtra(EXTRA_DELAY_MS, delayMs);
         ContextCompat.startForegroundService(ctx, i);
     }
 
     public static void requestPartialScreenshot(Context ctx, long delayMs) {
-        Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_PARTIAL_SCREENSHOT);
+        Intent i = baseIntent(ctx, ACTION_PARTIAL_SCREENSHOT);
         i.putExtra(EXTRA_DELAY_MS, delayMs);
         ContextCompat.startForegroundService(ctx, i);
     }
 
     public static void requestPartialRecordPicker(Context ctx, long delayMs) {
-        Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_PARTIAL_RECORD_PICKER);
+        Intent i = baseIntent(ctx, ACTION_PARTIAL_RECORD_PICKER);
         i.putExtra(EXTRA_DELAY_MS, delayMs);
         ContextCompat.startForegroundService(ctx, i);
     }
 
     public static void requestAreaRecording(Context ctx, int l, int t, int r, int b, int projCode, Intent projData) {
-        Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_AREA_RECORD);
+        Intent i = baseIntent(ctx, ACTION_AREA_RECORD);
         i.putExtra(EXTRA_CROP_L, l);
         i.putExtra(EXTRA_CROP_T, t);
         i.putExtra(EXTRA_CROP_R, r);
@@ -80,8 +83,7 @@ public class CaptureForegroundService extends Service {
     }
 
     public static void requestToggleRecording(Context ctx, long delayMs, int projCode, Intent projData) {
-        Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_TOGGLE_RECORD);
+        Intent i = baseIntent(ctx, ACTION_TOGGLE_RECORD);
         i.putExtra(EXTRA_DELAY_MS, delayMs);
         i.putExtra(EXTRA_PROJ_CODE, projCode);
         if (projData != null) i.putExtra(EXTRA_PROJ_DATA, projData);
@@ -89,14 +91,19 @@ public class CaptureForegroundService extends Service {
     }
 
     public static void requestStopRecording(Context ctx) {
-        Intent i = new Intent(ctx, CaptureForegroundService.class);
-        i.setAction(ACTION_STOP_RECORD);
+        Intent i = baseIntent(ctx, ACTION_STOP_RECORD);
         ContextCompat.startForegroundService(ctx, i);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
+        String tok = intent != null ? intent.getStringExtra(EXTRA_DAEMON_TOKEN) : null;
+        if (action == null || tok == null || !tok.equals(Prefs.getDaemonToken(this))) {
+            startFgs(false, false);
+            stopSelfSafely();
+            return START_NOT_STICKY;
+        }
         CaptureController ctrl = CaptureController.get();
 
         if (ACTION_STOP_RECORD.equals(action)) {
@@ -254,6 +261,13 @@ public class CaptureForegroundService extends Service {
         unregisterScreenOff();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        KeepAliveJobService.schedule(getApplicationContext());
+        CaptureController.get().syncThreeFingerGesture(getApplicationContext());
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Geliştirici Seçenekleri</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Kurulum İpucu</string>
     <string name="hyperos_help_msg">HyperOS için Shizuku ve FLAG_SECURE ipuçları:\n\n1. Eski Play Store sürümü yerine GitHub\'daki güncel Shizuku\'yu (veya Shizuku+) kullanın.\n2. Geliştirici Seçenekleri\'nde USB hata ayıklama (Güvenlik ayarları) ve Disable child process restrictions seçeneklerini açın.\n3. HyperOS 2 veya 3\'te siyah ekran alıyorsanız: Geliştirici Seçenekleri\'nin en altına inin, Varsayılan değerlere sıfırla seçeneğine 4-5 kez dokunun ve Sistem optimizasyonunu aç ayarını KAPATIN.\n4. Shizuku ve ShizuShot Uygulama Bilgileri\'nde Otomatik başlatmayı açın ve Pil ayarını Kısıtlama yok yapın.\n5. Hâlâ çalışmazsa Tanılama Raporu\'nu (Ayarlar -> Hakkında) kopyalayıp Hata Bildir üzerinden gönderin.</string>
+    <string name="action_copy">Kopyala</string>
+    <string name="toast_copied">Panoya kopyalandı</string>
+    <string name="toast_recording_copied">Kayıt panoya kopyalandı</string>
+    <string name="toast_copy_failed">Panoya kopyalanamadı</string>
+    <string name="crop_drag_hint">Dikdörtgen çizmek için sürükleyin · ayarlamak için köşeleri sürükleyin</string>
+    <string name="editor_title">Düzenle ve Gizle</string>
+    <string name="editor_draw">Çiz</string>
+    <string name="editor_redact">Gizle</string>
+    <string name="editor_blur">Bulanıklaştır</string>
+    <string name="editor_undo">Geri Al</string>
+    <string name="editor_clear">Temizle</string>
+    <string name="editor_saved">Düzenlenen ekran görüntüsü kaydedildi</string>
+    <string name="editor_save_failed">Kaydedilemedi</string>
 </resources>

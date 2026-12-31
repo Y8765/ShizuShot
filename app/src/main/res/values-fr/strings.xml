@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Options développeur</string>
     <string name="hyperos_help_title">Astuce Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">Conseils HyperOS pour Shizuku et FLAG_SECURE :\n\n1. Utilisez la dernière version de Shizuku sur GitHub (ou Shizuku+), pas l\'ancienne version du Play Store.\n2. Dans Options développeur, activez Débogage USB (Paramètres de sécurité) et Disable child process restrictions.\n3. En cas de captures noires sur HyperOS 2 ou 3 : descendez en bas des Options développeur, appuyez 4 à 5 fois sur Rétablir les valeurs par défaut, puis désactivez Activer l\'optimisation du système.\n4. Dans Infos appli pour Shizuku et ShizuShot, activez Démarrage automatique et réglez Batterie sur Aucune restriction.\n5. Si le problème persiste, copiez le Rapport de diagnostic (Paramètres -> À propos) et envoyez-le via Signaler un bug.</string>
+    <string name="action_copy">Copier</string>
+    <string name="toast_copied">Copié dans le presse-papiers</string>
+    <string name="toast_recording_copied">Enregistrement copié dans le presse-papiers</string>
+    <string name="toast_copy_failed">Impossible de copier</string>
+    <string name="crop_drag_hint">Glissez pour tracer un rectangle · tirez les coins pour ajuster</string>
+    <string name="editor_title">Modifier et masquer</string>
+    <string name="editor_draw">Dessiner</string>
+    <string name="editor_redact">Masquer</string>
+    <string name="editor_blur">Flouter</string>
+    <string name="editor_undo">Annuler</string>
+    <string name="editor_clear">Effacer</string>
+    <string name="editor_saved">Capture modifiée enregistrée</string>
+    <string name="editor_save_failed">Échec de l\'enregistrement</string>
 </resources>

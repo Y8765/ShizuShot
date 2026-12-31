@@ -270,12 +270,13 @@ public final class OverlayHelper {
                 frame.addView(thumbClip, new FrameLayout.LayoutParams(previewW - pad * 2, previewH - pad * 2));
                 root.addView(frame, new LinearLayout.LayoutParams(previewW, previewH));
 
+                // Translucent dark-glass stacked pills (Scroll, Edit, Copy, Share, Delete)
                 Context lCtx = loc(appCtx);
 
                 if (mimeType == null || !mimeType.startsWith("video/")) {
                     TextView scrollPill = makePreviewPill(appCtx, lCtx.getString(R.string.action_scroll));
                     scrollPill.setTextColor(0xFF34D399);
-                    LinearLayout.LayoutParams p0Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
+                    LinearLayout.LayoutParams p0Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 34));
                     p0Lp.topMargin = dp(appCtx, 8);
                     scrollPill.setOnClickListener(v -> {
                         dismissPreview(appCtx);
@@ -284,9 +285,8 @@ public final class OverlayHelper {
                     root.addView(scrollPill, p0Lp);
                 }
 
-                // Translucent dark-glass stacked pills (Edit, Share, Delete)
                 TextView editPill = makePreviewPill(appCtx, lCtx.getString(R.string.action_edit));
-                LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
+                LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 34));
                 p1Lp.topMargin = dp(appCtx, 6);
                 editPill.setOnClickListener(v -> {
                     dismissPreview(appCtx);
@@ -294,8 +294,17 @@ public final class OverlayHelper {
                 });
                 root.addView(editPill, p1Lp);
 
+                TextView copyPill = makePreviewPill(appCtx, lCtx.getString(R.string.action_copy));
+                LinearLayout.LayoutParams pCopyLp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 34));
+                pCopyLp.topMargin = dp(appCtx, 6);
+                copyPill.setOnClickListener(v -> {
+                    dismissPreview(appCtx);
+                    copyMediaToClipboard(appCtx, mediaUri, mimeType);
+                });
+                root.addView(copyPill, pCopyLp);
+
                 TextView sharePill = makePreviewPill(appCtx, lCtx.getString(R.string.action_share));
-                LinearLayout.LayoutParams p2Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
+                LinearLayout.LayoutParams p2Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 34));
                 p2Lp.topMargin = dp(appCtx, 6);
                 sharePill.setOnClickListener(v -> {
                     dismissPreview(appCtx);
@@ -305,7 +314,7 @@ public final class OverlayHelper {
 
                 TextView deletePill = makePreviewPill(appCtx, lCtx.getString(R.string.action_delete));
                 deletePill.setTextColor(0xFFFF7A6E);
-                LinearLayout.LayoutParams p3Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
+                LinearLayout.LayoutParams p3Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 34));
                 p3Lp.topMargin = dp(appCtx, 6);
                 deletePill.setOnClickListener(v -> {
                     dismissPreview(appCtx);
@@ -855,18 +864,28 @@ public final class OverlayHelper {
                 banner.setBackground(bg);
                 banner.setElevation(dp(appCtx, 14));
 
-                // Left: circular Share + Delete buttons
-                ImageView shareBtn = makeCircularBtn(appCtx, R.drawable.ic_share, 0x33FFFFFF, Color.WHITE, 42);
+                // Left: circular Copy + Share + Delete buttons
+                ImageView copyBtn = makeCircularBtn(appCtx, R.drawable.ic_copy, 0x33FFFFFF, Color.WHITE, 40);
+                attachSpringPress(copyBtn);
+                copyBtn.setOnClickListener(v -> {
+                    dismissSavedBanner(appCtx);
+                    copyMediaToClipboard(appCtx, videoUri, "video/mp4");
+                });
+                LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(dp(appCtx, 40), dp(appCtx, 40));
+                cpLp.rightMargin = dp(appCtx, 7);
+                banner.addView(copyBtn, cpLp);
+
+                ImageView shareBtn = makeCircularBtn(appCtx, R.drawable.ic_share, 0x33FFFFFF, Color.WHITE, 40);
                 attachSpringPress(shareBtn);
                 shareBtn.setOnClickListener(v -> {
                     dismissSavedBanner(appCtx);
                     shareMedia(appCtx, videoUri, "video/mp4");
                 });
-                LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(dp(appCtx, 42), dp(appCtx, 42));
-                shLp.rightMargin = dp(appCtx, 8);
+                LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(dp(appCtx, 40), dp(appCtx, 40));
+                shLp.rightMargin = dp(appCtx, 7);
                 banner.addView(shareBtn, shLp);
 
-                ImageView delBtn = makeCircularBtn(appCtx, R.drawable.ic_delete, 0x33F54E3B, 0xFFFF7A6E, 42);
+                ImageView delBtn = makeCircularBtn(appCtx, R.drawable.ic_delete, 0x33F54E3B, 0xFFFF7A6E, 40);
                 attachSpringPress(delBtn);
                 delBtn.setOnClickListener(v -> {
                     dismissSavedBanner(appCtx);
@@ -875,7 +894,7 @@ public final class OverlayHelper {
                         android.widget.Toast.makeText(appCtx, loc(appCtx).getString(R.string.toast_recording_deleted), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {}
                 });
-                banner.addView(delBtn, new LinearLayout.LayoutParams(dp(appCtx, 42), dp(appCtx, 42)));
+                banner.addView(delBtn, new LinearLayout.LayoutParams(dp(appCtx, 40), dp(appCtx, 40)));
 
                 // Center: Saved to Photos + Tap to view
                 Context lCtx = loc(appCtx);
@@ -1019,8 +1038,44 @@ public final class OverlayHelper {
         return String.format(Locale.US, "%02d:%02d", totalSec / 60L, totalSec % 60L);
     }
 
+    public static void copyMediaToClipboard(Context ctx, Uri uri, String mimeType) {
+        if (ctx == null || uri == null) return;
+        MAIN.post(() -> {
+            Context appCtx = ctx.getApplicationContext();
+            Context lCtx = loc(appCtx);
+            try {
+                android.content.ClipboardManager cm =
+                        (android.content.ClipboardManager) appCtx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null) return;
+                boolean isVideo = mimeType != null && mimeType.startsWith("video/");
+                android.content.ClipData clip = android.content.ClipData.newUri(
+                        appCtx.getContentResolver(),
+                        isVideo ? "ShizuShot Recording" : "ShizuShot Screenshot",
+                        uri);
+                cm.setPrimaryClip(clip);
+                android.widget.Toast.makeText(
+                        appCtx,
+                        lCtx.getString(isVideo ? R.string.toast_recording_copied : R.string.toast_copied),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            } catch (Throwable t) {
+                android.widget.Toast.makeText(
+                        appCtx,
+                        lCtx.getString(R.string.toast_copy_failed),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     public static void editMedia(Context ctx, Uri uri, String mimeType) {
         try {
+            if (mimeType != null && mimeType.startsWith("image/")) {
+                Intent editor = new Intent(ctx, ScreenshotEditorActivity.class);
+                editor.putExtra(ScreenshotEditorActivity.EXTRA_MEDIA_URI, uri.toString());
+                editor.putExtra(ScreenshotEditorActivity.EXTRA_MIME, mimeType);
+                editor.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(editor);
+                return;
+            }
             Intent edit = new Intent(Intent.ACTION_EDIT);
             edit.setDataAndType(uri, mimeType);
             edit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK

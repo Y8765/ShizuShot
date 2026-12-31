@@ -319,4 +319,17 @@
     <string name="btn_dev_options">אפשרויות מפתחים</string>
     <string name="hyperos_help_title">טיפ הגדרה ל-Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">טיפים להגדרת Shizuku ו-FLAG_SECURE ב-HyperOS:\n\n1. התקן את Shizuku העדכני מ-GitHub (או Shizuku+), לא את הגרסה הישנה מ-Play Store.\n2. באפשרויות מפתחים, הפעל איתור באגים ב-USB (הגדרות אבטחה) וגם Disable child process restrictions.\n3. למסך שחור בצילומים ב-HyperOS 2 או 3: גלול לתחתית אפשרויות המפתחים, הקש 4 עד 5 פעמים על Reset to default values, וכבה את Turn on System optimization.\n4. בפרטי האפליקציה של Shizuku ושל ShizuShot הפעל הפעלה אוטומטית (Autostart) וסוללה ללא הגבלה.\n5. אם עדיין לא עובד, העתק את דוח הדיאגנוסטיקה (הגדרות -> אודות) ושלח דרך דיווח על תקלה.</string>
+    <string name="action_copy">העתק</string>
+    <string name="toast_copied">הועתק ללוח</string>
+    <string name="toast_recording_copied">ההקלטה הועתקה ללוח</string>
+    <string name="toast_copy_failed">ההעתקה ללוח נכשלה</string>
+    <string name="crop_drag_hint">גרור בכל מקום לציור מסגרת · גרור פינות להתאמה</string>
+    <string name="editor_title">עריכה והשחרה</string>
+    <string name="editor_draw">ציור</string>
+    <string name="editor_redact">השחרה</string>
+    <string name="editor_blur">טשטוש</string>
+    <string name="editor_undo">ביטול</string>
+    <string name="editor_clear">נקה</string>
+    <string name="editor_saved">הצילום הערוך נשמר</string>
+    <string name="editor_save_failed">שמירת העריכה נכשלה</string>
 </resources>

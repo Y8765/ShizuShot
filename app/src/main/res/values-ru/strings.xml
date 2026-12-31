@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Для разработчиков</string>
     <string name="hyperos_help_title">Совет для Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">Советы для Shizuku и FLAG_SECURE на HyperOS:\n\n1. Установите свежий Shizuku с GitHub (или Shizuku+), а не устаревшую версию из Play Store.\n2. В Параметрах разработчика включите Отладку по USB (Настройки безопасности) и Отключить ограничение дочерних процессов.\n3. Если на HyperOS 2 или 3 чёрный экран: пролистайте Параметры разработчика вниз, нажмите 4-5 раз Сбросить к значениям по умолчанию и выключите Включить оптимизацию системы.\n4. В настройках приложений Shizuku и ShizuShot включите Автозапуск и выберите Батарея без ограничений.\n5. Если не помогло, скопируйте Отчёт диагностики (Настройки -> О приложении) и отправьте через Сообщить об ошибке.</string>
+    <string name="action_copy">Копировать</string>
+    <string name="toast_copied">Скопировано в буфер обмена</string>
+    <string name="toast_recording_copied">Запись скопирована в буфер обмена</string>
+    <string name="toast_copy_failed">Не удалось скопировать</string>
+    <string name="crop_drag_hint">Потяните, чтобы выделить область · тяните углы для настройки</string>
+    <string name="editor_title">Редактировать и скрыть</string>
+    <string name="editor_draw">Рисовать</string>
+    <string name="editor_redact">Скрыть</string>
+    <string name="editor_blur">Размыть</string>
+    <string name="editor_undo">Отменить</string>
+    <string name="editor_clear">Очистить</string>
+    <string name="editor_saved">Отредактированный скриншот сохранён</string>
+    <string name="editor_save_failed">Ошибка сохранения</string>
 </resources>

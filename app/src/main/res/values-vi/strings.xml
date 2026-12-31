@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Tùy chọn nhà phát triển</string>
     <string name="hyperos_help_title">Mẹo cài đặt Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">Mẹo thiết lập Shizuku và FLAG_SECURE trên HyperOS:\n\n1. Dùng Shizuku mới nhất từ GitHub (hoặc Shizuku+), không dùng bản cũ trên Play Store.\n2. Trong Tùy chọn nhà phát triển, bật Gỡ lỗi USB (Cài đặt bảo mật) và Disable child process restrictions.\n3. Nếu chụp màn hình bị đen trên HyperOS 2 hoặc 3: cuộn xuống cuối Tùy chọn nhà phát triển, chạm 4 đến 5 lần vào Đặt lại về giá trị mặc định rồi TẮT Bật tối ưu hóa hệ thống.\n4. Trong Thông tin ứng dụng của Shizuku và ShizuShot, bật Tự khởi chạy và đặt Pin thành Không hạn chế.\n5. Nếu vẫn lỗi, sao chép Báo cáo chẩn đoán (Cài đặt -> Giới thiệu) và gửi qua Báo lỗi.</string>
+    <string name="action_copy">Sao chép</string>
+    <string name="toast_copied">Đã sao chép vào bộ nhớ tạm</string>
+    <string name="toast_recording_copied">Đã sao chép bản ghi vào bộ nhớ tạm</string>
+    <string name="toast_copy_failed">Không thể sao chép</string>
+    <string name="crop_drag_hint">Kéo để vẽ vùng chọn · kéo các góc để điều chỉnh</string>
+    <string name="editor_title">Chỉnh sửa &amp; Che thông tin</string>
+    <string name="editor_draw">Vẽ</string>
+    <string name="editor_redact">Che đen</string>
+    <string name="editor_blur">Làm mờ</string>
+    <string name="editor_undo">Hoàn tác</string>
+    <string name="editor_clear">Xóa</string>
+    <string name="editor_saved">Đã lưu ảnh đã chỉnh sửa</string>
+    <string name="editor_save_failed">Lưu thất bại</string>
 </resources>

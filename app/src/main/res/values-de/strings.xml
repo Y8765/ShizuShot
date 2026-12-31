@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Entwickleroptionen</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Einrichtungstipp</string>
     <string name="hyperos_help_msg">HyperOS-Tipps für Shizuku und FLAG_SECURE:\n\n1. Nutze das aktuelle Shizuku von GitHub (oder Shizuku+), nicht die alte Play-Store-Version.\n2. Aktiviere in den Entwickleroptionen USB-Debugging (Sicherheitseinstellungen) und Disable child process restrictions.\n3. Bei schwarzen Screenshots auf HyperOS 2 oder 3: Scrolle in den Entwickleroptionen ganz nach unten, tippe 4 bis 5 Mal auf Standardwerte zurücksetzen und deaktiviere Systemoptimierung aktivieren.\n4. Aktiviere in den App-Infos für Shizuku und ShizuShot Autostart und stelle Akku auf Keine Einschränkungen.\n5. Falls es weiter fehlschlägt, kopiere den Diagnosebericht (Einstellungen -> Über) und sende ihn über Fehler melden.</string>
+    <string name="action_copy">Kopieren</string>
+    <string name="toast_copied">In Zwischenablage kopiert</string>
+    <string name="toast_recording_copied">Aufnahme in Zwischenablage kopiert</string>
+    <string name="toast_copy_failed">Kopieren fehlgeschlagen</string>
+    <string name="crop_drag_hint">Beliebig ziehen zum Markieren · Ecken zum Anpassen ziehen</string>
+    <string name="editor_title">Bearbeiten &amp; Schwärzen</string>
+    <string name="editor_draw">Zeichnen</string>
+    <string name="editor_redact">Schwärzen</string>
+    <string name="editor_blur">Weichzeichnen</string>
+    <string name="editor_undo">Rückgängig</string>
+    <string name="editor_clear">Leeren</string>
+    <string name="editor_saved">Bearbeiteter Screenshot gespeichert</string>
+    <string name="editor_save_failed">Speichern fehlgeschlagen</string>
 </resources>

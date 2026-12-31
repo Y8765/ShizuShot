@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Opcje programistyczne</string>
     <string name="hyperos_help_title">Wskazówka Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">Wskazówki HyperOS dla Shizuku i FLAG_SECURE:\n\n1. Użyj najnowszego Shizuku z GitHuba (lub Shizuku+), nie starej wersji z Play Store.\n2. W Opcjach programisty włącz Debugowanie USB (Ustawienia zabezpieczeń) oraz Disable child process restrictions.\n3. Gdy zrzuty na HyperOS 2 lub 3 są czarne: przewiń na dół Opcji programisty, kliknij 4 lub 5 razy Przywróć wartości domyślne i wyłącz Włącz optymalizację systemu.\n4. W Informacjach o aplikacji dla Shizuku i ShizuShot włącz Autostart i ustaw Baterię na Bez ograniczeń.\n5. Jeśli problem nadal występuje, skopiuj Raport diagnostyczny (Ustawienia -> O aplikacji) i wyślij przez Zgłoś błąd.</string>
+    <string name="action_copy">Kopiuj</string>
+    <string name="toast_copied">Skopiowano do schowka</string>
+    <string name="toast_recording_copied">Nagranie skopiowane do schowka</string>
+    <string name="toast_copy_failed">Nie udało się skopiować</string>
+    <string name="crop_drag_hint">Przeciągnij, aby zaznaczyć obszar · przeciągnij rogi, aby dopasować</string>
+    <string name="editor_title">Edytuj i zamaż</string>
+    <string name="editor_draw">Rysuj</string>
+    <string name="editor_redact">Zamaż</string>
+    <string name="editor_blur">Rozmyj</string>
+    <string name="editor_undo">Cofnij</string>
+    <string name="editor_clear">Wyczyść</string>
+    <string name="editor_saved">Zapisano edytowany zrzut ekranu</string>
+    <string name="editor_save_failed">Nie udało się zapisać</string>
 </resources>

@@ -319,4 +319,17 @@
     <string name="btn_dev_options">開発者向けオプション</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS 設定ヒント</string>
     <string name="hyperos_help_msg">HyperOS での Shizuku と FLAG_SECURE 設定ヒント:\n\n1. 古い Play ストア版ではなく、GitHub の最新 Shizuku (または Shizuku+) を使用してください。\n2. 開発者向けオプションで「USB デバッグ (セキュリティ設定)」と「子プロセスの制限を無効にする」を有効にしてください。\n3. HyperOS 2/3 で画面が真っ黒になる場合: 開発者向けオプションの最下部で「デフォルト値にリセット」を4〜5回タップし、「システム最適化をオンにする」をオフにしてください。\n4. Shizuku と ShizuShot のアプリ情報で自動起動を有効にし、バッテリーを「制限なし」に設定してください。\n5. 解決しない場合は診断レポート (設定 -> アプリについて) をコピーし、バグ報告から送信してください。</string>
+    <string name="action_copy">コピー</string>
+    <string name="toast_copied">クリップボードにコピーしました</string>
+    <string name="toast_recording_copied">録画をクリップボードにコピーしました</string>
+    <string name="toast_copy_failed">コピーできませんでした</string>
+    <string name="crop_drag_hint">ドラッグして範囲を選択 · 角をドラッグして調整</string>
+    <string name="editor_title">編集と黒塗り</string>
+    <string name="editor_draw">描画</string>
+    <string name="editor_redact">黒塗り</string>
+    <string name="editor_blur">ぼかし</string>
+    <string name="editor_undo">元に戻す</string>
+    <string name="editor_clear">クリア</string>
+    <string name="editor_saved">編集したスクリーンショットを保存しました</string>
+    <string name="editor_save_failed">保存に失敗しました</string>
 </resources>

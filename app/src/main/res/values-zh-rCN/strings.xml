@@ -319,4 +319,17 @@
     <string name="btn_dev_options">开发者选项</string>
     <string name="hyperos_help_title">小米 / HyperOS 设置提示</string>
     <string name="hyperos_help_msg">HyperOS 上的 Shizuku 与 FLAG_SECURE 设置提示:\n\n1. 请使用 GitHub 最新版 Shizuku (或 Shizuku+)，不要使用过时的 Play 商店版本。\n2. 在开发者选项中开启 USB 调试(安全设置) 以及 停用子进程限制。\n3. 如在 HyperOS 2/3 上截屏黑屏: 滑到开发者选项底部，连续点击“重置为默认值”4到5次，然后关闭“启用系统优化”。\n4. 在 Shizuku 和 ShizuShot 应用信息中开启自启动，并将省电策略设为无限制。\n5. 如仍失败，请复制诊断报告 (设置 -> 关于) 并通过反馈问题提交。</string>
+    <string name="action_copy">复制</string>
+    <string name="toast_copied">已复制到剪贴板</string>
+    <string name="toast_recording_copied">录屏已复制到剪贴板</string>
+    <string name="toast_copy_failed">无法复制到剪贴板</string>
+    <string name="crop_drag_hint">任意拖动绘制选区 · 拖动四角调整大小</string>
+    <string name="editor_title">编辑与遮挡</string>
+    <string name="editor_draw">涂鸦</string>
+    <string name="editor_redact">遮挡</string>
+    <string name="editor_blur">模糊</string>
+    <string name="editor_undo">撤销</string>
+    <string name="editor_clear">清除</string>
+    <string name="editor_saved">已保存编辑后的截图</string>
+    <string name="editor_save_failed">保存失败</string>
 </resources>

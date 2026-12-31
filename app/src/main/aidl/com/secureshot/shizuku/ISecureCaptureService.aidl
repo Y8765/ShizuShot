@@ -20,4 +20,5 @@ interface ISecureCaptureService {
     void setGestureMode2(int gestureType2, IGestureCallback callback2) = 12;
     String getSystemGestureConflicts() = 13;
     boolean injectScrollSwipe(int x, int yStart, int yEnd, int durationMs) = 14;
+    void configureWakeTarget(String appPackage, String daemonToken, int action1, int action2) = 15;
 }

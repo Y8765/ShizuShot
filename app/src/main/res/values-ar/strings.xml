@@ -319,4 +319,17 @@
     <string name="btn_dev_options">خيارات المطور</string>
     <string name="hyperos_help_title">نصيحة إعداد Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">نصائح إعداد Shizuku و FLAG_SECURE على HyperOS:\n\n1. استخدم أحدث إصدار من Shizuku من GitHub (أو Shizuku+) وليس إصدار Play Store القديم.\n2. في خيارات المطور، فعّل تصحيح USB (إعدادات الأمان) و Disable child process restrictions.\n3. للشاشات السوداء على HyperOS 2 أو 3: انتقل لأسفل خيارات المطور واضغط 4 إلى 5 مرات على Reset to default values ثم أوقف Turn on System optimization.\n4. في معلومات التطبيق لـ Shizuku و ShizuShot فعّل التشغيل التلقائي واضبط البطارية على بلا قيود.\n5. إذا استمرت المشكلة، انسخ تقرير التشخيص (الإعدادات -> حول) وأرسله عبر الإبلاغ عن خطأ.</string>
+    <string name="action_copy">نسخ</string>
+    <string name="toast_copied">تم النسخ إلى الحافظة</string>
+    <string name="toast_recording_copied">تم نسخ التسجيل إلى الحافظة</string>
+    <string name="toast_copy_failed">تعذر النسخ إلى الحافظة</string>
+    <string name="crop_drag_hint">اسحب في أي مكان لرسم مستطيل · اسحب الزوايا للتعديل</string>
+    <string name="editor_title">تعديل وإخفاء</string>
+    <string name="editor_draw">رسم</string>
+    <string name="editor_redact">إخفاء</string>
+    <string name="editor_blur">تمويه</string>
+    <string name="editor_undo">تراجع</string>
+    <string name="editor_clear">مسح</string>
+    <string name="editor_saved">تم حفظ لقطة الشاشة المعدلة</string>
+    <string name="editor_save_failed">فشل حفظ التعديل</string>
 </resources>

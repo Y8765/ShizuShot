@@ -25,6 +25,7 @@ public final class Prefs {
     private static final String KEY_GESTURE_TYPE = "gesture_type";
     private static final String KEY_GESTURE2_ACTION = "gesture2_action";
     private static final String KEY_GESTURE2_TYPE = "gesture2_type";
+    private static final String KEY_DAEMON_TOKEN = "daemon_wake_token";
     private static final String KEY_SETUP_DONE = "setup_completed";
     private static final String KEY_HOVER_ENABLED = "hover_enabled";
     private static final String KEY_HOVER_RIGHT = "hover_on_right";
@@ -108,6 +109,16 @@ public final class Prefs {
 
     public static int getGesture2Action(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_ACTION, 3); }
     public static void setGesture2Action(Context ctx, int action) { sp(ctx).edit().putInt(KEY_GESTURE2_ACTION, action).apply(); }
+
+    public static synchronized String getDaemonToken(Context ctx) {
+        SharedPreferences p = sp(ctx);
+        String tok = p.getString(KEY_DAEMON_TOKEN, null);
+        if (tok == null || tok.isEmpty()) {
+            tok = java.util.UUID.randomUUID().toString().replace("-", "");
+            p.edit().putString(KEY_DAEMON_TOKEN, tok).apply();
+        }
+        return tok;
+    }
 
     public static boolean isSetupCompleted(Context ctx) { return sp(ctx).getBoolean(KEY_SETUP_DONE, false); }
     public static void setSetupCompleted(Context ctx, boolean v) { sp(ctx).edit().putBoolean(KEY_SETUP_DONE, v).apply(); }

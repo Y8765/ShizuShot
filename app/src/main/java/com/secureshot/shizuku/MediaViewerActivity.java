@@ -114,14 +114,24 @@ public class MediaViewerActivity extends AppCompatActivity {
         topLp.gravity = Gravity.TOP;
         root.addView(topBar, topLp);
 
-        // Bottom action bar: Share | Open With... | Delete
+        // Bottom action bar: [Edit (photos)] | Copy | Share | Open With... | Delete
         LinearLayout bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER);
         bottomBar.setBackgroundColor(0xE00A0C10);
-        bottomBar.setPadding(dp(12), dp(10), dp(12), dp(10));
+        bottomBar.setPadding(dp(8), dp(10), dp(8), dp(10));
 
-        bottomBar.addView(makeActionBtn(getString(R.string.action_share), 0xFF1A8CFF, () ->
+        if (!isVideo) {
+            bottomBar.addView(makeActionBtn(getString(R.string.action_edit), 0xFF1A8CFF, () -> {
+                OverlayHelper.editMedia(this, mediaUri, mimeType);
+                finish();
+            }));
+        }
+
+        bottomBar.addView(makeActionBtn(getString(R.string.action_copy), 0xFF2B303B, () ->
+                OverlayHelper.copyMediaToClipboard(this, mediaUri, mimeType)));
+
+        bottomBar.addView(makeActionBtn(getString(R.string.action_share), isVideo ? 0xFF1A8CFF : 0xFF2B303B, () ->
                 OverlayHelper.shareMedia(this, mediaUri, mimeType)));
 
         bottomBar.addView(makeActionBtn(getString(R.string.action_open_with), 0xFF2B303B, () -> openWithChooser()));

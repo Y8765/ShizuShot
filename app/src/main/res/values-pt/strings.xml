@@ -319,4 +319,17 @@
     <string name="btn_dev_options">Opções do desenvolvedor</string>
     <string name="hyperos_help_title">Dica para Xiaomi / HyperOS</string>
     <string name="hyperos_help_msg">Dicas do HyperOS para Shizuku e FLAG_SECURE:\n\n1. Use o Shizuku mais recente do GitHub (ou Shizuku+), não a versão antiga da Play Store.\n2. Em Opções do desenvolvedor, ative Depuração USB (Configurações de segurança) e Disable child process restrictions.\n3. Para telas pretas no HyperOS 2 ou 3: role até o final de Opções do desenvolvedor, toque 4 a 5 vezes em Redefinir para valores padrão e desative Ativar otimização do sistema.\n4. Em Info do app para Shizuku e ShizuShot, ative Início automático e defina Bateria como Sem restrições.\n5. Se ainda falhar, copie o Relatório de diagnóstico (Configurações -> Sobre) e envie em Reportar erro.</string>
+    <string name="action_copy">Copiar</string>
+    <string name="toast_copied">Copiado para a área de transferência</string>
+    <string name="toast_recording_copied">Gravação copiada para a área de transferência</string>
+    <string name="toast_copy_failed">Não foi possível copiar</string>
+    <string name="crop_drag_hint">Arraste para desenhar um retângulo · arraste os cantos para ajustar</string>
+    <string name="editor_title">Editar e ocultar</string>
+    <string name="editor_draw">Desenhar</string>
+    <string name="editor_redact">Ocultar</string>
+    <string name="editor_blur">Desfocar</string>
+    <string name="editor_undo">Desfazer</string>
+    <string name="editor_clear">Limpar</string>
+    <string name="editor_saved">Captura editada salva</string>
+    <string name="editor_save_failed">Falha ao salvar edição</string>
 </resources>

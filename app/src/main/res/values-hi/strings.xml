@@ -319,4 +319,17 @@
     <string name="btn_dev_options">डेवलपर विकल्प</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS सेटअप टिप</string>
     <string name="hyperos_help_msg">HyperOS में Shizuku और FLAG_SECURE सेटअप टिप्स:\n\n1. GitHub से नवीनतम Shizuku (या Shizuku+) उपयोग करें, पुराना Play Store संस्करण नहीं।\n2. Developer Options में USB debugging (Security settings) और Disable child process restrictions चालू करें।\n3. HyperOS 2 या 3 पर काले स्क्रीनशॉट के लिए: Developer Options में नीचे जाएं, Reset to default values पर 4 से 5 बार टैप करें, और Turn on System optimization बंद करें।\n4. Shizuku और ShizuShot के App Info में Autostart चालू करें और Battery को No restrictions पर सेट करें।\n5. यदि फिर भी काम न करे, तो Diagnostics Report (Settings -> About) कॉपी करके Report a Bug से भेजें।</string>
+    <string name="action_copy">कॉपी</string>
+    <string name="toast_copied">क्लिपबोर्ड पर कॉपी किया गया</string>
+    <string name="toast_recording_copied">रिकॉर्डिंग क्लिपबोर्ड पर कॉपी की गई</string>
+    <string name="toast_copy_failed">क्लिपबोर्ड पर कॉपी नहीं हो सका</string>
+    <string name="crop_drag_hint">आयत बनाने के लिए कहीं भी खींचें · समायोजित करने के लिए कोने खींचें</string>
+    <string name="editor_title">संपादित करें और छिपाएं</string>
+    <string name="editor_draw">ड्रॉ</string>
+    <string name="editor_redact">छिपाएं</string>
+    <string name="editor_blur">धुंधला</string>
+    <string name="editor_undo">पूर्ववत</string>
+    <string name="editor_clear">साफ़ करें</string>
+    <string name="editor_saved">संपादित स्क्रीनशॉट सहेजा गया</string>
+    <string name="editor_save_failed">सहेजने में विफल</string>
 </resources>
