@@ -117,6 +117,7 @@
     <string name="g_3f_up">Deslizar 3 dedos para cima</string>
     <string name="g_3f_hold">Pressionar e segurar com 3 dedos</string>
     <string name="g_4f_down">Deslizar 4 dedos para baixo</string>
+    <string name="g_4f_up">Deslizar 4 dedos para cima</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Salvar</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Limpar</string>
     <string name="editor_saved">Captura editada salva</string>
     <string name="editor_save_failed">Falha ao salvar edição</string>
+    <string name="notice_android12_root">No Android 12 e 13, apps protegidos só podem ser capturados quando o Shizuku é executado com root. Os outros apps funcionam normalmente.</string>
 </resources>

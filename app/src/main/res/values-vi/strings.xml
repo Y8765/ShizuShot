@@ -117,6 +117,7 @@
     <string name="g_3f_up">Vuốt lên 3 ngón</string>
     <string name="g_3f_hold">Nhấn giữ 3 ngón</string>
     <string name="g_4f_down">Vuốt xuống 4 ngón</string>
+    <string name="g_4f_up">Vuốt lên 4 ngón</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Lưu</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Xóa</string>
     <string name="editor_saved">Đã lưu ảnh đã chỉnh sửa</string>
     <string name="editor_save_failed">Lưu thất bại</string>
+    <string name="notice_android12_root">Trên Android 12 và 13, chỉ có thể chụp các ứng dụng được bảo vệ khi Shizuku chạy bằng quyền root. Các ứng dụng khác vẫn hoạt động bình thường.</string>
 </resources>

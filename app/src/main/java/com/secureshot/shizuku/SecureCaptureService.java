@@ -62,6 +62,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private Thread detectorThread;
     private volatile int detectorRestarts = 0;
     private volatile String lastDispatchResult = "none";
+    private volatile long touchReports = 0L;
+    private volatile int maxFingersSeen = 0;
     private final java.util.concurrent.ExecutorService dispatchExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     private final java.util.List<Process> gestureProcesses = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -154,21 +156,47 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             lastDispatchResult = "no wake target, action=" + action;
             return;
         }
-        Process p = null;
-        try {
-            p = new ProcessBuilder(
-                    "am", "start",
+        String result = null;
+        if (action == 1 || (action == 3 && recording.get())) {
+            // No screen is needed, so start the service directly and leave the current app undisturbed
+            result = runAm("start-foreground-service",
+                    "-n", pkg + "/com.secureshot.shizuku.CaptureForegroundService",
+                    "-a", "com.secureshot.shizuku." + (action == 1 ? "ACTION_SCREENSHOT" : "ACTION_STOP_RECORD"),
+                    "--es", "daemon_token", tok,
+                    "--el", "delay_ms", "50");
+        }
+        if (result == null || !result.isEmpty()) {
+            result = runAm("start",
                     "-n", pkg + "/com.secureshot.shizuku.GestureTriggerActivity",
                     "--ei", "action", String.valueOf(action),
                     "--es", "daemon_token", tok,
                     "--activity-no-animation",
-                    "--activity-exclude-from-recents"
-            ).redirectErrorStream(true).start();
-            boolean done = p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
-            lastDispatchResult = "shell wake action=" + action + " exit=" + (done ? p.exitValue() : "timeout");
+                    "--activity-exclude-from-recents");
+        }
+        lastDispatchResult = "shell wake action=" + action + (result.isEmpty() ? " OK" : " failed: " + result);
+        if (!result.isEmpty()) Log.w(TAG, "Gesture wake failed: " + result);
+    }
+
+    /** Runs `am`. Returns "" on success or a short reason (am often exits 0 while printing an error). */
+    private static String runAm(String... args) {
+        Process p = null;
+        try {
+            java.util.List<String> cmd = new java.util.ArrayList<>();
+            cmd.add("am");
+            cmd.addAll(java.util.Arrays.asList(args));
+            p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            String error = "";
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    String l = line.toLowerCase(java.util.Locale.US);
+                    if (error.isEmpty() && (l.startsWith("error") || l.contains("exception"))) error = line.trim();
+                }
+            }
+            if (!p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) return "timeout";
+            return !error.isEmpty() ? error : (p.exitValue() == 0 ? "" : "exit " + p.exitValue());
         } catch (Throwable t) {
-            lastDispatchResult = "shell wake failed: " + t.getMessage();
-            Log.w(TAG, "Shell wake GestureTriggerActivity failed: " + t.getMessage());
+            return String.valueOf(t.getMessage());
         } finally {
             if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
         }
@@ -394,6 +422,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         sb.append("Detector Status: ").append(lastGestureStatus).append("\n");
         sb.append("Detector Restarts: ").append(detectorRestarts)
                 .append(", Last Dispatch: ").append(lastDispatchResult).append("\n");
+        sb.append("Touch Reports: ").append(touchReports)
+                .append(", Max Fingers Seen: ").append(maxFingersSeen).append("\n");
         sb.append("Display Rotation: ").append(getCurrentDisplayRotation() * 90).append(" deg\n");
         sb.append("Selected Touch Device: ").append(lastGestureDevice).append("\n");
         if (lastGestureError != null && !lastGestureError.isEmpty()) {
@@ -609,6 +639,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 float[] strokeY = new float[256];
                 int strokeCount = 0;
                 boolean recordingCustomStroke = false;
+                boolean protocolA = false;      // older drivers list contacts without slots
+                boolean contactHasPos = false;
 
                 String line;
                 while ((gestureEnabled.get() || touchTrackingForRecording) && (line = br.readLine()) != null) {
@@ -630,30 +662,49 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             currentSlot = (int) Math.max(0, Math.min(9, val));
                         } else if (code == 0x39) { // ABS_MT_TRACKING_ID
                             if (val == 0xffffffffL) {
+                                // Keep the last position: the kernel does not resend a coordinate that is
+                                // unchanged, so clearing it would make the next touch at the same X or Y invisible.
                                 slotActive[currentSlot] = false;
                                 slotStartSet[currentSlot] = false;
-                                slotHasCurX[currentSlot] = false;
-                                slotHasCurY[currentSlot] = false;
                             } else {
                                 slotActive[currentSlot] = true;
                                 slotStartSet[currentSlot] = false;
                             }
                         } else if (code == 0x35) { // ABS_MT_POSITION_X
+                            contactHasPos = true;
+                            // First value ever seen on this axis: it has not moved until now
+                            if (!slotHasCurX[currentSlot]) slotStartX[currentSlot] = (int) val;
                             slotCurX[currentSlot] = (int) val;
                             slotHasCurX[currentSlot] = true;
                         } else if (code == 0x36) { // ABS_MT_POSITION_Y
+                            if (!slotHasCurY[currentSlot]) slotStartY[currentSlot] = (int) val;
                             slotCurY[currentSlot] = (int) val;
                             slotHasCurY[currentSlot] = true;
                         }
+                    } else if (type == 0 && code == 2) { // SYN_MT_REPORT: end of one protocol A contact
+                        protocolA = true;
+                        if (contactHasPos) {
+                            if (!slotActive[currentSlot]) slotStartSet[currentSlot] = false;
+                            slotActive[currentSlot] = true;
+                            currentSlot = Math.min(9, currentSlot + 1);
+                        }
+                        contactHasPos = false;
                     } else if (type == 0 && code == 3) { // SYN_DROPPED: kernel lost events, forget stale fingers
                         java.util.Arrays.fill(slotActive, false);
                         java.util.Arrays.fill(slotStartSet, false);
-                        java.util.Arrays.fill(slotHasCurX, false);
-                        java.util.Arrays.fill(slotHasCurY, false);
                     } else if (type == 0 && code == 0) { // EV_SYN SYN_REPORT
+                        if (protocolA) {
+                            for (int s = currentSlot; s < 10; s++) {
+                                slotActive[s] = false;
+                                slotStartSet[s] = false;
+                                slotHasCurX[s] = false;
+                                slotHasCurY[s] = false;
+                            }
+                            currentSlot = 0;
+                        }
                         // Snapshot starting coordinates on SYN_REPORT so event order (0035/0036 before or after 0039) never breaks tracking
                         for (int s = 0; s < 10; s++) {
-                            if (slotActive[s] && !slotStartSet[s] && slotHasCurX[s] && slotHasCurY[s]) {
+                            if (slotActive[s] && !slotStartSet[s] && (slotHasCurX[s] || slotHasCurY[s])) {
                                 slotStartX[s] = slotCurX[s];
                                 slotStartY[s] = slotCurY[s];
                                 slotStartSet[s] = true;
@@ -670,6 +721,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         for (int s = 0; s < 10; s++) {
                             if (slotActive[s]) activeCount++;
                         }
+                        touchReports++;
+                        if (activeCount > maxFingersSeen) maxFingersSeen = activeCount;
                         // Refresh display rotation once at the start of a new touch gesture (0 overhead during swipes/idle)
                         if (activeCount > 0 && (prevActiveCount == 0 || (now - lastRotationCheckMs > 800L))) {
                             cachedRotation = getCurrentDisplayRotation();
@@ -741,8 +794,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
                         }
 
-                        boolean trig1 = matchesDirectionalGesture(mode1, activeCount, downCnt, upCnt, rightCnt, leftCnt);
-                        boolean trig2 = matchesDirectionalGesture(mode2, activeCount, downCnt, upCnt, rightCnt, leftCnt);
+                        boolean fourFinger = mode1 == 6 || mode1 == 8 || mode2 == 6 || mode2 == 8;
+                        boolean trig1 = matchesDirectionalGesture(mode1, fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt);
+                        boolean trig2 = matchesDirectionalGesture(mode2, fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt);
 
                         if (mode1 == 7 || mode2 == 7) {
                             float[] pat = customGesturePattern;
@@ -856,12 +910,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
-    private static boolean matchesDirectionalGesture(int mode, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
+    private static boolean matchesDirectionalGesture(int mode, boolean fourFingerInUse, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
+        if (mode >= 1 && mode <= 4 && fourFingerInUse && activeCount > 3) return false; // leave it to the 4-finger gesture
         if (mode == 1) return activeCount >= 3 && downCnt >= 3;
         if (mode == 2) return activeCount >= 3 && rightCnt >= 3;
         if (mode == 3) return activeCount >= 3 && leftCnt >= 3;
         if (mode == 4) return activeCount >= 3 && upCnt >= 3;
         if (mode == 6) return activeCount >= 4 && downCnt >= 4;
+        if (mode == 8) return activeCount >= 4 && upCnt >= 4;
         return false;
     }
 
@@ -871,6 +927,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
      */
     private static java.util.List<String[]> findTouchscreenDevices() {
         java.util.List<Object[]> scored = new java.util.ArrayList<>();
+        java.util.List<Object[]> rejected = new java.util.ArrayList<>();
         try {
             ProcessBuilder pb = new ProcessBuilder("getevent", "-p");
             pb.redirectErrorStream(true);
@@ -892,6 +949,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             Log.i(TAG, "Input candidate: " + currentDev + " name=" + currentName + " maxX=" + maxX + " maxY=" + maxY + " slots=" + maxSlots + " score=" + score);
                             if (score >= 20) {
                                 scored.add(new Object[]{score, new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY), currentName}});
+                            } else if (hasMtSlot && maxSlots >= 2) {
+                                rejected.add(new Object[]{score, new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY), currentName}});
                             }
                         }
                         int idx = line.indexOf("/dev/input/");
@@ -924,15 +983,20 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     Log.i(TAG, "Input candidate: " + currentDev + " name=" + currentName + " maxX=" + maxX + " maxY=" + maxY + " slots=" + maxSlots + " score=" + score);
                     if (score >= 20) {
                         scored.add(new Object[]{score, new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY), currentName}});
+                    } else if (hasMtSlot && maxSlots >= 2) {
+                        rejected.add(new Object[]{score, new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY), currentName}});
                     }
                 }
             }
         } catch (Throwable ignored) {}
 
-        // Sort highest score first; keep up to 3 real touchscreen panels (covers dual-screen foldables)
+        // Nothing looked like a finger panel: use the best multitouch device rather than give up
+        if (scored.isEmpty()) scored.addAll(rejected);
+        // Sort highest score first
         scored.sort((a, b) -> Integer.compare((Integer) b[0], (Integer) a[0]));
         java.util.List<String[]> result = new java.util.ArrayList<>();
-        for (int i = 0; i < Math.min(3, scored.size()); i++) {
+        // Listen to every candidate: some devices expose many touch nodes and only one is the real screen
+        for (int i = 0; i < Math.min(16, scored.size()); i++) {
             result.add((String[]) scored.get(i)[1]);
         }
         return result;
@@ -1278,6 +1342,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         boolean started = false;
         int videoTrack = -1;
         int videoSamples = 0;
+        long videoBaseUs = -1L; // capture time of the first video frame (monotonic clock)
 
         MuxerState(MediaMuxer muxer, int expectedTracks) {
             this.muxer = muxer;
@@ -1326,6 +1391,22 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             }
         }
 
+        synchronized void setVideoBase(long us) {
+            videoBaseUs = us;
+            notifyAll();
+        }
+
+        /** Capture time of the first video frame, or -1 when no frame arrives in time. */
+        synchronized long awaitVideoBase(long timeoutMs) {
+            long deadline = SystemClock.elapsedRealtime() + timeoutMs;
+            while (videoBaseUs < 0L) {
+                long rem = deadline - SystemClock.elapsedRealtime();
+                if (rem <= 0) break;
+                try { wait(rem); } catch (InterruptedException ignored) { break; }
+            }
+            return videoBaseUs;
+        }
+
         /** Writes the MP4 index. Returns null when the file is playable, otherwise the reason it is not. */
         synchronized String finish() {
             if (!started) return "no video was encoded";
@@ -1355,6 +1436,65 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
+    private String canvasProbeKey = "";
+    private boolean canvasProbeResult = true;
+
+    /**
+     * Some GPUs silently render black when a hardware bitmap is drawn onto an encoder surface.
+     * Encodes the real first frame both ways and compares sizes: a black picture compresses to
+     * almost nothing. Runs once per recording size for the lifetime of this service.
+     */
+    private boolean hardwareCanvasWorks(Bitmap frame, Rect crop, int w, int h, int bitrate, int fps) {
+        if (frame.getConfig() != Bitmap.Config.HARDWARE) return true;
+        String key = w + "x" + h;
+        if (key.equals(canvasProbeKey)) return canvasProbeResult;
+        int hardware;
+        try {
+            hardware = encodedSize(frame, crop, w, h, bitrate, fps, true);
+        } catch (Throwable t) {
+            Log.w(TAG, "Hardware canvas probe failed: " + rootMessage(t));
+            hardware = 0;
+        }
+        int software;
+        try {
+            software = encodedSize(frame, crop, w, h, bitrate, fps, false);
+        } catch (Throwable t) {
+            return true; // the software path is unusable here, so there is nothing to switch to
+        }
+        if (software < 8192) return true; // nearly blank screen: inconclusive, probe again next time
+        canvasProbeKey = key;
+        canvasProbeResult = hardware * 5L >= software;
+        Log.i(TAG, "Canvas probe " + key + ": hardware=" + hardware + "B software=" + software + "B");
+        return canvasProbeResult;
+    }
+
+    private int encodedSize(Bitmap frame, Rect crop, int w, int h, int bitrate, int fps, boolean hardware) throws Exception {
+        VideoEncoder enc = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, null, w, h, bitrate, fps);
+        try {
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            int biggest = 0;
+            // Hardware drawing is asynchronous and some encoders hold frames back, so send several
+            for (int i = 0; i < 4; i++) {
+                boolean usedHardware = drawFrameAspectFit(enc.surface, frame, crop, enc.width, enc.height, paint, hardware, false);
+                if (hardware && !usedHardware) return 0;
+                Thread.sleep(40);
+            }
+            enc.codec.signalEndOfInputStream();
+            long deadline = SystemClock.elapsedRealtime() + 1200L;
+            while (SystemClock.elapsedRealtime() < deadline) {
+                int idx = enc.codec.dequeueOutputBuffer(info, 20_000L);
+                if (idx < 0) continue;
+                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) biggest = Math.max(biggest, info.size);
+                enc.codec.releaseOutputBuffer(idx, false);
+                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+            }
+            return biggest;
+        } finally {
+            enc.release();
+        }
+    }
+
     private void runRecordLoop(ParcelFileDescriptor pfd, ParcelFileDescriptor audioPcmInFd,
                                RawCapture firstCapture, Rect srcCrop,
                                int encW, int encH, int fps, int bitrate, boolean useHevc, boolean showTouches) {
@@ -1363,6 +1503,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaMuxer muxer = null;
         MuxerState muxerState = null;
         Thread audioThread = null;
+        Thread audioDiscard = null;
+        AtomicBoolean audioReady = new AtomicBoolean(false);
         MediaCodec audioCodec = null;
 
         int prevShowTouches = -1;
@@ -1382,6 +1524,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         long[] lastVideoPtsUs = new long[]{-1L, -1L}; // [0]=lastAdjustedPts, [1]=firstRawPts
 
         try {
+            if (audioPcmInFd != null) audioDiscard = discardAudioUntil(audioPcmInFd, audioReady);
+            if (useHardwareCanvas) {
+                useHardwareCanvas = hardwareCanvasWorks(firstCapture.bitmap, srcCrop, encW, encH, bitrate, fps);
+            }
             VideoEncoder encoder = createBestVideoEncoder(useHevc, encW, encH, bitrate, fps);
             videoCodec = encoder.codec;
             inputSurface = encoder.surface;
@@ -1402,6 +1548,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 } catch (Throwable audioErr) {
                     Log.w(TAG, "AAC encoder init failed, continuing video-only: " + audioErr.getMessage());
                     if (audioCodec != null) { try { audioCodec.release(); } catch (Throwable ignored) {} audioCodec = null; }
+                    audioReady.set(true);
+                    if (audioDiscard != null) audioDiscard.join(500);
                     closeQuietly(audioPcmInFd);
                     audioPcmInFd = null;
                 }
@@ -1415,6 +1563,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 final MediaCodec acFinal = audioCodec;
                 final MuxerState msFinal = muxerState;
                 audioPcmInFd = null; // owned by audioThread
+                audioReady.set(true);
+                if (audioDiscard != null) audioDiscard.join(500);
                 audioThread = new Thread(() -> runAudioPipeEncodeLoop(fAudioIn, acFinal, msFinal), "SecureAudioEncLoop");
                 audioThread.start();
             }
@@ -1484,6 +1634,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         } finally {
             recording.set(false);
             paused.set(false);
+            audioReady.set(true);
+            if (audioDiscard != null) {
+                try { audioDiscard.join(500); } catch (InterruptedException ignored) {}
+            }
             touchTrackingForRecording = false;
             java.util.Arrays.fill(liveTouchActive, false);
             if (showTouches && !gestureEnabled.get()) {
@@ -1500,17 +1654,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 // The audio thread must be done with the codec and muxer before they are released.
                 try { audioThread.join(2500); } catch (InterruptedException ignored) {}
             }
-            if (audioCodec != null) {
-                try { audioCodec.stop(); } catch (Throwable ignored) {}
-                try { audioCodec.release(); } catch (Throwable ignored) {}
-            }
-            if (videoCodec != null) {
-                try { videoCodec.stop(); } catch (Throwable ignored) {}
-                try { videoCodec.release(); } catch (Throwable ignored) {}
-            }
-            if (inputSurface != null) {
-                try { inputSurface.release(); } catch (Throwable ignored) {}
-            }
             if (muxer != null) {
                 String unplayable = muxerState == null ? "recorder did not start" : muxerState.finish();
                 if (unplayable == null) {
@@ -1521,8 +1664,45 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 }
                 try { muxer.release(); } catch (Throwable ignored) {}
             }
+            // The file is complete now, so nothing below can damage it. Release the surface before the
+            // codec (see VideoEncoder.release).
+            if (inputSurface != null) {
+                try { inputSurface.release(); } catch (Throwable ignored) {}
+            }
+            if (videoCodec != null) {
+                try { videoCodec.stop(); } catch (Throwable ignored) {}
+                try { videoCodec.release(); } catch (Throwable ignored) {}
+            }
+            if (audioCodec != null) {
+                try { audioCodec.stop(); } catch (Throwable ignored) {}
+                try { audioCodec.release(); } catch (Throwable ignored) {}
+            }
             closeQuietly(pfd);
         }
+    }
+
+    /**
+     * Discards audio while the encoder is still being prepared. A full pipe would block the app's
+     * audio thread, lose samples and leave the whole recording out of sync.
+     */
+    private static Thread discardAudioUntil(ParcelFileDescriptor audioInFd, AtomicBoolean ready) {
+        Thread t = new Thread(() -> {
+            byte[] sink = new byte[8192];
+            // Not closed here: the encoder loop takes over the same descriptor
+            FileInputStream in = new FileInputStream(audioInFd.getFileDescriptor());
+            try {
+                while (!ready.get()) {
+                    int available = in.available();
+                    if (available > 0) {
+                        if (in.read(sink, 0, Math.min(available, sink.length)) <= 0) return;
+                    } else {
+                        Thread.sleep(5);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }, "SecureAudioDiscard");
+        t.start();
+        return t;
     }
 
     private void runAudioPipeEncodeLoop(ParcelFileDescriptor audioInFd, MediaCodec ac, MuxerState ms) {
@@ -1530,7 +1710,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaCodec.BufferInfo aInfo = new MediaCodec.BufferInfo();
         int audioTrackIndex = -1;
         long totalSamples = 0L;
-        long[] audioPtsState = new long[]{-1L}; // last written PTS; sample 0 is the first video frame
+        long[] audioPtsState = new long[]{-1L, 0L}; // [0]=last written PTS, [1]=capture time of sample 0
         final long sampleRate = 44100L;
 
         try (ParcelFileDescriptor autoClose = audioInFd;
@@ -1540,6 +1720,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             while (recording.get() && (stale = fis.available()) > 0) {
                 if (fis.read(pcm, 0, Math.min(stale, pcm.length)) <= 0) break;
             }
+            audioPtsState[1] = System.nanoTime() / 1000L;
             while (recording.get()) {
                 int read = fis.read(pcm, 0, pcm.length);
                 if (read <= 0) break;
@@ -1591,8 +1772,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 spins = 0;
                 ByteBuffer data = codec.getOutputBuffer(outIdx);
                 if (data != null && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
-                    if (ms.waitUntilStarted(200, false)) {
-                        long adj = Math.max(0L, info.presentationTimeUs);
+                    long base = ms.waitUntilStarted(200, false) ? ms.awaitVideoBase(200) : -1L;
+                    // Both tracks share the clock of the first video frame, however slowly it was drawn
+                    long offset = audioPtsState[1] - base;
+                    if (Math.abs(offset) > 10_000_000L) offset = 0L; // encoder uses its own clock
+                    if (base >= 0L && info.presentationTimeUs + offset >= 0L) {
+                        long adj = info.presentationTimeUs + offset;
                         if (audioPtsState[0] >= 0L && adj <= audioPtsState[0]) {
                             adj = audioPtsState[0] + 1000L;
                         }
@@ -1624,9 +1809,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
 
         void release() {
+            // Surface first: it waits for the render thread, which crashes the process if it is
+            // still drawing when the codec side of the surface disappears.
+            try { surface.release(); } catch (Throwable ignored) {}
             try { codec.stop(); } catch (Throwable ignored) {}
             try { codec.release(); } catch (Throwable ignored) {}
-            try { surface.release(); } catch (Throwable ignored) {}
         }
     }
 
@@ -1840,6 +2027,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         // Rebase Surface uptime PTS to 00:00:00 so Video & Audio share the exact same timeline!
                         if (lastPtsUs[1] < 0L) {
                             lastPtsUs[1] = info.presentationTimeUs;
+                            ms.setVideoBase(info.presentationTimeUs);
                         }
                         // Subtract first frame uptime AND paused duration
                         long adjustedPts = Math.max(0L, (info.presentationTimeUs - lastPtsUs[1]) - accumulatedPauseUs);

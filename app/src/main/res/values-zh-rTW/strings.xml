@@ -117,6 +117,7 @@
     <string name="g_3f_up">三指向上滑動</string>
     <string name="g_3f_hold">三指長按</string>
     <string name="g_4f_down">四指向下滑動</string>
+    <string name="g_4f_up">四指向上滑動</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">儲存</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">清除</string>
     <string name="editor_saved">已儲存編輯後的截圖</string>
     <string name="editor_save_failed">儲存失敗</string>
+    <string name="notice_android12_root">在 Android 12 和 13 上，只有當 Shizuku 以 root 執行時才能擷取受保護的應用程式。其他應用程式可正常使用。</string>
 </resources>

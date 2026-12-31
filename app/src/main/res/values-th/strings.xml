@@ -117,6 +117,7 @@
     <string name="g_3f_up">ปัดขึ้นด้วย 3 นิ้ว</string>
     <string name="g_3f_hold">กดค้างด้วย 3 นิ้ว</string>
     <string name="g_4f_down">ปัดลงด้วย 4 นิ้ว</string>
+    <string name="g_4f_up">ปัดขึ้นด้วย 4 นิ้ว</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">บันทึก</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">ล้าง</string>
     <string name="editor_saved">บันทึกภาพที่แก้ไขแล้ว</string>
     <string name="editor_save_failed">บันทึกไม่สำเร็จ</string>
+    <string name="notice_android12_root">บน Android 12 และ 13 จะจับภาพแอปที่มีการป้องกันได้เฉพาะเมื่อ Shizuku ทำงานด้วยสิทธิ์รูทเท่านั้น แอปอื่นใช้งานได้ตามปกติ</string>
 </resources>

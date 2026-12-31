@@ -117,6 +117,7 @@
     <string name="g_3f_up">Przesunięcie 3 palcami w górę</string>
     <string name="g_3f_hold">Przytrzymanie 3 palcami</string>
     <string name="g_4f_down">Przesunięcie 4 palcami w dół</string>
+    <string name="g_4f_up">Przesunięcie 4 palcami w górę</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Zapisz</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Wyczyść</string>
     <string name="editor_saved">Zapisano edytowany zrzut ekranu</string>
     <string name="editor_save_failed">Nie udało się zapisać</string>
+    <string name="notice_android12_root">W Androidzie 12 i 13 chronione aplikacje można przechwytywać tylko wtedy, gdy Shizuku działa z rootem. Pozostałe aplikacje działają normalnie.</string>
 </resources>

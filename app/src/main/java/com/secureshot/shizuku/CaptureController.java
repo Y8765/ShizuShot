@@ -197,6 +197,15 @@ public final class CaptureController {
         }
     };
 
+    private static boolean isFreshInstall(Context ctx) {
+        try {
+            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return pi.firstInstallTime == pi.lastUpdateTime;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private void syncGestureStateLocked(ISecureCaptureService svc, Context ctx) {
         try {
             svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
@@ -212,6 +221,10 @@ public final class CaptureController {
             svc.setGestureMode2(gType2, gType2 > 0 ? gestureCallback2 : null);
             String conflicts = svc.getSystemGestureConflicts();
             cachedSystemConflicts = conflicts != null ? conflicts : "";
+            if (isFreshInstall(ctx) && Prefs.avoidSystemGestures(ctx, cachedSystemConflicts)) {
+                svc.setGestureMode(gAct1 > 0 ? Prefs.getGestureType(ctx) : 0, gAct1 > 0 ? gestureCallback : null);
+                svc.setGestureMode2(gAct2 > 0 ? Prefs.getGesture2Type(ctx) : 0, gAct2 > 0 ? gestureCallback2 : null);
+            }
             gestureRetry = 0;
             KeepAliveJobService.schedule(ctx);
         } catch (Throwable ignored) {}
@@ -523,9 +536,7 @@ public final class CaptureController {
                 }
 
                 if (result != null && result.startsWith("OK:")) {
-                    if (result.endsWith(":hyperos_opt") && isXiaomiDevice()) {
-                        xiaomiBindFailedFlag = true;
-                    }
+                    explainBlockedCapture(appCtx, result);
                     markMediaReady(cr, uri);
                     notifyMediaChanged();
 
@@ -654,6 +665,7 @@ public final class CaptureController {
     public void captureForPartial(Context ctx, long delayMs, boolean forRecording, Runnable onDone) {
         final Context appCtx = ctx.getApplicationContext();
         appContextRef = appCtx;
+        ensureChannels(appCtx);
         ioExecutor.execute(() -> {
             try {
                 ISecureCaptureService svc = prepareService(appCtx, delayMs);
@@ -666,9 +678,7 @@ public final class CaptureController {
                     result = svc.captureToFd(pfd, true, 0, 0, 0, 0);
                 }
                 if (result != null && result.startsWith("OK:")) {
-                    if (result.endsWith(":hyperos_opt") && isXiaomiDevice()) {
-                        xiaomiBindFailedFlag = true;
-                    }
+                    explainBlockedCapture(appCtx, result);
                     Intent i = new Intent(appCtx, PartialCropActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     i.putExtra(PartialCropActivity.EXTRA_IMAGE_PATH, tmpFile.getAbsolutePath());
@@ -1143,6 +1153,46 @@ public final class CaptureController {
         try {
             nm.notify(notifId, b.build());
         } catch (SecurityException ignored) {}
+    }
+
+    private static volatile boolean captureLimitShown = false;
+
+    /** Tells the user why protected apps come out black, instead of leaving them with a black image. */
+    private void explainBlockedCapture(Context ctx, String result) {
+        try {
+            Context lCtx = loc(ctx);
+            String title;
+            String msg;
+            int sdk = android.os.Build.VERSION.SDK_INT;
+            if (result.endsWith(":hyperos_opt") && isXiaomiDevice()) {
+                xiaomiBindFailedFlag = true; // MainActivity then opens the full guide
+                title = lCtx.getString(R.string.hyperos_help_title);
+                msg = lCtx.getString(R.string.hyperos_help_msg);
+            } else if (sdk >= 31 && sdk <= 33 && Shizuku.getUid() != 0 && !Prefs.isRootNoticeShown(ctx)) {
+                Prefs.setRootNoticeShown(ctx);
+                title = "ShizuShot";
+                msg = lCtx.getString(R.string.notice_android12_root);
+            } else {
+                return;
+            }
+            if (captureLimitShown) return;
+            captureLimitShown = true;
+            Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(
+                    ctx, 12, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            nm.notify(2002, new NotificationCompat.Builder(ctx, CHANNEL_RESULTS)
+                    .setSmallIcon(R.drawable.ic_qs_shot)
+                    .setContentTitle(title)
+                    .setContentText(msg)
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(msg))
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .build());
+        } catch (Throwable t) {
+            Log.w(TAG, "Capture notice failed: " + t.getMessage());
+        }
     }
 
     private static Bitmap decodeThumb(Context ctx, Uri uri, int maxDim) {

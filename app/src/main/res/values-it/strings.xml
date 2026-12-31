@@ -117,6 +117,7 @@
     <string name="g_3f_up">Scorrimento a 3 dita verso l\'alto</string>
     <string name="g_3f_hold">Pressione prolungata a 3 dita</string>
     <string name="g_4f_down">Scorrimento a 4 dita verso il basso</string>
+    <string name="g_4f_up">Scorrimento a 4 dita verso l\'alto</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Salva</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Pulisci</string>
     <string name="editor_saved">Screenshot modificato salvato</string>
     <string name="editor_save_failed">Salvataggio non riuscito</string>
+    <string name="notice_android12_root">Su Android 12 e 13 le app protette si possono acquisire solo se Shizuku è avviato con root. Le altre app funzionano normalmente.</string>
 </resources>

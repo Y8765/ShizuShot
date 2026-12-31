@@ -99,6 +99,26 @@ public final class Prefs {
     public static int getGestureType(Context ctx) { return sp(ctx).getInt(KEY_GESTURE_TYPE, 2); }
     public static void setGestureType(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE_TYPE, type).apply(); }
 
+    /**
+     * On a fresh install, moves default gestures the phone itself already uses (for example split
+     * screen on HyperOS) to free ones. Gestures the user picked are never touched.
+     */
+    public static boolean avoidSystemGestures(Context ctx, String conflictCsv) {
+        SharedPreferences p = sp(ctx);
+        if (p.contains(KEY_GESTURE_TYPE) || p.contains(KEY_GESTURE2_TYPE)) return false;
+        java.util.Set<String> used = new java.util.HashSet<>(java.util.Arrays.asList(conflictCsv.split(",")));
+        int first = getGestureType(ctx);
+        int second = getGesture2Type(ctx);
+        if (!used.contains(String.valueOf(first)) && !used.contains(String.valueOf(second))) return false;
+        java.util.List<Integer> free = new java.util.ArrayList<>();
+        for (int t : new int[]{first, second, 6, 8, 4, 1}) {
+            if (!used.contains(String.valueOf(t)) && !free.contains(t)) free.add(t);
+        }
+        if (free.size() < 2) return false;
+        p.edit().putInt(KEY_GESTURE_TYPE, free.get(0)).putInt(KEY_GESTURE2_TYPE, free.get(1)).apply();
+        return true;
+    }
+
     // Second independent gesture (default 3 = 3-Finger Left, default action = 3 Screen Record)
     public static int getGesture2Type(Context ctx) {
         SharedPreferences p = sp(ctx);
@@ -123,6 +143,9 @@ public final class Prefs {
     // URI of the recording in progress, so it can be recovered if the app is killed
     public static String getPendingVideo(Context ctx) { return sp(ctx).getString("pending_video", ""); }
     public static void setPendingVideo(Context ctx, String uri) { sp(ctx).edit().putString("pending_video", uri).apply(); }
+
+    public static boolean isRootNoticeShown(Context ctx) { return sp(ctx).getBoolean("root_notice_shown", false); }
+    public static void setRootNoticeShown(Context ctx) { sp(ctx).edit().putBoolean("root_notice_shown", true).apply(); }
 
     public static boolean isSetupCompleted(Context ctx) { return sp(ctx).getBoolean(KEY_SETUP_DONE, false); }
     public static void setSetupCompleted(Context ctx, boolean v) { sp(ctx).edit().putBoolean(KEY_SETUP_DONE, v).apply(); }

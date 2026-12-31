@@ -117,6 +117,7 @@
     <string name="g_3f_up">3 אצבעות למעלה</string>
     <string name="g_3f_hold">לחיצה ארוכה ב-3 אצבעות</string>
     <string name="g_4f_down">4 אצבעות למטה</string>
+    <string name="g_4f_up">4 אצבעות למעלה</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">שמור</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">נקה</string>
     <string name="editor_saved">הצילום הערוך נשמר</string>
     <string name="editor_save_failed">שמירת העריכה נכשלה</string>
+    <string name="notice_android12_root">ב-Android 12 ו-13 אפשר לצלם אפליקציות מוגנות רק כש-Shizuku פועל עם root. שאר האפליקציות עובדות כרגיל.</string>
 </resources>

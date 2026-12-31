@@ -19,15 +19,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * - Captures full-resolution frames via Shizuku (ISecureCaptureService.captureToFd)
  * - Injects smooth vertical swipes via Shizuku (injectScrollSwipe)
  * - Automatically detects static top header & bottom footer by comparing Frame 0 vs Frame 1
- * - Performs fast pixel-accurate vertical overlap matching (sampled SAD)
+ * - Performs pixel-accurate vertical overlap matching (see ScrollMatcher)
  * - Stitches full-resolution strips cleanly up to 20 pages / 32,000px without OOM
  */
 public final class ScrollShotEngine {
     private static final String TAG = "ScrollShotEngine";
     private static final int MAX_PAGES = 35;
     private static final int MAX_TOTAL_HEIGHT = 40000;
-    private static final int SAMPLE_COLS = 40;
-    private static final int TEMPLATE_HEIGHT = 140;
     public static volatile String lastDebugSummary = "";
 
     private final AtomicBoolean stopRequested = new AtomicBoolean(false);
@@ -83,6 +81,8 @@ public final class ScrollShotEngine {
             int swipeEndY = (int) (frameH * 0.38f);
             int pages = 1;
             int identicalRetries = 0;
+            int expectedShift = swipeStartY - swipeEndY;
+            byte[] prevLuma = sampleLuma(frame0);
 
             while (pages < MAX_PAGES && !stopRequested.get()) {
                 // Inject controlled upward drag to scroll cleanly without fling
@@ -107,12 +107,14 @@ public final class ScrollShotEngine {
                     break;
                 }
 
+                byte[] curLuma = sampleLuma(curFrame);
+
                 // On first transition (Frame 0 -> Frame 1), detect fixed top bar & bottom bar
                 // Reserve an extra 14% FAB margin above bottomFixed so floating buttons (like WhatsApp
                 // Meta AI / New Chat FABs) never repeat in middle strips, only once in the final footer.
                 if (pages == 1) {
-                    topFixed = detectTopFixedHeight(prevFrame, curFrame);
-                    int rawBottom = detectBottomFixedHeight(prevFrame, curFrame, topFixed);
+                    topFixed = detectTopFixedHeight(prevLuma, curLuma, frameH);
+                    int rawBottom = detectBottomFixedHeight(prevLuma, curLuma, frameH, topFixed);
                     int fabSafeBottom = Math.min((int) (frameH * 0.32f), rawBottom + (int) (frameH * 0.14f));
                     bottomFixed = Math.max(rawBottom, fabSafeBottom);
                     int contentBottom = Math.max(topFixed + 200, frameH - bottomFixed);
@@ -126,7 +128,7 @@ public final class ScrollShotEngine {
                 int contentBottom = Math.max(contentTop + 200, frameH - bottomFixed);
 
                 // Check if screen barely moved (reached end of scrollable content)
-                if (framesIdenticalInRegion(prevFrame, curFrame, contentTop, contentBottom)) {
+                if (ScrollMatcher.identical(prevLuma, curLuma, contentTop, contentBottom)) {
                     if (identicalRetries < 1) {
                         identicalRetries++;
                         curFrame.recycle();
@@ -139,16 +141,17 @@ public final class ScrollShotEngine {
                 }
                 identicalRetries = 0;
 
-                int newRowsStart = findStitchOffset(prevFrame, curFrame, contentTop, contentBottom);
-                if (newRowsStart < 0) {
+                int shift = ScrollMatcher.findShift(prevLuma, curLuma, contentTop, contentBottom, expectedShift);
+                if (shift < 0) {
                     stopReason = "no_overlap_found";
                     footerBmp = extractFooter(prevFrame, contentBottom, frameH);
                     curFrame.recycle();
                     break;
                 }
 
-                int newRows = contentBottom - newRowsStart;
-                if (newRows < 24) {
+                int newRowsStart = contentBottom - shift;
+                int newRows = shift;
+                if (newRows < 2) {
                     stopReason = "end_of_scroll_small_shift";
                     footerBmp = extractFooter(curFrame, contentBottom, frameH);
                     curFrame.recycle();
@@ -175,6 +178,7 @@ public final class ScrollShotEngine {
 
                 prevFrame.recycle();
                 prevFrame = curFrame;
+                prevLuma = curLuma;
             }
             if (stopRequested.get()) stopReason = "user_stop";
             lastDebugSummary = "pages=" + pages + ", reason=" + stopReason
@@ -274,162 +278,32 @@ public final class ScrollShotEngine {
         return Bitmap.createBitmap(frame, 0, contentBottom, frame.getWidth(), footerH);
     }
 
-    private static int detectTopFixedHeight(Bitmap a, Bitmap b) {
-        int w = a.getWidth();
-        int maxTop = (int) (a.getHeight() * 0.22f);
+    private static byte[] sampleLuma(Bitmap b) {
+        int w = b.getWidth();
+        int h = b.getHeight();
+        int[] row = new int[w];
+        byte[] luma = new byte[h * ScrollMatcher.COLS];
+        for (int y = 0; y < h; y++) {
+            b.getPixels(row, 0, w, 0, y, w, 1);
+            ScrollMatcher.sampleRow(row, luma, y);
+        }
+        return luma;
+    }
+
+    private static int detectTopFixedHeight(byte[] a, byte[] b, int h) {
+        int maxTop = (int) (h * 0.22f);
         int fixed = 0;
-        for (int y = 0; y < maxTop; y += 2) {
-            if (rowDiff(a, y, b, y, w) <= 6) {
-                fixed = y + 2;
-            } else {
-                break;
-            }
-        }
-        return Math.min(fixed, maxTop);
+        while (fixed < maxTop && ScrollMatcher.rowSame(a, b, fixed)) fixed++;
+        return fixed;
     }
 
-    private static int detectBottomFixedHeight(Bitmap a, Bitmap b, int topFixed) {
-        int w = a.getWidth();
-        int h = a.getHeight();
+    private static int detectBottomFixedHeight(byte[] a, byte[] b, int h, int topFixed) {
         // Always reserve at least 4.5% bottom margin so gesture nav pill never pollutes stitching
-        int minNav = (int) (h * 0.045f);
+        int fixed = (int) (h * 0.045f);
         int maxBottom = (int) (h * 0.22f);
-        int fixed = minNav;
-        for (int offset = minNav; offset < maxBottom; offset += 2) {
-            int y = h - 1 - offset;
-            if (y <= topFixed + 160) break;
-            if (rowDiff(a, y, b, y, w) <= 6) {
-                fixed = offset + 2;
-            } else {
-                break;
-            }
-        }
-        return Math.min(fixed, maxBottom);
-    }
-
-    private static boolean framesIdenticalInRegion(Bitmap a, Bitmap b, int top, int bottom) {
-        int w = a.getWidth();
-        int margin = (w * 5) / 100;
-        int span = Math.max(1, w - 2 * margin);
-        int rows = 48;
-        int cols = 40;
-        int hSpan = Math.max(1, (bottom - top) - 16);
-        int changedPixels = 0;
-        int totalPixels = 0;
-        long totalDiff = 0;
-        for (int r = 0; r < rows; r++) {
-            int y = top + 8 + (r * hSpan) / Math.max(1, rows - 1);
-            if (y >= bottom - 4) break;
-            for (int c = 0; c < cols; c++) {
-                int x = margin + (c * span) / (cols - 1);
-                int p1 = a.getPixel(x, y);
-                int p2 = b.getPixel(x, y);
-                int dr = Math.abs(((p1 >> 16) & 0xFF) - ((p2 >> 16) & 0xFF));
-                int dg = Math.abs(((p1 >> 8) & 0xFF) - ((p2 >> 8) & 0xFF));
-                int db = Math.abs((p1 & 0xFF) - (p2 & 0xFF));
-                totalDiff += dr + dg + db;
-                if (dr > 18 || dg > 18 || db > 18) {
-                    changedPixels++;
-                }
-                totalPixels++;
-            }
-        }
-        if (totalPixels == 0) return true;
-        // Consider identical only when <0.8% of sampled pixels changed AND avg channel diff <= 3
-        return (changedPixels * 1000 < totalPixels * 8) && (totalDiff / (totalPixels * 3L)) <= 3;
-    }
-
-    /**
-     * Full-overlap shift alignment: compares 36 evenly spaced rows across the ENTIRE overlapping
-     * region [contentTop + dy .. contentBottom] in prev against [contentTop .. contentBottom - dy]
-     * in cur across 6%..94% width (bottom FABs are already excluded by contentBottom).
-     */
-    private static int findStitchOffset(Bitmap prev, Bitmap cur, int contentTop, int contentBottom) {
-        int w = prev.getWidth();
-        int contentH = contentBottom - contentTop;
-        if (contentH < 200) return -1;
-
-        final int cols = 36;
-        int[] xs = new int[cols];
-        int marginX = (w * 6) / 100;
-        int spanX = Math.max(1, w - 2 * marginX);
-        for (int c = 0; c < cols; c++) {
-            xs[c] = marginX + (c * spanX) / (cols - 1);
-        }
-
-        int minDy = 36;
-        int maxDy = (contentH * 72) / 100;
-        if (maxDy <= minDy) return -1;
-
-        // Coarse search (step 8px) across all plausible scroll shifts
-        int bestDy = -1;
-        long bestAvg = Long.MAX_VALUE;
-        for (int dy = minDy; dy <= maxDy; dy += 8) {
-            long avg = fullOverlapDiff(prev, cur, xs, contentTop, contentBottom, dy);
-            if (avg < bestAvg) {
-                bestAvg = avg;
-                bestDy = dy;
-            }
-        }
-        if (bestDy < 0) return -1;
-
-        // Fine search (1px precision) around bestDy
-        int refineStart = Math.max(minDy, bestDy - 10);
-        int refineEnd = Math.min(maxDy, bestDy + 10);
-        for (int dy = refineStart; dy <= refineEnd; dy++) {
-            long avg = fullOverlapDiff(prev, cur, xs, contentTop, contentBottom, dy);
-            if (avg < bestAvg) {
-                bestAvg = avg;
-                bestDy = dy;
-            }
-        }
-
-        if (bestAvg > 40) {
-            Log.w(TAG, "Low full-overlap match confidence: bestAvg=" + bestAvg + " bestDy=" + bestDy);
-            return -1;
-        }
-
-        int newContentStart = contentBottom - bestDy;
-        if (newContentStart >= contentBottom) return contentBottom;
-        return Math.max(contentTop, newContentStart);
-    }
-
-    private static long fullOverlapDiff(Bitmap prev, Bitmap cur, int[] xs,
-                                        int contentTop, int contentBottom, int dy) {
-        int ovH = (contentBottom - contentTop) - dy;
-        if (ovH < 80) return Long.MAX_VALUE;
-        final int samples = 36;
-        long sum = 0;
-        int cols = xs.length;
-        for (int i = 0; i < samples; i++) {
-            int relY = (i * (ovH - 1)) / (samples - 1);
-            int py = contentTop + dy + relY;
-            int cy = contentTop + relY;
-            for (int c = 0; c < cols; c++) {
-                int x = xs[c];
-                int p1 = prev.getPixel(x, py);
-                int p2 = cur.getPixel(x, cy);
-                sum += Math.abs(((p1 >> 16) & 0xFF) - ((p2 >> 16) & 0xFF))
-                        + Math.abs(((p1 >> 8) & 0xFF) - ((p2 >> 8) & 0xFF))
-                        + Math.abs((p1 & 0xFF) - (p2 & 0xFF));
-            }
-        }
-        return sum / (samples * cols * 3L);
-    }
-
-    private static int rowDiff(Bitmap a, int ya, Bitmap b, int yb, int w) {
-        int margin = (w * 5) / 100;
-        int span = Math.max(1, w - 2 * margin);
-        int sum = 0;
-        for (int i = 0; i < SAMPLE_COLS; i++) {
-            int x = margin + (i * span) / (SAMPLE_COLS - 1);
-            int p1 = a.getPixel(x, ya);
-            int p2 = b.getPixel(x, yb);
-            sum += Math.abs(((p1 >> 16) & 0xFF) - ((p2 >> 16) & 0xFF))
-                    + Math.abs(((p1 >> 8) & 0xFF) - ((p2 >> 8) & 0xFF))
-                    + Math.abs((p1 & 0xFF) - (p2 & 0xFF));
-        }
-        return sum / (SAMPLE_COLS * 3);
+        while (fixed < maxBottom && h - 1 - fixed > topFixed + 160
+                && ScrollMatcher.rowSame(a, b, h - 1 - fixed)) fixed++;
+        return fixed;
     }
 
     private static void sleepQuiet(long ms) {

@@ -117,6 +117,7 @@
     <string name="g_3f_up">Met 3 vingers omhoog vegen</string>
     <string name="g_3f_hold">Lang indrukken met 3 vingers</string>
     <string name="g_4f_down">Met 4 vingers omlaag vegen</string>
+    <string name="g_4f_up">Met 4 vingers omhoog vegen</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Opslaan</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Wissen</string>
     <string name="editor_saved">Bewerkte schermafbeelding opgeslagen</string>
     <string name="editor_save_failed">Opslaan mislukt</string>
+    <string name="notice_android12_root">Op Android 12 en 13 kunnen beveiligde apps alleen worden vastgelegd als Shizuku met root draait. Andere apps werken normaal.</string>
 </resources>

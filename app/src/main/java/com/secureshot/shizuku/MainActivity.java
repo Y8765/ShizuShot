@@ -871,7 +871,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.g_3f_up),
                 getString(R.string.g_3f_hold),
                 getString(R.string.g_4f_down),
-                getString(R.string.g_custom_drawn)
+                getString(R.string.g_custom_drawn),
+                getString(R.string.g_4f_up)
         };
         String[] actionLabels = {
                 getString(R.string.val_off),
@@ -1096,7 +1097,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.g_3f_up),
                 getString(R.string.g_3f_hold),
                 getString(R.string.g_4f_down),
-                getString(R.string.g_custom_drawn) + " (" + Prefs.getCustomGestureFingers(this) + ")"
+                getString(R.string.g_custom_drawn) + " (" + Prefs.getCustomGestureFingers(this) + ")",
+                getString(R.string.g_4f_up)
         };
         int gt = Math.max(0, Math.min(gTypes.length - 1, Prefs.getGestureType(this)));
         gestureTypeValue.setText(gTypes[gt]);

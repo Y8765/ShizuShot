@@ -117,6 +117,7 @@
     <string name="g_3f_up">Свайп 3 пальцами вверх</string>
     <string name="g_3f_hold">Удержание 3 пальцами</string>
     <string name="g_4f_down">Свайп 4 пальцами вниз</string>
+    <string name="g_4f_up">Свайп 4 пальцами вверх</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Сохранить</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Очистить</string>
     <string name="editor_saved">Отредактированный скриншот сохранён</string>
     <string name="editor_save_failed">Ошибка сохранения</string>
+    <string name="notice_android12_root">В Android 12 и 13 защищённые приложения можно снимать, только если Shizuku работает с root. Остальные приложения работают как обычно.</string>
 </resources>

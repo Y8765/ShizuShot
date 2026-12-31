@@ -117,6 +117,7 @@
     <string name="g_3f_up">3本指で上にスワイプ</string>
     <string name="g_3f_hold">3本指で長押し</string>
     <string name="g_4f_down">4本指で下にスワイプ</string>
+    <string name="g_4f_up">4本指で上にスワイプ</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">保存</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">クリア</string>
     <string name="editor_saved">編集したスクリーンショットを保存しました</string>
     <string name="editor_save_failed">保存に失敗しました</string>
+    <string name="notice_android12_root">Android 12 と 13 では、Shizuku を root で実行している場合のみ保護されたアプリをキャプチャできます。その他のアプリは通常どおり動作します。</string>
 </resources>

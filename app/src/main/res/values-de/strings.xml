@@ -117,6 +117,7 @@
     <string name="g_3f_up">3-Finger-Wisch nach oben</string>
     <string name="g_3f_hold">3-Finger-Langdruck</string>
     <string name="g_4f_down">4-Finger-Wisch nach unten</string>
+    <string name="g_4f_up">4-Finger-Wisch nach oben</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Speichern</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Leeren</string>
     <string name="editor_saved">Bearbeiteter Screenshot gespeichert</string>
     <string name="editor_save_failed">Speichern fehlgeschlagen</string>
+    <string name="notice_android12_root">Unter Android 12 und 13 lassen sich geschützte Apps nur aufnehmen, wenn Shizuku mit Root läuft. Andere Apps funktionieren normal.</string>
 </resources>

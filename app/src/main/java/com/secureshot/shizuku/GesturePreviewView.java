@@ -165,7 +165,7 @@ public class GesturePreviewView extends View {
         float moveT = Math.max(0f, Math.min(1f, (progress - 0.12f) / 0.68f));
         int alpha255 = Math.round(alphaFactor * 255);
 
-        int fingerCount = (gestureType == 6) ? 4 : 3;
+        int fingerCount = (gestureType == 6 || gestureType == 8) ? 4 : 3;
         float r = dp(7);
 
         if (gestureType == 7) {

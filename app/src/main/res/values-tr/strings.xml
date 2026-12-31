@@ -117,6 +117,7 @@
     <string name="g_3f_up">3 Parmakla Yukarı Kaydırma</string>
     <string name="g_3f_hold">3 Parmakla Uzun Basma</string>
     <string name="g_4f_down">4 Parmakla Aşağı Kaydırma</string>
+    <string name="g_4f_up">4 Parmakla Yukarı Kaydırma</string>
 
     <!-- Dialogs & Actions -->
     <string name="btn_save">Kaydet</string>
@@ -332,4 +333,5 @@
     <string name="editor_clear">Temizle</string>
     <string name="editor_saved">Düzenlenen ekran görüntüsü kaydedildi</string>
     <string name="editor_save_failed">Kaydedilemedi</string>
+    <string name="notice_android12_root">Android 12 ve 13 sürümlerinde korumalı uygulamalar yalnızca Shizuku root ile çalışırken yakalanabilir. Diğer uygulamalar normal çalışır.</string>
 </resources>
