@@ -30,7 +30,7 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
 ## Security & Verification
-* **VirusTotal (`v3.6.14`):** [View VirusTotal Report](https://www.virustotal.com/gui/file/b46c4806df934deeb2dcf9d8be865f9e445ee284ebc6399b97ad44badab5d018)
+* **VirusTotal (`v3.6.14`):** [0 / 65 detections (Clean)](https://www.virustotal.com/gui/file/c794a87e38fada8c906413927778304aeb1fe92be6f4729be05a7d8cb46b895a)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer & Limitations
