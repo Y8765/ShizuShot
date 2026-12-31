@@ -13,6 +13,7 @@ import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
@@ -233,27 +234,26 @@ public class CaptureForegroundService extends Service {
     }
 
     private void startFgs(boolean recording, boolean withProjection) {
-        int baseType = (Build.VERSION.SDK_INT >= 34)
+        final int plainType = (Build.VERSION.SDK_INT >= 34)
                 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                 : 0;
+        int baseType = plainType;
         if (recording && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             baseType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
         }
-        int fullType = (recording && withProjection)
-                ? (baseType | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-                : baseType;
-        try {
-            ServiceCompat.startForeground(
-                    this,
-                    CaptureController.NOTIF_ID_ONGOING,
-                    CaptureController.get().buildOngoingNotification(this, recording),
-                    fullType);
-        } catch (SecurityException se) {
-            ServiceCompat.startForeground(
-                    this,
-                    CaptureController.NOTIF_ID_ONGOING,
-                    CaptureController.get().buildOngoingNotification(this, recording),
-                    baseType);
+        int projection = (recording && withProjection) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
+        // Android 14+ can refuse the microphone type in the background, so retry without it.
+        for (int type : new int[]{baseType | projection, plainType | projection, plainType}) {
+            try {
+                ServiceCompat.startForeground(
+                        this,
+                        CaptureController.NOTIF_ID_ONGOING,
+                        CaptureController.get().buildOngoingNotification(this, recording),
+                        type);
+                return;
+            } catch (RuntimeException e) {
+                Log.w("CaptureFgs", "startForeground type=" + type + " refused: " + e.getMessage());
+            }
         }
     }
 

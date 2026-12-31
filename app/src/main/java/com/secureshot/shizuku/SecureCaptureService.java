@@ -57,7 +57,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile float[] customGesturePattern = null;
     private volatile IGestureCallback gestureCallback;
     private volatile IGestureCallback gestureCallback2;
-    private final java.util.List<Thread> gestureThreads = new java.util.concurrent.CopyOnWriteArrayList<>();
+    // One supervisor thread owns the getevent readers and restarts them whenever they die.
+    private final Object detectorLock = new Object();
+    private Thread detectorThread;
+    private volatile int detectorRestarts = 0;
+    private volatile String lastDispatchResult = "none";
+    private final java.util.concurrent.ExecutorService dispatchExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
     private final java.util.List<Process> gestureProcesses = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile long lastGlobalTriggerMs = 0L;
     private volatile String lastGestureStatus = "idle";
@@ -122,40 +128,50 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
     private void dispatchGestureTrigger(int action, IGestureCallback cb) {
         if (action <= 0) return;
-        boolean handled = false;
+        final long triggeredAt = SystemClock.elapsedRealtime();
+        // Never block the getevent reader on the app process or on `am start`.
+        dispatchExecutor.execute(() -> deliverGesture(action, cb, triggeredAt));
+    }
+
+    private void deliverGesture(int action, IGestureCallback cb, long triggeredAt) {
+        if (SystemClock.elapsedRealtime() - triggeredAt > 2000L) {
+            lastDispatchResult = "dropped stale action=" + action;
+            return;
+        }
         if (cb != null) {
             try {
-                if (cb.asBinder().pingBinder()) {
-                    handled = cb.onGestureAction(action);
+                if (cb.asBinder().pingBinder() && cb.onGestureAction(action)) {
+                    lastDispatchResult = "app handled action=" + action;
+                    return;
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "Binder gesture callback failed, waking app via shell: " + t.getMessage());
             }
         }
-        if (handled) return;
         final String pkg = wakeAppPackage;
         final String tok = wakeDaemonToken;
-        if (pkg == null || pkg.isEmpty() || tok == null || tok.isEmpty()) return;
-        Thread wakeThread = new Thread(() -> {
-            Process p = null;
-            try {
-                p = new ProcessBuilder(
-                        "am", "start",
-                        "-n", pkg + "/com.secureshot.shizuku.GestureTriggerActivity",
-                        "--ei", "action", String.valueOf(action),
-                        "--es", "daemon_token", tok,
-                        "--activity-no-animation",
-                        "--activity-exclude-from-recents"
-                ).redirectErrorStream(true).start();
-                p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
-            } catch (Throwable t) {
-                Log.w(TAG, "Shell wake GestureTriggerActivity failed: " + t.getMessage());
-            } finally {
-                if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
-            }
-        }, "ShizuDaemonWake");
-        wakeThread.setDaemon(true);
-        wakeThread.start();
+        if (pkg == null || pkg.isEmpty() || tok == null || tok.isEmpty()) {
+            lastDispatchResult = "no wake target, action=" + action;
+            return;
+        }
+        Process p = null;
+        try {
+            p = new ProcessBuilder(
+                    "am", "start",
+                    "-n", pkg + "/com.secureshot.shizuku.GestureTriggerActivity",
+                    "--ei", "action", String.valueOf(action),
+                    "--es", "daemon_token", tok,
+                    "--activity-no-animation",
+                    "--activity-exclude-from-recents"
+            ).redirectErrorStream(true).start();
+            boolean done = p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
+            lastDispatchResult = "shell wake action=" + action + " exit=" + (done ? p.exitValue() : "timeout");
+        } catch (Throwable t) {
+            lastDispatchResult = "shell wake failed: " + t.getMessage();
+            Log.w(TAG, "Shell wake GestureTriggerActivity failed: " + t.getMessage());
+        } finally {
+            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+        }
     }
 
     @Override
@@ -183,20 +199,59 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private void syncGestureLoopState() {
         boolean anyActive = (activeGestureType > 0 && gestureCallback != null)
                 || (activeGestureType2 > 0 && gestureCallback2 != null);
-        if (!anyActive) {
-            gestureEnabled.set(false);
-            if (!touchTrackingForRecording) {
-                stopAllGestureProcesses();
-            }
-            return;
+        gestureEnabled.set(anyActive);
+        if (anyActive) {
+            ensureDetectorRunning();
+        } else if (!touchTrackingForRecording) {
+            stopAllGestureProcesses();
         }
-        if (gestureEnabled.compareAndSet(false, true)) {
-            if (gestureProcesses.isEmpty()) {
-                Thread launcher = new Thread(this::launchGestureDetectors, "SecureGestureLauncher");
-                gestureThreads.add(launcher);
-                launcher.start();
+    }
+
+    private boolean wantsDetector() {
+        return gestureEnabled.get() || touchTrackingForRecording;
+    }
+
+    private void ensureDetectorRunning() {
+        synchronized (detectorLock) {
+            if (detectorThread != null && detectorThread.isAlive()) {
+                detectorLock.notifyAll(); // skip any remaining restart backoff
+                return;
+            }
+            detectorThread = new Thread(this::superviseDetectors, "SecureGestureSupervisor");
+            detectorThread.start();
+        }
+    }
+
+    /** Keeps getevent alive for as long as gestures (or touch indicators) are wanted. */
+    private void superviseDetectors() {
+        long backoffMs = 500L;
+        while (true) {
+            synchronized (detectorLock) {
+                if (!wantsDetector()) {
+                    detectorThread = null;
+                    return;
+                }
+            }
+            long startedAt = SystemClock.elapsedRealtime();
+            try {
+                launchGestureDetectors();
+            } catch (Throwable t) {
+                lastGestureError = "detector crashed: " + t.getMessage();
+            }
+            backoffMs = nextBackoff(backoffMs, SystemClock.elapsedRealtime() - startedAt);
+            synchronized (detectorLock) {
+                if (!wantsDetector()) {
+                    detectorThread = null;
+                    return;
+                }
+                detectorRestarts++;
+                try { detectorLock.wait(backoffMs); } catch (InterruptedException ignored) {}
             }
         }
+    }
+
+    private static long nextBackoff(long currentMs, long ranForMs) {
+        return ranForMs > 30_000L ? 500L : Math.min(currentMs * 2L, 30_000L);
     }
 
     private volatile String lastMatchedGestureKeys = "";
@@ -321,7 +376,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             }
         }
         gestureProcesses.clear();
-        gestureThreads.clear();
     }
 
     @Override
@@ -338,6 +392,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             sb.append("System Gesture Keys: ").append(lastMatchedGestureKeys).append("\n");
         }
         sb.append("Detector Status: ").append(lastGestureStatus).append("\n");
+        sb.append("Detector Restarts: ").append(detectorRestarts)
+                .append(", Last Dispatch: ").append(lastDispatchResult).append("\n");
         sb.append("Display Rotation: ").append(getCurrentDisplayRotation() * 90).append(" deg\n");
         sb.append("Selected Touch Device: ").append(lastGestureDevice).append("\n");
         if (lastGestureError != null && !lastGestureError.isEmpty()) {
@@ -480,7 +536,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             Log.w(TAG, "No multitouch input device found for custom gesture");
             lastGestureStatus = "no_touchscreen_found";
             lastGestureError = "getevent -p found no readable multitouch device";
-            gestureEnabled.set(false);
             return;
         }
         StringBuilder devSummary = new StringBuilder();
@@ -493,24 +548,32 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         lastGestureStatus = "listening (" + devices.size() + " panel" + (devices.size() == 1 ? "" : "s") + ")";
         Log.i(TAG, "Starting gesture detector on " + devices.size() + " panel(s): " + lastGestureDevice);
 
-        // Single panel runs inline on this thread; Foldables (2+ panels) spawn parallel blocking threads (0% CPU idle)
+        // Single panel runs inline (the supervisor re-probes and restarts it when it exits).
         if (devices.size() == 1) {
             runGestureDetectorOnDevice(devices.get(0));
-            gestureEnabled.set(false);
             return;
         }
+        // Foldables: every panel restarts on its own, so one bad panel never stops the other.
         java.util.List<Thread> workers = new java.util.ArrayList<>();
         for (int i = 0; i < devices.size(); i++) {
             final String[] info = devices.get(i);
-            Thread t = new Thread(() -> runGestureDetectorOnDevice(info), "SecureGestureLoop-" + i);
-            gestureThreads.add(t);
+            Thread t = new Thread(() -> {
+                long backoffMs = 500L;
+                while (wantsDetector()) {
+                    long startedAt = SystemClock.elapsedRealtime();
+                    runGestureDetectorOnDevice(info);
+                    if (!wantsDetector()) break;
+                    detectorRestarts++;
+                    backoffMs = nextBackoff(backoffMs, SystemClock.elapsedRealtime() - startedAt);
+                    try { Thread.sleep(backoffMs); } catch (InterruptedException ignored) { break; }
+                }
+            }, "SecureGestureLoop-" + i);
             workers.add(t);
             t.start();
         }
         for (Thread t : workers) {
             try { t.join(); } catch (InterruptedException ignored) { break; }
         }
-        gestureEnabled.set(false);
     }
 
     private void runGestureDetectorOnDevice(String[] touchInfo) {
@@ -582,6 +645,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             slotCurY[currentSlot] = (int) val;
                             slotHasCurY[currentSlot] = true;
                         }
+                    } else if (type == 0 && code == 3) { // SYN_DROPPED: kernel lost events, forget stale fingers
+                        java.util.Arrays.fill(slotActive, false);
+                        java.util.Arrays.fill(slotStartSet, false);
+                        java.util.Arrays.fill(slotHasCurX, false);
+                        java.util.Arrays.fill(slotHasCurY, false);
                     } else if (type == 0 && code == 0) { // EV_SYN SYN_REPORT
                         // Snapshot starting coordinates on SYN_REPORT so event order (0035/0036 before or after 0039) never breaks tracking
                         for (int s = 0; s < 10; s++) {
@@ -1029,7 +1097,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
         try (ParcelFileDescriptor autoClose = pfd;
              FileOutputStream fos = new FileOutputStream(autoClose.getFileDescriptor())) {
-            RawCapture raw = captureRaw();
+            RawCapture raw = captureRaw(true);
             if (raw == null || raw.bitmap == null) {
                 return "ERR:capture returned null on all API paths";
             }
@@ -1123,7 +1191,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
         RawCapture first;
         try {
-            first = captureRaw();
+            first = captureRaw(true);
         } catch (Throwable t) {
             recording.set(false);
             unlinkClientDeath();
@@ -1153,7 +1221,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             srcW = cr - cl;
             srcH = cb - ct;
         }
-        float scale = srcW > targetMaxWidth ? ((float) targetMaxWidth / (float) srcW) : 1.0f;
+        // "1080p" describes the short edge, so landscape and tablets keep their full detail.
+        int shortEdge = Math.min(srcW, srcH);
+        float scale = shortEdge > targetMaxWidth ? ((float) targetMaxWidth / (float) shortEdge) : 1.0f;
         final int encW = Math.max(16, ((int) (srcW * scale)) & ~15);
         final int encH = Math.max(16, ((int) (srcH * scale)) & ~15);
 
@@ -1174,7 +1244,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         recordThread = null;
         if (t != null) {
             try {
-                t.join(8000);
+                t.join(15000);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
@@ -1206,6 +1276,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         int addedTracks = 0;
         boolean hasVideoTrack = false;
         boolean started = false;
+        int videoTrack = -1;
+        int videoSamples = 0;
 
         MuxerState(MediaMuxer muxer, int expectedTracks) {
             this.muxer = muxer;
@@ -1216,7 +1288,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             if (started) return -1;
             int idx = muxer.addTrack(fmt);
             addedTracks++;
-            if (isVideo) hasVideoTrack = true;
+            if (isVideo) {
+                hasVideoTrack = true;
+                videoTrack = idx;
+            }
             if (addedTracks >= expectedTracks && hasVideoTrack && !started) {
                 muxer.start();
                 started = true;
@@ -1247,7 +1322,20 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         synchronized void writeSample(int trackIndex, ByteBuffer data, MediaCodec.BufferInfo info) {
             if (started && trackIndex >= 0) {
                 muxer.writeSampleData(trackIndex, data, info);
+                if (trackIndex == videoTrack) videoSamples++;
             }
+        }
+
+        /** Writes the MP4 index. Returns null when the file is playable, otherwise the reason it is not. */
+        synchronized String finish() {
+            if (!started) return "no video was encoded";
+            started = false;
+            try {
+                muxer.stop();
+            } catch (Throwable t) {
+                return "could not finalize MP4: " + t.getMessage();
+            }
+            return videoSamples > 0 ? null : "no video frames were written";
         }
     }
 
@@ -1278,18 +1366,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaCodec audioCodec = null;
 
         int prevShowTouches = -1;
-        boolean startedTempTouchTracker = false;
         if (showTouches) {
             prevShowTouches = readShowTouches();
             setShowTouches(1);
             java.util.Arrays.fill(liveTouchActive, false);
             touchTrackingForRecording = true;
-            if (gestureProcesses.isEmpty()) {
-                startedTempTouchTracker = true;
-                Thread launcher = new Thread(this::launchGestureDetectors, "SecureRecTouchTracker");
-                gestureThreads.add(launcher);
-                launcher.start();
-            }
+            ensureDetectorRunning();
         }
 
         int videoTrackIndex = -1;
@@ -1298,14 +1380,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         long framePeriodMs = 1000L / fps;
         boolean useHardwareCanvas = !shouldAvoidHardwareRecordCanvas();
         long[] lastVideoPtsUs = new long[]{-1L, -1L}; // [0]=lastAdjustedPts, [1]=firstRawPts
-        int[] actualSize = new int[]{encW, encH};
 
         try {
-            videoCodec = createBestVideoEncoder(useHevc, encW, encH, bitrate, fps, actualSize);
-            encW = actualSize[0];
-            encH = actualSize[1];
-            inputSurface = videoCodec.createInputSurface();
-            videoCodec.start();
+            VideoEncoder encoder = createBestVideoEncoder(useHevc, encW, encH, bitrate, fps);
+            videoCodec = encoder.codec;
+            inputSurface = encoder.surface;
+            encW = encoder.width;
+            encH = encoder.height;
 
             boolean hasAudio = false;
             if (audioPcmInFd != null) {
@@ -1345,11 +1426,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             videoTrackIndex = drainVideoEncoder(videoCodec, muxerState, videoInfo, videoTrackIndex, lastVideoPtsUs, false);
 
             long lastTickMs = SystemClock.elapsedRealtime();
+            long lastGoodFrameMs = lastTickMs;
 
             while (recording.get()) {
                 long now = SystemClock.elapsedRealtime();
                 if (paused.get()) {
                     lastTickMs = now;
+                    lastGoodFrameMs = now;
                     try { Thread.sleep(80); } catch (InterruptedException ignored) { break; }
                     continue;
                 }
@@ -1359,14 +1442,23 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 videoTrackIndex = drainVideoEncoder(videoCodec, muxerState, videoInfo, videoTrackIndex, lastVideoPtsUs, false);
 
                 long frameStart = SystemClock.elapsedRealtime();
-                RawCapture raw = captureRaw();
-                if (raw != null && raw.bitmap != null) {
-                    try {
+                RawCapture raw = null;
+                try {
+                    raw = captureRaw(false);
+                    if (raw != null && raw.bitmap != null) {
                         useHardwareCanvas = drawFrameAspectFit(inputSurface, raw.bitmap, srcCrop, encW, encH, paint, useHardwareCanvas, showTouches);
                         recordedFrames++;
-                    } finally {
-                        raw.close();
+                        lastGoodFrameMs = SystemClock.elapsedRealtime();
                     }
+                } catch (Throwable frameErr) {
+                    Log.w(TAG, "Skipped one frame: " + rootMessage(frameErr));
+                } finally {
+                    if (raw != null) raw.close();
+                }
+                if (SystemClock.elapsedRealtime() - lastGoodFrameMs > 15_000L) {
+                    Log.w(TAG, "No frame captured for 15s, saving what was recorded so far");
+                    recording.set(false);
+                    break;
                 }
 
                 // Yield at least 12ms so WindowManagerService & touch input stay responsive while allowing 24-30 FPS
@@ -1394,7 +1486,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             paused.set(false);
             touchTrackingForRecording = false;
             java.util.Arrays.fill(liveTouchActive, false);
-            if (startedTempTouchTracker && !gestureEnabled.get()) {
+            if (showTouches && !gestureEnabled.get()) {
                 stopAllGestureProcesses();
             }
             if (showTouches && prevShowTouches >= 0) {
@@ -1404,6 +1496,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 firstCapture.close();
             }
             closeQuietly(audioPcmInFd);
+            if (audioThread != null) {
+                // The audio thread must be done with the codec and muxer before they are released.
+                try { audioThread.join(2500); } catch (InterruptedException ignored) {}
+            }
             if (audioCodec != null) {
                 try { audioCodec.stop(); } catch (Throwable ignored) {}
                 try { audioCodec.release(); } catch (Throwable ignored) {}
@@ -1416,8 +1512,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 try { inputSurface.release(); } catch (Throwable ignored) {}
             }
             if (muxer != null) {
-                if (muxerState != null && muxerState.started) {
-                    try { muxer.stop(); } catch (Throwable ignored) {}
+                String unplayable = muxerState == null ? "recorder did not start" : muxerState.finish();
+                if (unplayable == null) {
+                    if (lastRecordError != null) Log.w(TAG, "Recording ended early but was saved: " + lastRecordError);
+                    lastRecordError = null; // a playable file must never be reported as a failure and deleted
+                } else if (lastRecordError == null) {
+                    lastRecordError = unplayable;
                 }
                 try { muxer.release(); } catch (Throwable ignored) {}
             }
@@ -1430,11 +1530,16 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaCodec.BufferInfo aInfo = new MediaCodec.BufferInfo();
         int audioTrackIndex = -1;
         long totalSamples = 0L;
-        long[] audioPtsState = new long[]{-1L, -1L}; // [0]=lastPtsUs, [1]=firstWrittenRawPtsUs
+        long[] audioPtsState = new long[]{-1L}; // last written PTS; sample 0 is the first video frame
         final long sampleRate = 44100L;
 
         try (ParcelFileDescriptor autoClose = audioInFd;
              FileInputStream fis = new FileInputStream(autoClose.getFileDescriptor())) {
+            // Audio queued while the encoder was starting is older than the first video frame.
+            int stale;
+            while (recording.get() && (stale = fis.available()) > 0) {
+                if (fis.read(pcm, 0, Math.min(stale, pcm.length)) <= 0) break;
+            }
             while (recording.get()) {
                 int read = fis.read(pcm, 0, pcm.length);
                 if (read <= 0) break;
@@ -1487,10 +1592,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 ByteBuffer data = codec.getOutputBuffer(outIdx);
                 if (data != null && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
                     if (ms.waitUntilStarted(200, false)) {
-                        if (audioPtsState[1] < 0L) {
-                            audioPtsState[1] = info.presentationTimeUs;
-                        }
-                        long adj = Math.max(0L, info.presentationTimeUs - audioPtsState[1]);
+                        long adj = Math.max(0L, info.presentationTimeUs);
                         if (audioPtsState[0] >= 0L && adj <= audioPtsState[0]) {
                             adj = audioPtsState[0] + 1000L;
                         }
@@ -1508,55 +1610,77 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         return trackIndex;
     }
 
-    private static MediaCodec createBestVideoEncoder(boolean useHevc, int encW, int encH, int bitrate, int fps, int[] actualSizeOut) throws Exception {
+    private static final class VideoEncoder {
+        final MediaCodec codec;
+        final Surface surface;
+        final int width;
+        final int height;
+
+        VideoEncoder(MediaCodec codec, Surface surface, int width, int height) {
+            this.codec = codec;
+            this.surface = surface;
+            this.width = width;
+            this.height = height;
+        }
+
+        void release() {
+            try { codec.stop(); } catch (Throwable ignored) {}
+            try { codec.release(); } catch (Throwable ignored) {}
+            try { surface.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Returns the first encoder that really starts, not merely one that accepts its configuration. */
+    private static VideoEncoder createBestVideoEncoder(boolean useHevc, int encW, int encH, int bitrate, int fps) throws Exception {
         Throwable lastErr = null;
         if (useHevc) {
             try {
-                MediaCodec hevc = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, null, encW, encH, bitrate, fps, actualSizeOut);
+                VideoEncoder hevc = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, null, encW, encH, bitrate, fps);
                 // Reject HEVC if VideoCapabilities forced severe downscaling (<70% of requested width)
-                if (actualSizeOut[0] >= (int) (encW * 0.70f)) {
-                    return hevc;
-                }
-                Log.w(TAG, "HEVC clamped resolution too low (" + actualSizeOut[0] + "x" + actualSizeOut[1] + " vs " + encW + "x" + encH + "), falling back to AVC");
-                try { hevc.release(); } catch (Throwable ignored) {}
+                if (hevc.width >= (int) (encW * 0.70f)) return hevc;
+                Log.w(TAG, "HEVC clamped to " + hevc.width + "x" + hevc.height + ", falling back to AVC");
+                hevc.release();
             } catch (Throwable t) {
                 lastErr = t;
                 Log.w(TAG, "HEVC encoder failed, falling back to AVC hardware: " + t.getMessage());
             }
         }
         try {
-            return createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, null, encW, encH, bitrate, fps, actualSizeOut);
+            return createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, null, encW, encH, bitrate, fps);
         } catch (Throwable t) {
             lastErr = t;
-            Log.w(TAG, "Default AVC encoder failed, falling back to Google software AVC: " + t.getMessage());
+            Log.w(TAG, "Default AVC encoder failed: " + t.getMessage());
         }
-        // Guaranteed Android CTS software AVC encoders (present on every Android 9-17 device)
-        for (String swName : new String[]{"c2.android.avc.encoder", "OMX.google.h264.encoder"}) {
+        int[] small = fitLongEdge(encW, encH, 1280);
+        int smallBitrate = Math.min(bitrate, 6_000_000);
+        int smallFps = Math.min(fps, 24);
+        // null = the default (hardware) encoder at 720p, then the AOSP software encoders
+        for (String name : new String[]{null, "c2.android.avc.encoder", "OMX.google.h264.encoder"}) {
             try {
-                int swW = encW;
-                int swH = encH;
-                int maxEdge = Math.max(swW, swH);
-                if (maxEdge > 1280) {
-                    float scale = 1280f / maxEdge;
-                    swW = Math.max(16, ((int) (swW * scale)) & ~15);
-                    swH = Math.max(16, ((int) (swH * scale)) & ~15);
-                }
-                MediaCodec swCodec = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, swName, swW, swH, Math.min(bitrate, 6_000_000), Math.min(fps, 24), actualSizeOut);
-                Log.i(TAG, "Using guaranteed software AVC encoder: " + swName + " (" + actualSizeOut[0] + "x" + actualSizeOut[1] + ")");
-                return swCodec;
+                VideoEncoder enc = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, name, small[0], small[1], smallBitrate, smallFps);
+                Log.i(TAG, "Using fallback AVC encoder: " + (name == null ? "default" : name) + " (" + enc.width + "x" + enc.height + ")");
+                return enc;
             } catch (Throwable t) {
                 lastErr = t;
-                Log.w(TAG, "Software encoder " + swName + " unavailable: " + t.getMessage());
+                Log.w(TAG, "Fallback encoder " + name + " unavailable: " + t.getMessage());
             }
         }
         if (lastErr instanceof Exception) throw (Exception) lastErr;
         throw new IllegalStateException("No working video encoder found", lastErr);
     }
 
-    private static MediaCodec createVideoEncoder(String mime, String specificCodecName, int encW, int encH, int bitrate, int fps, int[] actualSizeOut) throws Exception {
+    private static int[] fitLongEdge(int w, int h, int maxEdge) {
+        int longEdge = Math.max(w, h);
+        if (longEdge <= maxEdge) return new int[]{w, h};
+        float scale = (float) maxEdge / longEdge;
+        return new int[]{Math.max(16, ((int) (w * scale)) & ~15), Math.max(16, ((int) (h * scale)) & ~15)};
+    }
+
+    private static VideoEncoder createVideoEncoder(String mime, String specificCodecName, int encW, int encH, int bitrate, int fps) throws Exception {
         MediaCodec codec = (specificCodecName != null)
                 ? MediaCodec.createByCodecName(specificCodecName)
                 : MediaCodec.createEncoderByType(mime);
+        Surface surface = null;
         try {
             int w = encW;
             int h = encH;
@@ -1584,19 +1708,18 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 }
             } catch (Throwable ignored) {}
 
-            if (actualSizeOut != null && actualSizeOut.length >= 2) {
-                actualSizeOut[0] = w;
-                actualSizeOut[1] = h;
-            }
             MediaFormat format = MediaFormat.createVideoFormat(mime, w, h);
             format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
             format.setInteger(MediaFormat.KEY_BIT_RATE, br);
             format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            return codec;
+            surface = codec.createInputSurface();
+            codec.start();
+            return new VideoEncoder(codec, surface, w, h);
         } catch (Throwable t) {
             try { codec.release(); } catch (Throwable ignored) {}
+            if (surface != null) { try { surface.release(); } catch (Throwable ignored) {} }
             throw t;
         }
     }
@@ -1793,18 +1916,49 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         } catch (Throwable ignored) {}
     }
 
-    private synchronized RawCapture captureRaw() throws Exception {
+    private int cachedFailures = 0;
+    private long lastProbeAtMs = 0L;
+    private long lastProbeTookMs = 0L;
+    private int[] probedDisplaySize = null;
+
+    /** screencap cannot see secure layers, so it must never stay cached once a better API works again. */
+    private boolean shouldReprobe(boolean oneShot) {
+        if ("Fallback:screencap".equals(lastCaptureStrategy)) {
+            long since = SystemClock.elapsedRealtime() - lastProbeAtMs;
+            if (lastProbeTookMs < 600L) return since > (oneShot ? 1000L : 5000L);
+            return oneShot && since > 60_000L;
+        }
+        if (lastCaptureStrategy.startsWith("DisplayArgs:") || lastCaptureStrategy.startsWith("Legacy:")) {
+            // These strategies bake in the display size, which changes on rotation and fold.
+            int[] now = getDefaultDisplaySize();
+            return now != null && !java.util.Arrays.equals(now, probedDisplaySize);
+        }
+        return false;
+    }
+
+    /** @param oneShot true for a screenshot or first frame, false for frames inside a recording */
+    private synchronized RawCapture captureRaw(boolean oneShot) throws Exception {
         exemptHiddenApis();
         CaptureStrategy s = cachedStrategy;
-        if (s != null) {
-            RawCapture r = s.capture();
-            if (r != null && r.bitmap != null) {
-                lastCaptureResult = r.bitmap.getWidth() + "x" + r.bitmap.getHeight()
-                        + " cfg=" + r.bitmap.getConfig() + " secure=" + r.containsSecure;
-                return r;
+        if (s != null && !shouldReprobe(oneShot)) {
+            try {
+                RawCapture r = s.capture();
+                if (r != null && r.bitmap != null) {
+                    cachedFailures = 0;
+                    lastCaptureResult = r.bitmap.getWidth() + "x" + r.bitmap.getHeight()
+                            + " cfg=" + r.bitmap.getConfig() + " secure=" + r.containsSecure;
+                    return r;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Strategy[" + lastCaptureStrategy + "] failed: " + rootMessage(t));
             }
-            cachedStrategy = null;
+            // One lost frame must not downgrade a whole recording to the slow fallback.
+            if (!oneShot && ++cachedFailures < 3) return null;
         }
+        cachedStrategy = null;
+        cachedFailures = 0;
+        final long probeStart = SystemClock.elapsedRealtime();
+        probedDisplaySize = getDefaultDisplaySize();
 
         CaptureStrategy[] candidates = new CaptureStrategy[]{
                 buildWindowManagerStrategy("android.window.ScreenCaptureInternal", true),
@@ -1843,6 +1997,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     lastCaptureStrategy = names[i];
                     lastCaptureResult = summary;
                     lastCaptureTrace = trace.toString();
+                    lastProbeAtMs = SystemClock.elapsedRealtime();
+                    lastProbeTookMs = lastProbeAtMs - probeStart;
                     Log.i(TAG, "Strategy[" + names[i] + "] SUCCEEDED: " + summary);
                     cachedStrategy = candidate;
                     return res;

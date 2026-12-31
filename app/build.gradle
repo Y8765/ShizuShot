@@ -11,8 +11,8 @@ android {
         applicationId = 'com.shizushot.app'
         minSdk = 28
         targetSdk = 36
-        versionCode = 40
-        versionName = '4.1.5'
+        versionCode = 41
+        versionName = '4.1.6'
     }
 
     dependenciesInfo {

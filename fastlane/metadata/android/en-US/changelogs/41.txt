@@ -1,0 +1,7 @@
+v4.1.6:
+- Gestures restart by themselves if the system stops them.
+- Fixed stretched or out-of-sync audio on some devices.
+- Interrupted recordings are saved instead of deleted.
+- Full resolution landscape and tablet recording.
+- Secure capture recovers after a temporary failure.
+- Fixed crashes at boot and in background recording.

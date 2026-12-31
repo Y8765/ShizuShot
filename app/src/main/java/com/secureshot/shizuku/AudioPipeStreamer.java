@@ -24,8 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * mixes them in real time, and streams 44.1kHz 16-bit mono PCM over a Binder pipe
  * into SecureCaptureService's AAC MediaMuxer track.
  *
- * Uses NON-BLOCKING reads with a steady 20ms clock so the AAC encoder and MediaMuxer
- * NEVER stall waiting for audio when the device is silent!
+ * Output length follows the wall clock, and each source passes through a PcmJitterBuffer,
+ * so devices that deliver audio in large bursts neither stretch nor shorten the track.
  */
 public final class AudioPipeStreamer {
     private static final String TAG = "AudioPipeStreamer";
@@ -55,7 +55,7 @@ public final class AudioPipeStreamer {
 
         int minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         if (minBuf <= 0) return null;
-        int bufBytes = Math.max(minBuf * 2, 4096);
+        int bufBytes = Math.max(minBuf * 4, SAMPLE_RATE); // at least 500ms of 16-bit mono
 
         AudioRecord sysRec = null;
         AudioRecord micRec = null;
@@ -127,9 +127,7 @@ public final class AudioPipeStreamer {
 
             final AudioRecord fSys = sysRec;
             final AudioRecord fMic = micRec;
-            // 882 samples = exact 20ms at 44100Hz
-            final int chunkSamples = 882;
-            thread = new Thread(() -> streamLoop(writeEnd, fSys, fMic, chunkSamples), "SecureAudioPipe");
+            thread = new Thread(() -> streamLoop(writeEnd, fSys, fMic), "SecureAudioPipe");
             thread.start();
             Log.i(TAG, "AudioPipeStreamer started: sys=" + (fSys != null) + " mic=" + (fMic != null));
             return readEnd;
@@ -141,75 +139,51 @@ public final class AudioPipeStreamer {
         }
     }
 
-    private void streamLoop(ParcelFileDescriptor writeEnd, AudioRecord sysRec, AudioRecord micRec, int chunkSamples) {
-        // Read up to 2x chunkSamples (40ms) per tick so minor scheduler jitter never overflows AudioRecord!
-        final int maxReadSamples = chunkSamples * 2;
-        short[] sysBuf = new short[maxReadSamples];
-        short[] micBuf = new short[maxReadSamples];
-        byte[] outBytes = new byte[maxReadSamples * 2];
-        final long periodNs = 20_000_000L; // exact 20ms
+    private void streamLoop(ParcelFileDescriptor writeEnd, AudioRecord sysRec, AudioRecord micRec) {
+        final int maxChunk = SAMPLE_RATE / 5; // 200ms, only reached when catching up after a stall
+        short[] readBuf = new short[4096];
+        int[] mix = new int[maxChunk];
+        byte[] outBytes = new byte[maxChunk * 2];
+        PcmJitterBuffer sysJitter = new PcmJitterBuffer(SAMPLE_RATE);
+        PcmJitterBuffer micJitter = new PcmJitterBuffer(SAMPLE_RATE);
 
         try (ParcelFileDescriptor autoClose = writeEnd;
              FileOutputStream fos = new FileOutputStream(autoClose.getFileDescriptor())) {
             if (sysRec != null) sysRec.startRecording();
             if (micRec != null) micRec.startRecording();
 
-            long nextTickNs = System.nanoTime() + periodNs;
+            long startNs = System.nanoTime();
+            long written = 0L;
             while (running.get()) {
-                int nSys = 0;
-                int nMic = 0;
-                if (sysRec != null) {
-                    nSys = Math.max(0, sysRec.read(sysBuf, 0, maxReadSamples, AudioRecord.READ_NON_BLOCKING));
-                }
-                if (micRec != null) {
-                    nMic = Math.max(0, micRec.read(micBuf, 0, maxReadSamples, AudioRecord.READ_NON_BLOCKING));
-                }
+                drain(sysRec, readBuf, sysJitter);
+                drain(micRec, readBuf, micJitter);
 
                 if (paused.get()) {
+                    sysJitter.clear();
+                    micJitter.clear();
                     try { Thread.sleep(20); } catch (InterruptedException ignored) { break; }
-                    nextTickNs = System.nanoTime() + periodNs;
+                    // Freeze the audio clock at the samples already written
+                    startNs = System.nanoTime() - written * 1_000_000_000L / SAMPLE_RATE;
                     continue;
                 }
 
-                int n = Math.max(nSys, nMic);
-                if (n == 0) {
-                    // Emit steady 20ms silence chunk so AAC encoder & MediaMuxer NEVER stall!
-                    n = chunkSamples;
-                    Arrays.fill(outBytes, 0, n * 2, (byte) 0);
-                } else {
-                    boolean useSys = (sysRec != null && !sysMuted.get() && nSys > 0);
-                    boolean useMic = (micRec != null && !micMuted.get() && nMic > 0);
-                    if (!useSys && !useMic) {
-                        Arrays.fill(outBytes, 0, n * 2, (byte) 0);
-                    } else {
-                        for (int i = 0; i < n; i++) {
-                            int s = 0;
-                            if (useSys && i < nSys) s += sysBuf[i];
-                            if (useMic && i < nMic) s += micBuf[i];
-                            if (s > 32767) s = 32767;
-                            else if (s < -32768) s = -32768;
-                            outBytes[i * 2] = (byte) (s & 0xFF);
-                            outBytes[i * 2 + 1] = (byte) ((s >> 8) & 0xFF);
-                        }
+                long due = (System.nanoTime() - startNs) * SAMPLE_RATE / 1_000_000_000L - written;
+                int n = (int) Math.min(maxChunk, due);
+                if (n > 0) {
+                    Arrays.fill(mix, 0, n, 0);
+                    // Muted sources are still consumed so they stay in sync when unmuted
+                    sysJitter.mixInto(mix, n, !sysMuted.get());
+                    micJitter.mixInto(mix, n, !micMuted.get());
+                    for (int i = 0; i < n; i++) {
+                        int s = Math.max(-32768, Math.min(32767, mix[i]));
+                        outBytes[i * 2] = (byte) (s & 0xFF);
+                        outBytes[i * 2 + 1] = (byte) ((s >> 8) & 0xFF);
                     }
+                    fos.write(outBytes, 0, n * 2);
+                    written += n;
                 }
-                fos.write(outBytes, 0, n * 2);
-
-                // Pace against an absolute monotonic clock so sleep overshoot never accumulates into audio drift
-                long nowNs = System.nanoTime();
-                long waitNs = nextTickNs - nowNs;
-                if (waitNs > 1_000_000L) {
-                    try {
-                        Thread.sleep(waitNs / 1_000_000L, (int) (waitNs % 1_000_000L));
-                    } catch (InterruptedException ignored) {
-                        break;
-                    }
-                    nextTickNs += periodNs;
-                } else if (waitNs < -100_000_000L) {
-                    // Reset clock only after a major stall (>100ms)
-                    nextTickNs = nowNs + periodNs;
-                } else {
-                    nextTickNs += periodNs;
+                if (due <= maxChunk) {
+                    try { Thread.sleep(20); } catch (InterruptedException ignored) { break; }
                 }
             }
             fos.flush();
@@ -224,6 +198,15 @@ public final class AudioPipeStreamer {
                 try { micRec.stop(); } catch (Throwable ignored) {}
                 try { micRec.release(); } catch (Throwable ignored) {}
             }
+        }
+    }
+
+    private static void drain(AudioRecord rec, short[] buf, PcmJitterBuffer into) {
+        if (rec == null) return;
+        int n;
+        while ((n = rec.read(buf, 0, buf.length, AudioRecord.READ_NON_BLOCKING)) > 0) {
+            into.push(buf, n);
+            if (n < buf.length) break;
         }
     }
 

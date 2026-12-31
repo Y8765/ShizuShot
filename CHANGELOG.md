@@ -2,6 +2,16 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.6
+- Gestures now recover by themselves: the touch listener restarts if the system kills it, and failed Shizuku connections are retried within seconds.
+- Recording gestures no longer depend on the "background pop-up" permission on Xiaomi, vivo, Honor and Huawei.
+- Fixed audio stretching, gaps and sync offset on devices that deliver audio in bursts.
+- Recordings that end with an error are now saved instead of deleted, and unplayable files are no longer reported as saved.
+- Video encoders are now tested by actually starting them, with a 720p fallback.
+- Landscape and tablet recordings keep full resolution.
+- Secure capture is retried after a temporary failure instead of staying on black screenshots.
+- Fixed a crash before first unlock and a possible crash when the microphone is refused in the background.
+
 ## v4.1.5
 - Fixed 1080p / HEVC screen recordings getting cut short at the end during encoder flush (`drainVideoEncoder` now resets its EOS idle counter whenever a frame drains and waits up to 1.5s after the last frame).
 - Fixed HEVC falling down to tiny blurry resolutions (e.g. `304x720`) on devices whose HEVC encoder has low height caps: ShizuShot now detects severe HEVC downscaling (<70%) and automatically falls back to crisp full-resolution AVC (`H.264`).

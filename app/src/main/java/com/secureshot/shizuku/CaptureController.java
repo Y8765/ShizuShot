@@ -126,9 +126,20 @@ public final class CaptureController {
         }
     }
 
+    private static boolean blocksBackgroundActivities() {
+        String oem = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(Locale.US);
+        for (String s : new String[]{"xiaomi", "redmi", "poco", "vivo", "iqoo", "honor", "huawei"}) {
+            if (oem.contains(s)) return true;
+        }
+        return false;
+    }
+
     private boolean dispatchGestureAction(Context ctx, int action) {
         if (ctx == null || action <= 0) return false;
-        boolean canLaunchActivity = isAppInForeground(ctx) || android.provider.Settings.canDrawOverlays(ctx);
+        // Some OEMs silently drop background activity starts even with the overlay permission, so
+        // there the shell daemon must launch the activity (returning false asks it to).
+        boolean canLaunchActivity = isAppInForeground(ctx)
+                || (!blocksBackgroundActivities() && android.provider.Settings.canDrawOverlays(ctx));
         try {
             if (action == 1) {
                 CaptureForegroundService.requestScreenshot(ctx, 50);
@@ -201,6 +212,7 @@ public final class CaptureController {
             svc.setGestureMode2(gType2, gType2 > 0 ? gestureCallback2 : null);
             String conflicts = svc.getSystemGestureConflicts();
             cachedSystemConflicts = conflicts != null ? conflicts : "";
+            gestureRetry = 0;
             KeepAliveJobService.schedule(ctx);
         } catch (Throwable ignored) {}
     }
@@ -208,7 +220,20 @@ public final class CaptureController {
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder binder) {
-            remoteService = ISecureCaptureService.Stub.asInterface(binder);
+            ISecureCaptureService incoming = ISecureCaptureService.Stub.asInterface(binder);
+            ISecureCaptureService current = remoteService;
+            if (current != null && current.asBinder() != binder && current.asBinder().pingBinder()) {
+                // Both the primary and the fallback service came up: silence the extra one,
+                // otherwise every gesture would fire twice.
+                ioExecutor.execute(() -> {
+                    try {
+                        incoming.setGestureMode(0, null);
+                        incoming.setGestureMode2(0, null);
+                    } catch (Throwable ignored) {}
+                });
+                return;
+            }
+            remoteService = incoming;
             CountDownLatch l = bindLatch;
             if (l != null) l.countDown();
             try {
@@ -222,9 +247,14 @@ public final class CaptureController {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
+            ISecureCaptureService current = remoteService;
+            if (current != null && current.asBinder().pingBinder()) return; // the unused twin went away
             remoteService = null;
-            isRecordingActive = false;
             Context ctx = appContextRef;
+            if (isRecordingActive && ctx != null) {
+                try { CaptureForegroundService.requestStopRecording(ctx); } catch (Throwable ignored) {}
+            }
+            isRecordingActive = false;
             boolean wantAny = ctx != null && (
                     (Prefs.getThreeFingerAction(ctx) > 0 && Prefs.getGestureType(ctx) > 0)
                     || (Prefs.getGesture2Action(ctx) > 0 && Prefs.getGesture2Type(ctx) > 0));
@@ -253,10 +283,48 @@ public final class CaptureController {
                     ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2000);
                     if (svc != null) {
                         syncGestureStateLocked(svc, ctx.getApplicationContext());
+                        recoverInterruptedRecording(ctx.getApplicationContext(), svc);
+                    } else {
+                        scheduleGestureRetry(ctx.getApplicationContext());
                     }
                 }
             } catch (Throwable ignored) {}
         });
+    }
+
+    private volatile int gestureRetry = 0;
+
+    /** Retries a failed service connection after 5s, 15s, 45s and 135s instead of waiting for the 15-minute job. */
+    private void scheduleGestureRetry(Context appCtx) {
+        int attempt = gestureRetry;
+        if (attempt >= 4) {
+            gestureRetry = 0;
+            return;
+        }
+        gestureRetry = attempt + 1;
+        mainHandler.postDelayed(() -> syncThreeFingerGesture(appCtx), 5000L * (long) Math.pow(3, attempt));
+    }
+
+    private boolean recoveryChecked = false; // ioExecutor only
+
+    /** If the app was killed while recording, the daemon still finalized the file: publish it. */
+    private void recoverInterruptedRecording(Context appCtx, ISecureCaptureService svc) {
+        if (recoveryChecked || isRecordingActive) return;
+        try {
+            if (svc.isRecording()) return;
+            recoveryChecked = true;
+            String saved = Prefs.getPendingVideo(appCtx);
+            if (saved.isEmpty()) return;
+            Prefs.setPendingVideo(appCtx, "");
+            Uri uri = Uri.parse(saved);
+            ContentResolver cr = appCtx.getContentResolver();
+            if (extractVideoThumb(appCtx, uri) == null) return; // not playable, leave it hidden
+            markMediaReady(cr, uri);
+            triggerMediaScanner(appCtx, cr, uri, "video/mp4");
+            notifyMediaChanged();
+        } catch (Throwable t) {
+            Log.w(TAG, "Recording recovery failed: " + t.getMessage());
+        }
     }
 
     public void syncThreeFingerGesture(Context ctx) {
@@ -267,6 +335,8 @@ public final class CaptureController {
                     ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2500);
                     if (svc != null) {
                         syncGestureStateLocked(svc, ctx.getApplicationContext());
+                    } else {
+                        scheduleGestureRetry(ctx.getApplicationContext());
                     }
                 }
             } catch (Throwable ignored) {}
@@ -383,7 +453,8 @@ public final class CaptureController {
             return svc;
         }
         // Primary attempt: daemon(true)
-        svc = bindUserServiceOnce(ctx, true, getAppVersionCode(ctx), timeoutMs);
+        // Slow phones need several seconds here; giving up early would start a second service
+        svc = bindUserServiceOnce(ctx, true, getAppVersionCode(ctx), Math.max(timeoutMs, 5000L));
         if (svc != null) return svc;
 
         // Automatic fallback for HyperOS / restrictive OEMs that kill detached daemons: daemon(false)
@@ -731,6 +802,8 @@ public final class CaptureController {
 
                 if (res != null && res.startsWith("OK:")) {
                     currentVideoUri = uri;
+                    recoveryChecked = true;
+                    Prefs.setPendingVideo(appCtx, uri.toString());
                     isRecordingActive = true;
                     micActive = recMic;
                     sysAudioActive = recSys && (projection != null);
@@ -841,6 +914,7 @@ public final class CaptureController {
                 Log.e(TAG, "stopRecording error", t);
                 toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
+                Prefs.setPendingVideo(appCtx, "");
                 if (onDone != null) mainHandler.post(onDone);
             }
         });
@@ -936,6 +1010,9 @@ public final class CaptureController {
                 ISecureCaptureService svc = remoteService;
                 if (svc != null && svc.isRecording()) {
                     OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), svc.isPaused(), micActive, sysAudioActive);
+                } else if (svc != null && appContextRef != null) {
+                    // The recorder stopped by itself: finish normally so the file is saved
+                    CaptureForegroundService.requestStopRecording(appContextRef);
                 }
             } catch (Throwable ignored) {}
         }, 500, 1000, TimeUnit.MILLISECONDS);

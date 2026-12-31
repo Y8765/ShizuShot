@@ -120,6 +120,10 @@ public final class Prefs {
         return tok;
     }
 
+    // URI of the recording in progress, so it can be recovered if the app is killed
+    public static String getPendingVideo(Context ctx) { return sp(ctx).getString("pending_video", ""); }
+    public static void setPendingVideo(Context ctx, String uri) { sp(ctx).edit().putString("pending_video", uri).apply(); }
+
     public static boolean isSetupCompleted(Context ctx) { return sp(ctx).getBoolean(KEY_SETUP_DONE, false); }
     public static void setSetupCompleted(Context ctx, boolean v) { sp(ctx).edit().putBoolean(KEY_SETUP_DONE, v).apply(); }
 
