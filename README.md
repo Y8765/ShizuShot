@@ -31,7 +31,7 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 
 ## Setup
 1. Install and start **Shizuku** (or **Shizuku+**).
-2. Download the latest APK from [Releases (`v4.1.2`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
+2. Download the latest APK from [Releases (`v4.1.3`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
 ### Xiaomi / POCO / Redmi (HyperOS 2 & 3)
@@ -42,10 +42,11 @@ HyperOS adds a custom check inside `WindowManagerService` (`notAllowCaptureDispl
 4. In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
 
 ## Security & Verification
-* **VirusTotal (`v4.1.2`):** [0 / 64 detections (Clean)](https://www.virustotal.com/gui/file/975da611c701ceb70600a6c802ba1f82094edd7c7086035e5d2d0b1b41047d79)
+* **VirusTotal (`v4.1.3`):** [View VirusTotal Report](https://www.virustotal.com/gui/file/8710166de517133ab2001bc7f8bc87bd0709bf86006cea992975eb684c672586)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer & Limitations
+* **Device testing note:** ShizuShot is directly tested only on a **OnePlus 15R (Android 17)** and **Android emulators**, and has not been physically tested on other devices.
 * **DRM and streaming apps:** ShizuShot bypasses Android's software `FLAG_SECURE` restriction, not hardware DRM. Streaming services and apps protected by hardware Widevine L1 DRM (such as Netflix, Disney+, Prime Video, and similar platforms) render video in a secure hardware layer, so captured video frames will likely appear black and are not supported.
 * **User responsibility:** ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author assumes no responsibility or liability for how you use this app, including any data loss, account restrictions, copyright issues, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
 
