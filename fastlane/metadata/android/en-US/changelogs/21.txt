@@ -1,0 +1,2 @@
+ShizuShot v3.6.7:
+- Save Folder now opens Android's native system file explorer folder picker instead of typing a folder name manually

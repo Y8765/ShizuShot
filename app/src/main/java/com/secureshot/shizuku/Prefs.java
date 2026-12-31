@@ -166,13 +166,21 @@ public final class Prefs {
 
     public static String getImageRelativePath(Context ctx) {
         String f = getSaveFolder(ctx);
-        if (f.startsWith("DCIM/") || f.startsWith("Pictures/")) return f;
+        if (f.equals("DCIM") || f.equals("Pictures") || f.startsWith("DCIM/") || f.startsWith("Pictures/")) return f;
+        if (f.startsWith("Movies/")) {
+            String sub = f.substring("Movies/".length());
+            return sub.isEmpty() ? android.os.Environment.DIRECTORY_PICTURES : android.os.Environment.DIRECTORY_PICTURES + "/" + sub;
+        }
         return android.os.Environment.DIRECTORY_PICTURES + "/" + f;
     }
 
     public static String getVideoRelativePath(Context ctx) {
         String f = getSaveFolder(ctx);
-        if (f.startsWith("DCIM/") || f.startsWith("Movies/")) return f;
+        if (f.equals("DCIM") || f.equals("Movies") || f.startsWith("DCIM/") || f.startsWith("Movies/")) return f;
+        if (f.startsWith("Pictures/")) {
+            String sub = f.substring("Pictures/".length());
+            return sub.isEmpty() ? android.os.Environment.DIRECTORY_MOVIES : android.os.Environment.DIRECTORY_MOVIES + "/" + sub;
+        }
         return android.os.Environment.DIRECTORY_MOVIES + "/" + f;
     }
 

@@ -88,6 +88,40 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     private final java.util.HashSet<Uri> selectedUris = new java.util.HashSet<>();
 
     private final List<MediaItem> allMedia = new ArrayList<>();
+
+    private final androidx.activity.result.ActivityResultLauncher<Intent> folderPickerLauncher =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                Uri treeUri = result.getData().getData();
+                if (treeUri == null) return;
+                try {
+                    int flags = result.getData().getFlags()
+                            & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    if (flags != 0) {
+                        getContentResolver().takePersistableUriPermission(treeUri, flags);
+                    }
+                } catch (Throwable ignored) {}
+                String pickedPath = extractFolderPathFromTreeUri(treeUri);
+                if (pickedPath != null && !pickedPath.isEmpty()) {
+                    Prefs.setSaveFolder(this, pickedPath);
+                    updateOptionLabels();
+                    loadGallery();
+                    Toast.makeText(this, getString(R.string.toast_save_folder, Prefs.getImageRelativePath(this)), Toast.LENGTH_SHORT).show();
+                }
+            });
+
+    private static String extractFolderPathFromTreeUri(Uri treeUri) {
+        try {
+            String docId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+            if (docId == null) return null;
+            int colon = docId.indexOf(':');
+            String rel = (colon >= 0) ? docId.substring(colon + 1) : docId;
+            rel = rel.trim().replaceAll("^/+|/+$", "");
+            return rel.isEmpty() ? "Screenshots" : rel;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
     private final List<MediaItem> filteredMedia = new ArrayList<>();
     private final ExecutorService mediaLoader = Executors.newFixedThreadPool(2);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -589,39 +623,22 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         });
 
         findViewById(R.id.row_save_folder).setOnClickListener(v -> {
-            String[] presets = {
-                    getString(R.string.folder_preset_default),
-                    getString(R.string.folder_preset_dedicated),
-                    "DCIM/ShizuShot",
-                    getString(R.string.folder_preset_custom)
-            };
-            String[] vals = {"Screenshots", "ShizuShot", "DCIM/ShizuShot", ""};
-            String cur = Prefs.getSaveFolder(this);
-            int checked = cur.equals("Screenshots") ? 0 : (cur.equals("ShizuShot") || cur.equals("SecureShot") ? 1 : (cur.equals("DCIM/ShizuShot") || cur.equals("DCIM/SecureShot") ? 2 : 3));
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dlg_save_folder_title)
-                    .setSingleChoiceItems(presets, checked, (d, which) -> {
-                        d.dismiss();
-                        if (which < 3) {
-                            Prefs.setSaveFolder(this, vals[which]);
-                            updateOptionLabels();
-                        } else {
-                            android.widget.EditText et = new android.widget.EditText(this);
-                            et.setText(cur);
-                            et.setHint(R.string.folder_hint_example);
-                            int pad = dp(20);
-                            et.setPadding(pad, pad, pad, pad);
-                            new MaterialAlertDialogBuilder(this)
-                                    .setTitle(R.string.dlg_custom_folder_title)
-                                    .setView(et)
-                                    .setPositiveButton(R.string.btn_save, (d2, w2) -> {
-                                        Prefs.setSaveFolder(this, et.getText().toString());
-                                        updateOptionLabels();
-                                    })
-                                    .setNegativeButton(R.string.btn_cancel, null)
-                                    .show();
-                        }
-                    }).show();
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            if (Build.VERSION.SDK_INT >= 26) {
+                try {
+                    Uri initial = android.provider.DocumentsContract.buildDocumentUri(
+                            "com.android.externalstorage.documents", "primary:Pictures");
+                    intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initial);
+                } catch (Throwable ignored) {}
+            }
+            try {
+                folderPickerLauncher.launch(intent);
+            } catch (Throwable t) {
+                Toast.makeText(this, R.string.err_no_app_open, Toast.LENGTH_SHORT).show();
+            }
         });
 
         TextView tvFooter = findViewById(R.id.tv_version_footer);
