@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">Copie ou exporte dados do dispositivo e gestos para relatar bugs</string>
     <string name="btn_copy">Copiar</string>
     <string name="toast_diagnostics_copied">Diagnóstico copiado para a área de transferência</string>
+    <string name="set_gesture2_type">Segundo gesto (ex. vídeo)</string>
+    <string name="set_gesture2_action">Ação do segundo gesto</string>
+    <string name="gesture_in_use_by">Em uso: %1$s</string>
+    <string name="gesture_used_by_system">Usado pelo sistema</string>
+    <string name="toast_gesture_already_used">Este gesto já está atribuído a %1$s</string>
+    <string name="toast_gesture_system_conflict">Nota: o sistema do telefone também usa este gesto</string>
 </resources>

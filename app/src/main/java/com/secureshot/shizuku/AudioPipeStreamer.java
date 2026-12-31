@@ -108,6 +108,9 @@ public final class AudioPipeStreamer {
         }
 
         if (sysRec == null && micRec == null) {
+            if (projection != null) {
+                try { projection.stop(); } catch (Throwable ignored) {}
+            }
             Log.w(TAG, "No audio capture source initialized");
             return null;
         }

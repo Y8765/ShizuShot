@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">버그 신고용 기기 및 제스처 정보를 복사하거나 내보내기</string>
     <string name="btn_copy">복사</string>
     <string name="toast_diagnostics_copied">진단 보고서가 클립보드에 복사되었습니다</string>
+    <string name="set_gesture2_type">두 번째 제스처 (예: 동영상)</string>
+    <string name="set_gesture2_action">두 번째 제스처 동작</string>
+    <string name="gesture_in_use_by">사용 중: %1$s</string>
+    <string name="gesture_used_by_system">시스템에서 사용 중</string>
+    <string name="toast_gesture_already_used">이 제스처는 이미 %1$s에 할당되어 있습니다</string>
+    <string name="toast_gesture_system_conflict">참고: 휴대폰 시스템도 이 제스처를 사용합니다</string>
 </resources>

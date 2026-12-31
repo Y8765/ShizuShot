@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">Sao chép hoặc xuất thông tin thiết bị và cử chỉ để báo lỗi</string>
     <string name="btn_copy">Sao chép</string>
     <string name="toast_diagnostics_copied">Đã sao chép báo cáo chẩn đoán</string>
+    <string name="set_gesture2_type">Cử chỉ thứ hai (ví dụ video)</string>
+    <string name="set_gesture2_action">Hành động cử chỉ thứ hai</string>
+    <string name="gesture_in_use_by">Đang dùng: %1$s</string>
+    <string name="gesture_used_by_system">Hệ thống đang dùng</string>
+    <string name="toast_gesture_already_used">Cử chỉ này đã được gán cho %1$s</string>
+    <string name="toast_gesture_system_conflict">Lưu ý: hệ thống điện thoại cũng dùng cử chỉ này</string>
 </resources>

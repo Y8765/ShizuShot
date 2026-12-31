@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">Kopieer of exporteer apparaat- en gebareninfo voor bugrapporten</string>
     <string name="btn_copy">Kopiëren</string>
     <string name="toast_diagnostics_copied">Diagnose gekopieerd naar klembord</string>
+    <string name="set_gesture2_type">Tweede gebaar (bijv. video)</string>
+    <string name="set_gesture2_action">Actie voor tweede gebaar</string>
+    <string name="gesture_in_use_by">In gebruik: %1$s</string>
+    <string name="gesture_used_by_system">Gebruikt door systeem</string>
+    <string name="toast_gesture_already_used">Dit gebaar is al toegewezen aan %1$s</string>
+    <string name="toast_gesture_system_conflict">Let op: je telefoonsysteem gebruikt dit gebaar ook</string>
 </resources>

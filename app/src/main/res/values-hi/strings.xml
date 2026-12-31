@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">बग रिपोर्ट के लिए डिवाइस और जेस्चर जानकारी कॉपी या निर्यात करें</string>
     <string name="btn_copy">कॉपी करें</string>
     <string name="toast_diagnostics_copied">डायग्नोस्टिक्स क्लिपबोर्ड पर कॉपी हो गया</string>
+    <string name="set_gesture2_type">दूसरा जेस्चर (जैसे वीडियो)</string>
+    <string name="set_gesture2_action">दूसरे जेस्चर की क्रिया</string>
+    <string name="gesture_in_use_by">उपयोग में: %1$s</string>
+    <string name="gesture_used_by_system">सिस्टम द्वारा उपयोग में</string>
+    <string name="toast_gesture_already_used">यह जेस्चर पहले से %1$s को असाइन है</string>
+    <string name="toast_gesture_system_conflict">नोट: आपका फ़ोन सिस्टम भी इस जेस्चर का उपयोग करता है</string>
 </resources>

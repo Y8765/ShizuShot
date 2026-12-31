@@ -6,9 +6,9 @@
         android:icon="@drawable/ic_quick_shot"
         android:shortcutShortLabel="@string/shortcut_shot">
         <intent
-            android:action="android.intent.action.VIEW"
+            android:action="com.shizushot.app.SHORTCUT_SHOT"
             android:targetPackage="com.shizushot.app"
-            android:targetClass="com.secureshot.shizuku.QuickShotActivity" />
+            android:targetClass="com.secureshot.shizuku.MainActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="quick_partial"
@@ -16,9 +16,9 @@
         android:icon="@drawable/ic_quick_shot"
         android:shortcutShortLabel="@string/shortcut_partial">
         <intent
-            android:action="android.intent.action.VIEW"
+            android:action="com.shizushot.app.SHORTCUT_PARTIAL"
             android:targetPackage="com.shizushot.app"
-            android:targetClass="com.secureshot.shizuku.QuickPartialActivity" />
+            android:targetClass="com.secureshot.shizuku.MainActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="quick_record"
@@ -26,9 +26,9 @@
         android:icon="@drawable/ic_quick_record"
         android:shortcutShortLabel="@string/shortcut_record">
         <intent
-            android:action="android.intent.action.VIEW"
+            android:action="com.shizushot.app.SHORTCUT_RECORD"
             android:targetPackage="com.shizushot.app"
-            android:targetClass="com.secureshot.shizuku.QuickRecordActivity" />
+            android:targetClass="com.secureshot.shizuku.MainActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="quick_area_record"
@@ -36,8 +36,8 @@
         android:icon="@drawable/ic_quick_record"
         android:shortcutShortLabel="@string/shortcut_area_record">
         <intent
-            android:action="android.intent.action.VIEW"
+            android:action="com.shizushot.app.SHORTCUT_AREA_RECORD"
             android:targetPackage="com.shizushot.app"
-            android:targetClass="com.secureshot.shizuku.QuickAreaRecordActivity" />
+            android:targetClass="com.secureshot.shizuku.MainActivity" />
     </shortcut>
 </shortcuts>

@@ -263,9 +263,9 @@ public final class AppUpdater {
                 .setTitle(activity.getString(R.string.update_available_title, newTag))
                 .setView(scroll)
                 .setPositiveButton(R.string.update_btn_now, (d, w) -> {
-                    if (isOfficialY8765Signature(activity) && apkUrl != null && !apkUrl.isEmpty()) {
-                        downloadAndInstall(activity, apkUrl, apkName, apkSize);
-                    } else if (htmlUrl != null && !htmlUrl.isEmpty()) {
+                    if (isOfficialY8765Signature(activity) && isTrustedGithubUrl(apkUrl)) {
+                        downloadAndInstall(activity, apkUrl, apkSize);
+                    } else if (isTrustedGithubUrl(htmlUrl)) {
                         activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl)));
                     }
                 })
@@ -277,7 +277,11 @@ public final class AppUpdater {
                 .show();
     }
 
-    private static void downloadAndInstall(Activity activity, String apkUrl, String apkName, long expectedSize) {
+    private static boolean isTrustedGithubUrl(String url) {
+        return url != null && url.startsWith("https://github.com/Y8765/ShizuShot/");
+    }
+
+    private static void downloadAndInstall(Activity activity, String apkUrl, long expectedSize) {
         float dp = activity.getResources().getDisplayMetrics().density;
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -316,7 +320,7 @@ public final class AppUpdater {
                 if (old != null) {
                     for (File f : old) f.delete();
                 }
-                File outFile = new File(dir, apkName);
+                File outFile = new File(dir, "ShizuShot-update.apk");
 
                 URL url = new URL(apkUrl);
                 conn = (HttpURLConnection) url.openConnection();
@@ -324,6 +328,10 @@ public final class AppUpdater {
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(20000);
                 conn.setRequestProperty("User-Agent", "ShizuShot-Updater");
+                int respCode = conn.getResponseCode();
+                if (respCode < 200 || respCode >= 300) {
+                    throw new java.io.IOException("HTTP " + respCode);
+                }
 
                 long total = conn.getContentLengthLong();
                 if (total <= 0) total = expectedSize;

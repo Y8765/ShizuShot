@@ -23,6 +23,8 @@ public final class Prefs {
     private static final String KEY_USE_JPEG = "use_jpeg";
     private static final String KEY_THREE_FINGER = "three_finger_action";
     private static final String KEY_GESTURE_TYPE = "gesture_type";
+    private static final String KEY_GESTURE2_ACTION = "gesture2_action";
+    private static final String KEY_GESTURE2_TYPE = "gesture2_type";
     private static final String KEY_SETUP_DONE = "setup_completed";
     private static final String KEY_HOVER_ENABLED = "hover_enabled";
     private static final String KEY_HOVER_RIGHT = "hover_on_right";
@@ -95,6 +97,13 @@ public final class Prefs {
     // 3 = 3-Finger Left, 4 = 3-Finger Up, 5 = 3-Finger Long-Press, 6 = 4-Finger Down
     public static int getGestureType(Context ctx) { return sp(ctx).getInt(KEY_GESTURE_TYPE, 2); }
     public static void setGestureType(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE_TYPE, type).apply(); }
+
+    // Second independent gesture (default Off, default action = 3 Screen Record)
+    public static int getGesture2Type(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_TYPE, 0); }
+    public static void setGesture2Type(Context ctx, int type) { sp(ctx).edit().putInt(KEY_GESTURE2_TYPE, type).apply(); }
+
+    public static int getGesture2Action(Context ctx) { return sp(ctx).getInt(KEY_GESTURE2_ACTION, 3); }
+    public static void setGesture2Action(Context ctx, int action) { sp(ctx).edit().putInt(KEY_GESTURE2_ACTION, action).apply(); }
 
     public static boolean isSetupCompleted(Context ctx) { return sp(ctx).getBoolean(KEY_SETUP_DONE, false); }
     public static void setSetupCompleted(Context ctx, boolean v) { sp(ctx).edit().putBoolean(KEY_SETUP_DONE, v).apply(); }
@@ -210,6 +219,8 @@ public final class Prefs {
                 .remove(KEY_USE_JPEG)
                 .remove(KEY_THREE_FINGER)
                 .remove(KEY_GESTURE_TYPE)
+                .remove(KEY_GESTURE2_ACTION)
+                .remove(KEY_GESTURE2_TYPE)
                 .remove(KEY_HOVER_ENABLED)
                 .remove(KEY_HOVER_POS)
                 .remove(KEY_HOVER_X)

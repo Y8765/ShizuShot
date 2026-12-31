@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">Скопировать или экспортировать данные устройства и жестов</string>
     <string name="btn_copy">Копировать</string>
     <string name="toast_diagnostics_copied">Диагностика скопирована в буфер обмена</string>
+    <string name="set_gesture2_type">Второй жест (напр. видео)</string>
+    <string name="set_gesture2_action">Действие второго жеста</string>
+    <string name="gesture_in_use_by">Занят: %1$s</string>
+    <string name="gesture_used_by_system">Занят системой</string>
+    <string name="toast_gesture_already_used">Этот жест уже назначен для %1$s</string>
+    <string name="toast_gesture_system_conflict">Внимание: система телефона также использует этот жест</string>
 </resources>

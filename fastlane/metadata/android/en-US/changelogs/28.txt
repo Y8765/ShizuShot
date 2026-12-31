@@ -1,0 +1,4 @@
+- Dual gestures: assign two independent gestures (for example one for screenshots and one for screen recording) with duplicate prevention and system gesture conflict detection.
+- Rotation aware gestures: swipe and custom drawn gestures now work accurately in landscape mode and on tablets.
+- Fixed Show Screen Touches so touch indicators appear clearly inside recorded videos on Android 14 to 17+.
+- Security hardening: disabled ADB backup, restricted internal quick capture activities, and strengthened in app updater URL verification.

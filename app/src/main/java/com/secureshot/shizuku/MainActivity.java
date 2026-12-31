@@ -50,6 +50,11 @@ import rikka.shizuku.Shizuku;
 
 public class MainActivity extends AppCompatActivity implements Shizuku.OnRequestPermissionResultListener {
 
+    public static final String ACTION_SHORTCUT_SHOT = "com.shizushot.app.SHORTCUT_SHOT";
+    public static final String ACTION_SHORTCUT_PARTIAL = "com.shizushot.app.SHORTCUT_PARTIAL";
+    public static final String ACTION_SHORTCUT_RECORD = "com.shizushot.app.SHORTCUT_RECORD";
+    public static final String ACTION_SHORTCUT_AREA_RECORD = "com.shizushot.app.SHORTCUT_AREA_RECORD";
+
     private static final class MediaItem {
         final Uri uri;
         final String name;
@@ -76,7 +81,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     private View dotHero;
     private TextView txtHeroTitle, txtHeroSub, btnHeroAction;
     private TextView recordActionLabel, subShotCard, subRecordCard, valQuickGestureSummary;
-    private TextView resValue, codecValue, fpsValue, formatValue, previewSideValue, gestureTypeValue, gestureValue, saveFolderValue, languageValue;
+    private TextView resValue, codecValue, fpsValue, formatValue, previewSideValue, gestureTypeValue, gestureValue, gesture2TypeValue, gesture2ActionValue, saveFolderValue, languageValue;
     private MaterialSwitch swHover, swSysAudio, swMic;
 
     private GridView galleryGrid;
@@ -137,6 +142,9 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (handleShortcutIntent(getIntent())) {
+            return;
+        }
         if (!Prefs.isSetupCompleted(this)) {
             startActivity(new Intent(this, SetupActivity.class));
             finish();
@@ -153,6 +161,52 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         updateOptionLabels();
         selectTab(0);
         AppUpdater.checkSilentlyIfDue(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShortcutIntent(intent);
+    }
+
+    private boolean handleShortcutIntent(Intent intent) {
+        if (intent == null) return false;
+        String action = intent.getAction();
+        if (action == null) return false;
+        long delay = intent.getLongExtra(QuickShotActivity.EXTRA_DELAY_MS, Prefs.getDelayMs(this));
+        switch (action) {
+            case ACTION_SHORTCUT_SHOT:
+                CaptureForegroundService.requestScreenshot(this, delay);
+                finish();
+                overridePendingTransition(0, 0);
+                return true;
+            case ACTION_SHORTCUT_PARTIAL:
+                CaptureForegroundService.requestPartialScreenshot(this, delay);
+                finish();
+                overridePendingTransition(0, 0);
+                return true;
+            case ACTION_SHORTCUT_RECORD:
+                if (!CaptureController.get().isRecording() &&
+                        (Prefs.isPreRecordDialogEnabled(this) || Prefs.isRecordSysAudio(this))) {
+                    Intent dlg = new Intent(this, PreRecordDialogActivity.class);
+                    dlg.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    dlg.putExtra(PreRecordDialogActivity.EXTRA_AUTO_START, !Prefs.isPreRecordDialogEnabled(this));
+                    startActivity(dlg);
+                } else {
+                    CaptureForegroundService.requestToggleRecording(this, delay);
+                }
+                finish();
+                overridePendingTransition(0, 0);
+                return true;
+            case ACTION_SHORTCUT_AREA_RECORD:
+                CaptureForegroundService.requestPartialRecordPicker(this, delay);
+                finish();
+                overridePendingTransition(0, 0);
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void bindViews() {
@@ -194,6 +248,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         previewSideValue = findViewById(R.id.val_preview_side);
         gestureTypeValue = findViewById(R.id.val_gesture_type);
         gestureValue = findViewById(R.id.val_gesture);
+        gesture2TypeValue = findViewById(R.id.val_gesture2_type);
+        gesture2ActionValue = findViewById(R.id.val_gesture2_action);
         saveFolderValue = findViewById(R.id.val_save_folder);
         languageValue = findViewById(R.id.val_language);
 
@@ -271,7 +327,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             }
         });
 
-        findViewById(R.id.row_quick_gesture).setOnClickListener(v -> showGestureTypePicker());
+        findViewById(R.id.row_quick_gesture).setOnClickListener(v -> showGestureTypePicker(false));
         findViewById(R.id.row_hover_position).setOnClickListener(v -> showHoverPositionPicker());
         refreshHoverPositionLabel();
 
@@ -516,26 +572,13 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     }).show();
         });
 
-        findViewById(R.id.row_gesture_type).setOnClickListener(v -> showGestureTypePicker());
+        findViewById(R.id.row_gesture_type).setOnClickListener(v -> showGestureTypePicker(false));
 
-        findViewById(R.id.row_gesture).setOnClickListener(v -> {
-            String[] items = {
-                    getString(R.string.act_off),
-                    getString(R.string.act_full_shot),
-                    getString(R.string.act_partial_shot),
-                    getString(R.string.act_full_rec),
-                    getString(R.string.act_partial_rec)
-            };
-            int cur = Prefs.getThreeFingerAction(this);
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dlg_gesture_action_title)
-                    .setSingleChoiceItems(items, cur, (d, which) -> {
-                        Prefs.setThreeFingerAction(this, which);
-                        updateOptionLabels();
-                        CaptureController.get().syncThreeFingerGesture(this);
-                        d.dismiss();
-                    }).show();
-        });
+        findViewById(R.id.row_gesture).setOnClickListener(v -> showGestureActionPicker(false));
+
+        findViewById(R.id.row_gesture2_type).setOnClickListener(v -> showGestureTypePicker(true));
+
+        findViewById(R.id.row_gesture2_action).setOnClickListener(v -> showGestureActionPicker(true));
 
         findViewById(R.id.row_format).setOnClickListener(v -> {
             String[] items = {getString(R.string.dlg_fmt_png), getString(R.string.dlg_fmt_jpg)};
@@ -760,7 +803,27 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         bindSwitch(R.id.sw_floating_preview, Prefs.isFloatingPreviewEnabled(this), v -> Prefs.setFloatingPreviewEnabled(this, v));
     }
 
-    private void showGestureTypePicker() {
+    private void showGestureActionPicker(boolean isSecond) {
+        String[] items = {
+                getString(R.string.act_off),
+                getString(R.string.act_full_shot),
+                getString(R.string.act_partial_shot),
+                getString(R.string.act_full_rec),
+                getString(R.string.act_partial_rec)
+        };
+        int cur = isSecond ? Prefs.getGesture2Action(this) : Prefs.getThreeFingerAction(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(isSecond ? R.string.set_gesture2_action : R.string.dlg_gesture_action_title)
+                .setSingleChoiceItems(items, cur, (d, which) -> {
+                    if (isSecond) Prefs.setGesture2Action(this, which);
+                    else Prefs.setThreeFingerAction(this, which);
+                    updateOptionLabels();
+                    CaptureController.get().syncThreeFingerGesture(this);
+                    d.dismiss();
+                }).show();
+    }
+
+    private void showGestureTypePicker(boolean isSecond) {
         String[] items = {
                 getString(R.string.g_off),
                 getString(R.string.g_3f_down),
@@ -771,7 +834,29 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.g_4f_down),
                 getString(R.string.g_custom_drawn)
         };
-        final int[] selected = {Math.max(0, Math.min(items.length - 1, Prefs.getGestureType(this)))};
+        String[] actionLabels = {
+                getString(R.string.val_off),
+                getString(R.string.card_shot_title),
+                getString(R.string.card_partial_title),
+                getString(R.string.card_record_title),
+                getString(R.string.card_area_record_title)
+        };
+        int curType = isSecond ? Prefs.getGesture2Type(this) : Prefs.getGestureType(this);
+        int otherAction = isSecond ? Prefs.getThreeFingerAction(this) : Prefs.getGesture2Action(this);
+        int otherTypeRaw = isSecond ? Prefs.getGestureType(this) : Prefs.getGesture2Type(this);
+        final int otherType = (otherAction > 0 && otherTypeRaw > 0) ? otherTypeRaw : -1;
+        final String otherActionLabel = actionLabels[Math.max(0, Math.min(actionLabels.length - 1, otherAction))];
+
+        java.util.Set<String> sysConflicts = new java.util.HashSet<>();
+        String conflictCsv = CaptureController.get().getSystemGestureConflicts();
+        if (conflictCsv != null && !conflictCsv.isEmpty()) {
+            for (String part : conflictCsv.split(",")) {
+                String t = part.trim();
+                if (!t.isEmpty()) sysConflicts.add(t);
+            }
+        }
+
+        final int[] selected = {Math.max(0, Math.min(items.length - 1, curType))};
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -790,9 +875,15 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         rg.setOrientation(android.widget.RadioGroup.VERTICAL);
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
+            String label = items[i];
+            if (i > 0 && i == otherType) {
+                label = label + " (" + getString(R.string.gesture_in_use_by, otherActionLabel) + ")";
+            } else if (i > 0 && sysConflicts.contains(String.valueOf(i))) {
+                label = label + " (" + getString(R.string.gesture_used_by_system) + ")";
+            }
             android.widget.RadioButton rb = new android.widget.RadioButton(this);
             rb.setId(View.generateViewId());
-            rb.setText(items[i]);
+            rb.setText(label);
             rb.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
             rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             rb.setMinHeight(dp(34));
@@ -815,7 +906,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
 
         // 3. Pinned non-scrolling action buttons at bottom (Draw Gesture + Cancel / Save)
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.set_gesture_type)
+                .setTitle(isSecond ? R.string.set_gesture2_type : R.string.set_gesture_type)
                 .setView(root)
                 .create();
 
@@ -857,12 +948,20 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 0, dp(42), 1f);
         saveLp.setMarginStart(dp(8));
         btnSave.setOnClickListener(v -> {
+            if (selected[0] > 0 && selected[0] == otherType) {
+                Toast.makeText(this, getString(R.string.toast_gesture_already_used, otherActionLabel), Toast.LENGTH_LONG).show();
+                return;
+            }
             dialog.dismiss();
             if (selected[0] == 7 && Prefs.getCustomGesturePoints(this).isEmpty()) {
                 startActivity(new Intent(this, CustomGestureActivity.class));
                 return;
             }
-            Prefs.setGestureType(this, selected[0]);
+            if (isSecond) Prefs.setGesture2Type(this, selected[0]);
+            else Prefs.setGestureType(this, selected[0]);
+            if (selected[0] > 0 && sysConflicts.contains(String.valueOf(selected[0]))) {
+                Toast.makeText(this, R.string.toast_gesture_system_conflict, Toast.LENGTH_LONG).show();
+            }
             updateOptionLabels();
             CaptureController.get().syncThreeFingerGesture(this);
         });
@@ -972,6 +1071,11 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         int ga = Math.max(0, Math.min(gLabels.length - 1, Prefs.getThreeFingerAction(this)));
         gestureValue.setText(gLabels[ga]);
 
+        int gt2 = Math.max(0, Math.min(gTypes.length - 1, Prefs.getGesture2Type(this)));
+        int ga2 = Math.max(0, Math.min(gLabels.length - 1, Prefs.getGesture2Action(this)));
+        if (gesture2TypeValue != null) gesture2TypeValue.setText(gTypes[gt2]);
+        if (gesture2ActionValue != null) gesture2ActionValue.setText(gLabels[ga2]);
+
         saveFolderValue.setText(Prefs.getImageRelativePath(this));
         if (languageValue != null) {
             LocaleListCompat loc = AppCompatDelegate.getApplicationLocales();
@@ -983,9 +1087,17 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 ? getString(Prefs.isRecordMic(this) ? R.string.audio_both : R.string.audio_sys)
                 : getString(Prefs.isRecordMic(this) ? R.string.audio_mic : R.string.audio_none);
         subRecordCard.setText(audioTxt + " · " + resLabel);
-        valQuickGestureSummary.setText(gt == 0 || ga == 0
-                ? getString(R.string.val_off_tap)
-                : (gTypes[gt] + " → " + gLabels[ga]));
+        String g1Sum = (gt > 0 && ga > 0) ? (gTypes[gt] + " → " + gLabels[ga]) : "";
+        String g2Sum = (gt2 > 0 && ga2 > 0) ? (gTypes[gt2] + " → " + gLabels[ga2]) : "";
+        if (!g1Sum.isEmpty() && !g2Sum.isEmpty()) {
+            valQuickGestureSummary.setText(g1Sum + "\n" + g2Sum);
+        } else if (!g1Sum.isEmpty()) {
+            valQuickGestureSummary.setText(g1Sum);
+        } else if (!g2Sum.isEmpty()) {
+            valQuickGestureSummary.setText(g2Sum);
+        } else {
+            valQuickGestureSummary.setText(getString(R.string.val_off_tap));
+        }
     }
 
     private void refreshMedia() {

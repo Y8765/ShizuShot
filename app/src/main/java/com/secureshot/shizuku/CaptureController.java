@@ -84,29 +84,63 @@ public final class CaptureController {
     private ScheduledFuture<?> timerFuture;
     private volatile Context appContextRef;
 
+    private volatile String cachedSystemConflicts = "";
+
+    public String getSystemGestureConflicts() {
+        return cachedSystemConflicts;
+    }
+
+    private void dispatchGestureAction(Context ctx, int action) {
+        if (ctx == null || action <= 0) return;
+        if (action == 1) {
+            CaptureForegroundService.requestScreenshot(ctx, 50);
+        } else if (action == 2) {
+            CaptureForegroundService.requestPartialScreenshot(ctx, 50);
+        } else if (action == 3) {
+            if (isRecordingActive) {
+                CaptureForegroundService.requestStopRecording(ctx);
+            } else {
+                Intent rec = new Intent(ctx, QuickRecordActivity.class);
+                rec.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(rec);
+            }
+        } else if (action == 4) {
+            CaptureForegroundService.requestPartialRecordPicker(ctx, 50);
+        }
+    }
+
     private final IGestureCallback.Stub gestureCallback = new IGestureCallback.Stub() {
         @Override
         public void onThreeFingerSwipe() {
             Context ctx = appContextRef;
             if (ctx == null) return;
-            int action = Prefs.getThreeFingerAction(ctx);
-            if (action == 1) {
-                CaptureForegroundService.requestScreenshot(ctx, 50);
-            } else if (action == 2) {
-                CaptureForegroundService.requestPartialScreenshot(ctx, 50);
-            } else if (action == 3) {
-                if (isRecordingActive) {
-                    CaptureForegroundService.requestStopRecording(ctx);
-                } else {
-                    Intent rec = new Intent(ctx, QuickRecordActivity.class);
-                    rec.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    ctx.startActivity(rec);
-                }
-            } else if (action == 4) {
-                CaptureForegroundService.requestPartialRecordPicker(ctx, 50);
-            }
+            dispatchGestureAction(ctx, Prefs.getThreeFingerAction(ctx));
         }
     };
+
+    private final IGestureCallback.Stub gestureCallback2 = new IGestureCallback.Stub() {
+        @Override
+        public void onThreeFingerSwipe() {
+            Context ctx = appContextRef;
+            if (ctx == null) return;
+            dispatchGestureAction(ctx, Prefs.getGesture2Action(ctx));
+        }
+    };
+
+    private void syncGestureStateLocked(ISecureCaptureService svc, Context ctx) {
+        try {
+            svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
+            int gType1 = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
+            int gType2 = Prefs.getGesture2Action(ctx) > 0 ? Prefs.getGesture2Type(ctx) : 0;
+            if (gType2 > 0 && gType2 == gType1) {
+                gType2 = 0; // Never register the exact same gesture twice
+            }
+            svc.setGestureMode(gType1, gType1 > 0 ? gestureCallback : null);
+            svc.setGestureMode2(gType2, gType2 > 0 ? gestureCallback2 : null);
+            String conflicts = svc.getSystemGestureConflicts();
+            cachedSystemConflicts = conflicts != null ? conflicts : "";
+        } catch (Throwable ignored) {}
+    }
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -118,9 +152,7 @@ public final class CaptureController {
                 isRecordingActive = remoteService != null && remoteService.isRecording();
                 Context ctx = appContextRef;
                 if (ctx != null && remoteService != null) {
-                    remoteService.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
-                    int gType = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
-                    remoteService.setGestureMode(gType, gType > 0 ? gestureCallback : null);
+                    ioExecutor.execute(() -> syncGestureStateLocked(remoteService, ctx));
                 }
             } catch (Throwable ignored) {}
         }
@@ -130,7 +162,10 @@ public final class CaptureController {
             remoteService = null;
             isRecordingActive = false;
             Context ctx = appContextRef;
-            if (ctx != null && Prefs.getThreeFingerAction(ctx) > 0 && Prefs.getGestureType(ctx) > 0) {
+            boolean wantAny = ctx != null && (
+                    (Prefs.getThreeFingerAction(ctx) > 0 && Prefs.getGestureType(ctx) > 0)
+                    || (Prefs.getGesture2Action(ctx) > 0 && Prefs.getGesture2Type(ctx) > 0));
+            if (wantAny) {
                 mainHandler.postDelayed(() -> syncThreeFingerGesture(ctx), 2500L);
             }
         }
@@ -154,9 +189,7 @@ public final class CaptureController {
                 if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                     ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2000);
                     if (svc != null) {
-                        svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
-                        int gType = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
-                        svc.setGestureMode(gType, gType > 0 ? gestureCallback : null);
+                        syncGestureStateLocked(svc, ctx.getApplicationContext());
                     }
                 }
             } catch (Throwable ignored) {}
@@ -170,9 +203,7 @@ public final class CaptureController {
                 if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                     ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2500);
                     if (svc != null) {
-                        svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
-                        int gType = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
-                        svc.setGestureMode(gType, gType > 0 ? gestureCallback : null);
+                        syncGestureStateLocked(svc, ctx.getApplicationContext());
                     }
                 }
             } catch (Throwable ignored) {}
@@ -299,7 +330,7 @@ public final class CaptureController {
 
                 Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) {
-                    toast(appCtx, appCtx.getString(R.string.toast_create_file_err));
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_create_file_err));
                     return;
                 }
 
@@ -308,7 +339,7 @@ public final class CaptureController {
                 try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "rw")) {
                     if (pfd == null) {
                         cr.delete(uri, null, null);
-                        toast(appCtx, appCtx.getString(R.string.toast_open_file_err));
+                        toast(appCtx, loc(appCtx).getString(R.string.toast_open_file_err));
                         return;
                     }
                     result = svc.captureToFd(pfd, asJpeg, crop[0], crop[1], crop[2], crop[3]);
@@ -327,11 +358,11 @@ public final class CaptureController {
                 } else {
                     Log.e(TAG, "takeScreenshot failed: " + result);
                     cr.delete(uri, null, null);
-                    toast(appCtx, appCtx.getString(R.string.toast_capture_failed, result));
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_capture_failed, result));
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "takeScreenshot error", t);
-                toast(appCtx, appCtx.getString(R.string.toast_generic_err, t.getMessage()));
+                toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
                 if (onDone != null) mainHandler.post(onDone);
             }
@@ -359,11 +390,11 @@ public final class CaptureController {
                     i.putExtra(PartialCropActivity.EXTRA_FOR_RECORDING, forRecording);
                     appCtx.startActivity(i);
                 } else {
-                    toast(appCtx, appCtx.getString(R.string.toast_capture_failed, result));
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_capture_failed, result));
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "captureForPartial error", t);
-                toast(appCtx, appCtx.getString(R.string.toast_generic_err, t.getMessage()));
+                toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
                 if (onDone != null) mainHandler.post(onDone);
             }
@@ -403,7 +434,7 @@ public final class CaptureController {
                 postSavedNotification(appCtx, uri, mime, thumb, false);
             } catch (Throwable t) {
                 Log.e(TAG, "saveCroppedBitmap error", t);
-                toast(appCtx, appCtx.getString(R.string.toast_save_err, t.getMessage()));
+                toast(appCtx, loc(appCtx).getString(R.string.toast_save_err, t.getMessage()));
             } finally {
                 if (!cropped.isRecycled()) cropped.recycle();
             }
@@ -452,7 +483,7 @@ public final class CaptureController {
                 Uri uri = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) {
                     if (projection != null) try { projection.stop(); } catch (Throwable ignored) {}
-                    toast(appCtx, appCtx.getString(R.string.toast_create_file_err));
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_create_file_err));
                     if (onStopped != null) mainHandler.post(onStopped);
                     return;
                 }
@@ -472,7 +503,7 @@ public final class CaptureController {
                     if (pfd == null) {
                         audioStreamer.stop();
                         cr.delete(uri, null, null);
-                        toast(appCtx, appCtx.getString(R.string.toast_open_file_err));
+                        toast(appCtx, loc(appCtx).getString(R.string.toast_open_file_err));
                         if (onStopped != null) mainHandler.post(onStopped);
                         return;
                     }
@@ -503,13 +534,13 @@ public final class CaptureController {
                 } else {
                     audioStreamer.stop();
                     cr.delete(uri, null, null);
-                    toast(appCtx, appCtx.getString(R.string.toast_record_failed, res));
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_record_failed, res));
                     if (onStopped != null) mainHandler.post(onStopped);
                 }
             } catch (Throwable t) {
                 audioStreamer.stop();
                 Log.e(TAG, "startRecording error", t);
-                toast(appCtx, appCtx.getString(R.string.toast_record_failed, t.getMessage()));
+                toast(appCtx, loc(appCtx).getString(R.string.toast_record_failed, t.getMessage()));
                 if (onStopped != null) mainHandler.post(onStopped);
             }
         });
@@ -583,12 +614,12 @@ public final class CaptureController {
                         postSavedNotification(appCtx, uri, "video/mp4", thumb, true);
                     } else {
                         cr.delete(uri, null, null);
-                        toast(appCtx, appCtx.getString(R.string.toast_record_stop_failed, res));
+                        toast(appCtx, loc(appCtx).getString(R.string.toast_record_stop_failed, res));
                     }
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "stopRecording error", t);
-                toast(appCtx, appCtx.getString(R.string.toast_generic_err, t.getMessage()));
+                toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
                 if (onDone != null) mainHandler.post(onDone);
             }
@@ -596,18 +627,19 @@ public final class CaptureController {
     }
 
     private ISecureCaptureService prepareService(Context appCtx, long delayMs) {
+        delayMs = Math.max(0L, Math.min(10_000L, delayMs));
         if (!Shizuku.pingBinder()) {
-            toast(appCtx, appCtx.getString(R.string.toast_shizuku_inactive));
+            toast(appCtx, loc(appCtx).getString(R.string.toast_shizuku_inactive));
             return null;
         }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            toast(appCtx, appCtx.getString(R.string.toast_shizuku_perm_needed));
+            toast(appCtx, loc(appCtx).getString(R.string.toast_shizuku_perm_needed));
             return null;
         }
         long startMs = System.currentTimeMillis();
         ISecureCaptureService svc = ensureBound(appCtx, 4000);
         if (svc == null) {
-            toast(appCtx, appCtx.getString(R.string.toast_shizuku_bind_failed));
+            toast(appCtx, loc(appCtx).getString(R.string.toast_shizuku_bind_failed));
             return null;
         }
         long remaining = delayMs - (System.currentTimeMillis() - startMs);

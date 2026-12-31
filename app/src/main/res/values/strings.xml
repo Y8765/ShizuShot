@@ -298,4 +298,10 @@
     <string name="about_diagnostics_sub">Copy or export device &amp; gesture debug info for bug reports</string>
     <string name="btn_copy">Copy</string>
     <string name="toast_diagnostics_copied">Diagnostics copied to clipboard</string>
+    <string name="set_gesture2_type">Second Gesture (e.g. Video)</string>
+    <string name="set_gesture2_action">Second Gesture Action</string>
+    <string name="gesture_in_use_by">In use: %1$s</string>
+    <string name="gesture_used_by_system">Used by System</string>
+    <string name="toast_gesture_already_used">This gesture is already assigned to %1$s</string>
+    <string name="toast_gesture_system_conflict">Note: your phone system also uses this gesture</string>
 </resources>

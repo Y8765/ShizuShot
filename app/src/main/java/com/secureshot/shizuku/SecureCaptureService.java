@@ -48,18 +48,41 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     // 0=Off, 1=3F Down, 2=3F Right, 3=3F Left, 4=3F Up, 5=3F Long-Press, 6=4F Down
     private final AtomicBoolean gestureEnabled = new AtomicBoolean(false);
     private volatile int activeGestureType = 0;
+    private volatile int activeGestureType2 = 0;
     private volatile int customGestureFingers = 3;
     private volatile float[] customGesturePattern = null;
     private volatile IGestureCallback gestureCallback;
+    private volatile IGestureCallback gestureCallback2;
     private final java.util.List<Thread> gestureThreads = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final java.util.List<Process> gestureProcesses = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile long lastGlobalTriggerMs = 0L;
     private volatile String lastGestureStatus = "idle";
     private volatile String lastGestureDevice = "none";
     private volatile String lastGestureError = "";
+    private final boolean[] liveTouchActive = new boolean[10];
+    private final float[] liveTouchNormX = new float[10];
+    private final float[] liveTouchNormY = new float[10];
+    private volatile boolean touchTrackingForRecording = false;
+    private final Paint touchShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint touchFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint touchRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float lastTouchPaintRadius = -1f;
+    private static volatile Object cachedWmForRotation;
+    private static volatile Method cachedRotationMethod;
+    private static volatile int cachedRotationMethodArgs = -1; // 0 = no-arg, 1 = (int displayId)
     private final java.util.concurrent.ScheduledExecutorService holdTimer =
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
     private volatile java.util.concurrent.ScheduledFuture<?> pendingHoldFuture;
+    private volatile java.util.concurrent.ScheduledFuture<?> pendingHoldFuture2;
+
+    public SecureCaptureService() {
+        touchShadowPaint.setStyle(Paint.Style.STROKE);
+        touchShadowPaint.setColor(0x4D000000);
+        touchFillPaint.setStyle(Paint.Style.FILL);
+        touchFillPaint.setColor(0xB8FFFFFF);
+        touchRingPaint.setStyle(Paint.Style.STROKE);
+        touchRingPaint.setColor(0xF2FFFFFF);
+    }
 
     private interface CaptureStrategy {
         RawCapture capture() throws Exception;
@@ -70,6 +93,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     @Override
     public void destroy() {
         setGestureMode(0, null);
+        setGestureMode2(0, null);
         stopRecording();
         System.exit(0);
     }
@@ -86,14 +110,107 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         gestureCallback = callback;
         activeGestureType = gestureType;
         if (gestureType <= 0 || callback == null) {
+            java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
+            if (oldF != null) { oldF.cancel(false); pendingHoldFuture = null; }
+        }
+        syncGestureLoopState();
+    }
+
+    @Override
+    public synchronized void setGestureMode2(int gestureType2, IGestureCallback callback2) {
+        gestureCallback2 = callback2;
+        activeGestureType2 = gestureType2;
+        if (gestureType2 <= 0 || callback2 == null) {
+            java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture2;
+            if (oldF != null) { oldF.cancel(false); pendingHoldFuture2 = null; }
+        }
+        syncGestureLoopState();
+    }
+
+    private void syncGestureLoopState() {
+        boolean anyActive = (activeGestureType > 0 && gestureCallback != null)
+                || (activeGestureType2 > 0 && gestureCallback2 != null);
+        if (!anyActive) {
             gestureEnabled.set(false);
-            stopAllGestureProcesses();
+            if (!touchTrackingForRecording) {
+                stopAllGestureProcesses();
+            }
             return;
         }
         if (gestureEnabled.compareAndSet(false, true)) {
-            Thread launcher = new Thread(this::launchGestureDetectors, "SecureGestureLauncher");
-            gestureThreads.add(launcher);
-            launcher.start();
+            if (gestureProcesses.isEmpty()) {
+                Thread launcher = new Thread(this::launchGestureDetectors, "SecureGestureLauncher");
+                gestureThreads.add(launcher);
+                launcher.start();
+            }
+        }
+    }
+
+    @Override
+    public String getSystemGestureConflicts() {
+        java.util.Set<String> conflicts = new java.util.LinkedHashSet<>();
+        try {
+            // OnePlus / OPPO / Realme (OxygenOS / ColorOS / Realme UI)
+            if (isSettingEnabled("system", "oplus_customize_gesture_open_screenshot")
+                    || isSettingEnabled("system", "three_finger_screenshot_enable")
+                    || isSettingEnabled("secure", "oplus_customize_gesture_open_screenshot")) {
+                conflicts.add("1"); // 3-Finger Down
+            }
+            if (isSettingEnabled("system", "oplus_customize_gesture_open_partial_screenshot")
+                    || isSettingEnabled("secure", "oplus_customize_gesture_open_partial_screenshot")) {
+                conflicts.add("5"); // 3-Finger Long Press
+            }
+            // Xiaomi / Redmi / POCO (MIUI / HyperOS)
+            String miDown = readSetting("system", "three_gesture_down");
+            if (miDown != null) {
+                String low = miDown.toLowerCase(java.util.Locale.US);
+                if (low.contains("screen_shot") || low.contains("screenshot") || "1".equals(low)) {
+                    conflicts.add("1");
+                }
+            }
+            String miLong = readSetting("system", "three_gesture_long_press");
+            if (miLong != null) {
+                String low = miLong.toLowerCase(java.util.Locale.US);
+                if (low.contains("partial") || low.contains("screen_shot") || low.contains("screenshot") || "1".equals(low)) {
+                    conflicts.add("5");
+                }
+            }
+            // Motorola / Nothing / AOSP-based ROMs
+            if (isSettingEnabled("system", "three_finger_gesture")
+                    || isSettingEnabled("secure", "three_finger_gesture")
+                    || isSettingEnabled("system", "three_finger_screenshot")
+                    || isSettingEnabled("secure", "three_finger_screenshot")) {
+                conflicts.add("1");
+            }
+        } catch (Throwable ignored) {}
+        return android.text.TextUtils.join(",", conflicts);
+    }
+
+    private static boolean isSettingEnabled(String namespace, String key) {
+        String v = readSetting(namespace, key);
+        if (v == null) return false;
+        String t = v.trim();
+        return "1".equals(t) || "true".equalsIgnoreCase(t);
+    }
+
+    private static String readSetting(String namespace, String key) {
+        Process p = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"settings", "get", namespace, key});
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line = br.readLine();
+                p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
+                if (line == null) return null;
+                String t = line.trim();
+                if (t.isEmpty() || "null".equalsIgnoreCase(t)) return null;
+                return t;
+            }
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -114,8 +231,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         sb.append("Shizuku Service UID: ").append(uid)
                 .append(uid == 0 ? " (root)" : (uid == 2000 ? " (shell)" : " (other)")).append("\n");
         sb.append("Gesture Enabled: ").append(gestureEnabled.get())
-                .append(", Mode: ").append(activeGestureType).append("\n");
+                .append(", Mode: ").append(activeGestureType)
+                .append(", Gesture2 Mode: ").append(activeGestureType2).append("\n");
+        sb.append("System Conflicts: ").append(getSystemGestureConflicts()).append("\n");
         sb.append("Detector Status: ").append(lastGestureStatus).append("\n");
+        sb.append("Display Rotation: ").append(getCurrentDisplayRotation() * 90).append(" deg\n");
         sb.append("Selected Touch Device: ").append(lastGestureDevice).append("\n");
         if (lastGestureError != null && !lastGestureError.isEmpty()) {
             sb.append("Last Gesture Error: ").append(lastGestureError).append("\n");
@@ -220,13 +340,16 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 boolean[] slotHasCurX = new boolean[10];
                 boolean[] slotHasCurY = new boolean[10];
                 long holdStartMs = 0L;
+                int prevActiveCount = 0;
+                int cachedRotation = 0;
+                long lastRotationCheckMs = 0L;
                 float[] strokeX = new float[256];
                 float[] strokeY = new float[256];
                 int strokeCount = 0;
                 boolean recordingCustomStroke = false;
 
                 String line;
-                while (gestureEnabled.get() && (line = br.readLine()) != null) {
+                while ((gestureEnabled.get() || touchTrackingForRecording) && (line = br.readLine()) != null) {
                     String trimmed = line.trim();
                     if (trimmed.contains("could not open") || trimmed.contains("Permission denied")) {
                         lastGestureError = trimmed;
@@ -270,32 +393,91 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             }
                         }
 
-                        int mode = activeGestureType;
-                        if (mode <= 0) continue;
+                        int mode1 = activeGestureType;
+                        int mode2 = activeGestureType2;
+                        boolean wantTouches = touchTrackingForRecording;
+                        if (mode1 <= 0 && mode2 <= 0 && !wantTouches) continue;
 
+                        long now = SystemClock.elapsedRealtime();
                         int activeCount = 0;
+                        for (int s = 0; s < 10; s++) {
+                            if (slotActive[s]) activeCount++;
+                        }
+                        // Refresh display rotation once at the start of a new touch gesture (0 overhead during swipes/idle)
+                        if (activeCount > 0 && (prevActiveCount == 0 || (now - lastRotationCheckMs > 800L))) {
+                            cachedRotation = getCurrentDisplayRotation();
+                            lastRotationCheckMs = now;
+                        }
+                        prevActiveCount = activeCount;
+
+                        final int rot = cachedRotation;
+
+                        // Publish live normalized screen-space touch points so Show Screen Touches renders into the recorded MP4
+                        if (wantTouches) {
+                            float fMaxX = Math.max(1f, (float) maxX);
+                            float fMaxY = Math.max(1f, (float) maxY);
+                            for (int s = 0; s < 10; s++) {
+                                if (slotActive[s] && slotHasCurX[s] && slotHasCurY[s]) {
+                                    float px = slotCurX[s];
+                                    float py = slotCurY[s];
+                                    float nx, ny;
+                                    if (rot == 1) {
+                                        nx = py / fMaxY;
+                                        ny = (fMaxX - px) / fMaxX;
+                                    } else if (rot == 2) {
+                                        nx = (fMaxX - px) / fMaxX;
+                                        ny = (fMaxY - py) / fMaxY;
+                                    } else if (rot == 3) {
+                                        nx = (fMaxY - py) / fMaxY;
+                                        ny = px / fMaxX;
+                                    } else {
+                                        nx = px / fMaxX;
+                                        ny = py / fMaxY;
+                                    }
+                                    liveTouchNormX[s] = Math.max(0f, Math.min(1f, nx));
+                                    liveTouchNormY[s] = Math.max(0f, Math.min(1f, ny));
+                                    liveTouchActive[s] = true;
+                                } else {
+                                    liveTouchActive[s] = false;
+                                }
+                            }
+                        }
+
+                        if (!gestureEnabled.get() || (mode1 <= 0 && mode2 <= 0)) continue;
+
+                        final int effThreshX = (rot == 1 || rot == 3) ? threshY : threshX;
+                        final int effThreshY = (rot == 1 || rot == 3) ? threshX : threshY;
+
                         int downCnt = 0, upCnt = 0, rightCnt = 0, leftCnt = 0, stillCnt = 0;
                         for (int s = 0; s < 10; s++) {
                             if (!slotActive[s]) continue;
-                            activeCount++;
-                            int dx = slotStartSet[s] ? (slotCurX[s] - slotStartX[s]) : 0;
-                            int dy = slotStartSet[s] ? (slotCurY[s] - slotStartY[s]) : 0;
-                            if (dy > threshY && Math.abs(dy) > Math.abs(dx)) downCnt++;
-                            if (dy < -threshY && Math.abs(dy) > Math.abs(dx)) upCnt++;
-                            if (dx > threshX && Math.abs(dx) > Math.abs(dy)) rightCnt++;
-                            if (dx < -threshX && Math.abs(dx) > Math.abs(dy)) leftCnt++;
+                            int dxRaw = slotStartSet[s] ? (slotCurX[s] - slotStartX[s]) : 0;
+                            int dyRaw = slotStartSet[s] ? (slotCurY[s] - slotStartY[s]) : 0;
+                            int dx, dy;
+                            if (rot == 1) { // ROTATION_90 (CCW 90 deg)
+                                dx = dyRaw;
+                                dy = -dxRaw;
+                            } else if (rot == 2) { // ROTATION_180
+                                dx = -dxRaw;
+                                dy = -dyRaw;
+                            } else if (rot == 3) { // ROTATION_270 (CW 90 deg)
+                                dx = -dyRaw;
+                                dy = dxRaw;
+                            } else { // ROTATION_0
+                                dx = dxRaw;
+                                dy = dyRaw;
+                            }
+                            if (dy > effThreshY && Math.abs(dy) > Math.abs(dx)) downCnt++;
+                            if (dy < -effThreshY && Math.abs(dy) > Math.abs(dx)) upCnt++;
+                            if (dx > effThreshX && Math.abs(dx) > Math.abs(dy)) rightCnt++;
+                            if (dx < -effThreshX && Math.abs(dx) > Math.abs(dy)) leftCnt++;
                             if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
                         }
 
-                        boolean triggered = false;
-                        long now = SystemClock.elapsedRealtime();
+                        boolean trig1 = matchesDirectionalGesture(mode1, activeCount, downCnt, upCnt, rightCnt, leftCnt);
+                        boolean trig2 = matchesDirectionalGesture(mode2, activeCount, downCnt, upCnt, rightCnt, leftCnt);
 
-                        if (mode == 1 && activeCount >= 3 && downCnt >= 3) triggered = true;
-                        else if (mode == 2 && activeCount >= 3 && rightCnt >= 3) triggered = true;
-                        else if (mode == 3 && activeCount >= 3 && leftCnt >= 3) triggered = true;
-                        else if (mode == 4 && activeCount >= 3 && upCnt >= 3) triggered = true;
-                        else if (mode == 6 && activeCount >= 4 && downCnt >= 4) triggered = true;
-                        else if (mode == 7) {
+                        if (mode1 == 7 || mode2 == 7) {
                             float[] pat = customGesturePattern;
                             int reqFingers = customGestureFingers;
                             if (pat != null) {
@@ -304,8 +486,24 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                     int cnt = 0;
                                     for (int s = 0; s < 10; s++) {
                                         if (slotActive[s] && slotHasCurX[s] && slotHasCurY[s]) {
-                                            sumX += slotCurX[s];
-                                            sumY += slotCurY[s];
+                                            float px = slotCurX[s];
+                                            float py = slotCurY[s];
+                                            float sx, sy;
+                                            if (rot == 1) {
+                                                sx = py;
+                                                sy = maxX - px;
+                                            } else if (rot == 2) {
+                                                sx = maxX - px;
+                                                sy = maxY - py;
+                                            } else if (rot == 3) {
+                                                sx = maxY - py;
+                                                sy = px;
+                                            } else {
+                                                sx = px;
+                                                sy = py;
+                                            }
+                                            sumX += sx;
+                                            sumY += sy;
                                             cnt++;
                                         }
                                     }
@@ -328,41 +526,57 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                         float[] drawn = GestureShapeUtil.normalize(strokeX, strokeY, strokeCount);
                                         float sim = GestureShapeUtil.similarity(drawn, pat);
                                         if (sim >= minSim) {
-                                            triggered = true;
+                                            if (mode1 == 7) trig1 = true;
+                                            else if (mode2 == 7) trig2 = true;
                                         }
                                     }
                                     strokeCount = 0;
                                 }
                             }
                         }
-                        else if (mode == 5) {
+
+                        if (mode1 == 5 || mode2 == 5) {
+                            final boolean holdFor1 = (mode1 == 5);
                             if (activeCount >= 3 && stillCnt >= 3) {
                                 if (holdStartMs == 0L) {
                                     holdStartMs = now;
-                                    java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
+                                    java.util.concurrent.ScheduledFuture<?> oldF = holdFor1 ? pendingHoldFuture : pendingHoldFuture2;
                                     if (oldF != null) oldF.cancel(false);
-                                    pendingHoldFuture = holdTimer.schedule(() -> {
-                                        if (gestureEnabled.get() && activeGestureType == 5) {
+                                    java.util.concurrent.ScheduledFuture<?> nextF = holdTimer.schedule(() -> {
+                                        long fireNow = SystemClock.elapsedRealtime();
+                                        if (!gestureEnabled.get() || (fireNow - lastGlobalTriggerMs <= 1500L)) return;
+                                        if (holdFor1 && activeGestureType == 5) {
+                                            lastGlobalTriggerMs = fireNow;
                                             IGestureCallback cb = gestureCallback;
+                                            if (cb != null) {
+                                                try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
+                                            }
+                                        } else if (!holdFor1 && activeGestureType2 == 5) {
+                                            lastGlobalTriggerMs = fireNow;
+                                            IGestureCallback cb = gestureCallback2;
                                             if (cb != null) {
                                                 try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
                                             }
                                         }
                                     }, 420L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                                    if (holdFor1) pendingHoldFuture = nextF;
+                                    else pendingHoldFuture2 = nextF;
                                 }
                             } else {
                                 holdStartMs = 0L;
-                                java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
-                                if (oldF != null) { oldF.cancel(false); pendingHoldFuture = null; }
+                                java.util.concurrent.ScheduledFuture<?> oldF = holdFor1 ? pendingHoldFuture : pendingHoldFuture2;
+                                if (oldF != null) { oldF.cancel(false); }
+                                if (holdFor1) pendingHoldFuture = null;
+                                else pendingHoldFuture2 = null;
                             }
                         }
 
-                        if (triggered && (now - lastGlobalTriggerMs > 1500L)) {
+                        if ((trig1 || trig2) && (now - lastGlobalTriggerMs > 1500L)) {
                             lastGlobalTriggerMs = now;
                             for (int s = 0; s < 10; s++) {
                                 slotStartSet[s] = false;
                             }
-                            IGestureCallback cb = gestureCallback;
+                            IGestureCallback cb = trig1 ? gestureCallback : gestureCallback2;
                             if (cb != null) {
                                 try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
                             }
@@ -378,6 +592,15 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 try { p.destroy(); } catch (Throwable ignored) {}
             }
         }
+    }
+
+    private static boolean matchesDirectionalGesture(int mode, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
+        if (mode == 1) return activeCount >= 3 && downCnt >= 3;
+        if (mode == 2) return activeCount >= 3 && rightCnt >= 3;
+        if (mode == 3) return activeCount >= 3 && leftCnt >= 3;
+        if (mode == 4) return activeCount >= 3 && upCnt >= 3;
+        if (mode == 6) return activeCount >= 4 && downCnt >= 4;
+        return false;
     }
 
     /**
@@ -488,6 +711,47 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         int comma = rest.indexOf(',');
         if (comma > 0) rest = rest.substring(0, comma).trim();
         try { return Integer.parseInt(rest); } catch (Throwable ignored) { return 0; }
+    }
+
+    private static int getCurrentDisplayRotation() {
+        try {
+            if (cachedWmForRotation == null || cachedRotationMethod == null) {
+                IBinder binder = (IBinder) Class.forName("android.os.ServiceManager")
+                        .getMethod("getService", String.class).invoke(null, "window");
+                if (binder == null) return 0;
+                Object wm = Class.forName("android.view.IWindowManager$Stub")
+                        .getMethod("asInterface", IBinder.class).invoke(null, binder);
+                if (wm == null) return 0;
+                Method m = null;
+                int argCount = 0;
+                try {
+                    m = wm.getClass().getMethod("getDefaultDisplayRotation");
+                    argCount = 0;
+                } catch (NoSuchMethodException ignored) {
+                    try {
+                        m = wm.getClass().getMethod("getDisplayRotation", int.class);
+                        argCount = 1;
+                    } catch (NoSuchMethodException ignored2) {
+                        m = wm.getClass().getMethod("getRotation");
+                        argCount = 0;
+                    }
+                }
+                cachedWmForRotation = wm;
+                cachedRotationMethod = m;
+                cachedRotationMethodArgs = argCount;
+            }
+            Object res = (cachedRotationMethodArgs == 1)
+                    ? cachedRotationMethod.invoke(cachedWmForRotation, 0)
+                    : cachedRotationMethod.invoke(cachedWmForRotation);
+            if (res instanceof Integer) {
+                int r = (Integer) res;
+                return (r >= 0 && r <= 3) ? r : 0;
+            }
+        } catch (Throwable ignored) {
+            cachedWmForRotation = null;
+            cachedRotationMethod = null;
+        }
+        return 0;
     }
 
     private static int parseHex(String s) {
@@ -789,9 +1053,18 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaCodec audioCodec = null;
 
         int prevShowTouches = -1;
+        boolean startedTempTouchTracker = false;
         if (showTouches) {
             prevShowTouches = readShowTouches();
             setShowTouches(1);
+            java.util.Arrays.fill(liveTouchActive, false);
+            touchTrackingForRecording = true;
+            if (gestureProcesses.isEmpty()) {
+                startedTempTouchTracker = true;
+                Thread launcher = new Thread(this::launchGestureDetectors, "SecureRecTouchTracker");
+                gestureThreads.add(launcher);
+                launcher.start();
+            }
         }
 
         int videoTrackIndex = -1;
@@ -847,7 +1120,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 audioThread.start();
             }
 
-            useHardwareCanvas = drawFrameAspectFit(inputSurface, firstCapture.bitmap, srcCrop, encW, encH, paint, true);
+            useHardwareCanvas = drawFrameAspectFit(inputSurface, firstCapture.bitmap, srcCrop, encW, encH, paint, true, showTouches);
             firstCapture.close();
             firstCapture = null;
             recordedFrames++;
@@ -870,7 +1143,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 RawCapture raw = captureRaw();
                 if (raw != null && raw.bitmap != null) {
                     try {
-                        useHardwareCanvas = drawFrameAspectFit(inputSurface, raw.bitmap, srcCrop, encW, encH, paint, useHardwareCanvas);
+                        useHardwareCanvas = drawFrameAspectFit(inputSurface, raw.bitmap, srcCrop, encW, encH, paint, useHardwareCanvas, showTouches);
                         recordedFrames++;
                     } finally {
                         raw.close();
@@ -900,6 +1173,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         } finally {
             recording.set(false);
             paused.set(false);
+            touchTrackingForRecording = false;
+            java.util.Arrays.fill(liveTouchActive, false);
+            if (startedTempTouchTracker && !gestureEnabled.get()) {
+                stopAllGestureProcesses();
+            }
             if (showTouches && prevShowTouches >= 0) {
                 setShowTouches(prevShowTouches);
             }
@@ -1014,7 +1292,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
      * Aspect-fit centered drawing: preserves proper proportions with clean black letterboxing
      * if screen rotates mid-recording, while staying GPU-to-GPU via lockHardwareCanvas().
      */
-    private static boolean drawFrameAspectFit(Surface surface, Bitmap bmp, Rect srcCrop, int encW, int encH, Paint paint, boolean tryHw) {
+    private boolean drawFrameAspectFit(Surface surface, Bitmap bmp, Rect srcCrop, int encW, int encH, Paint paint, boolean tryHw, boolean showTouches) {
         int bw = (srcCrop != null) ? srcCrop.width() : bmp.getWidth();
         int bh = (srcCrop != null) ? srcCrop.height() : bmp.getHeight();
         RectF dst = computeAspectFitRect(bw, bh, encW, encH);
@@ -1026,6 +1304,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 try {
                     if (needsLetterbox) canvas.drawColor(Color.BLACK);
                     canvas.drawBitmap(bmp, srcCrop, dst, paint);
+                    if (showTouches) drawTouchIndicators(canvas, bmp, srcCrop, dst, encW, encH);
                 } finally {
                     surface.unlockCanvasAndPost(canvas);
                 }
@@ -1043,6 +1322,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 try {
                     if (needsLetterbox) canvas.drawColor(Color.BLACK);
                     canvas.drawBitmap(swBmp, srcCrop, dst, paint);
+                    if (showTouches) drawTouchIndicators(canvas, swBmp, srcCrop, dst, encW, encH);
                 } finally {
                     surface.unlockCanvasAndPost(canvas);
                 }
@@ -1051,6 +1331,40 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             }
         }
         return false;
+    }
+
+    private void drawTouchIndicators(Canvas canvas, Bitmap bmp, Rect srcCrop, RectF dst, int encW, int encH) {
+        int bmpW = bmp.getWidth();
+        int bmpH = bmp.getHeight();
+        if (bmpW <= 0 || bmpH <= 0) return;
+
+        float radius = Math.max(14f, Math.min(encW, encH) * 0.022f);
+        if (Math.abs(radius - lastTouchPaintRadius) > 0.5f) {
+            lastTouchPaintRadius = radius;
+            touchShadowPaint.setStrokeWidth(Math.max(2.5f, radius * 0.16f));
+            touchRingPaint.setStrokeWidth(Math.max(2f, radius * 0.12f));
+        }
+
+        for (int s = 0; s < 10; s++) {
+            if (!liveTouchActive[s]) continue;
+            float bx = liveTouchNormX[s] * bmpW;
+            float by = liveTouchNormY[s] * bmpH;
+            float vx, vy;
+            if (srcCrop != null) {
+                if (bx < srcCrop.left - radius || bx > srcCrop.right + radius
+                        || by < srcCrop.top - radius || by > srcCrop.bottom + radius) {
+                    continue;
+                }
+                vx = dst.left + ((bx - srcCrop.left) / Math.max(1f, (float) srcCrop.width())) * dst.width();
+                vy = dst.top + ((by - srcCrop.top) / Math.max(1f, (float) srcCrop.height())) * dst.height();
+            } else {
+                vx = dst.left + (bx / bmpW) * dst.width();
+                vy = dst.top + (by / bmpH) * dst.height();
+            }
+            canvas.drawCircle(vx, vy, radius + 1.5f, touchShadowPaint);
+            canvas.drawCircle(vx, vy, radius, touchFillPaint);
+            canvas.drawCircle(vx, vy, radius, touchRingPaint);
+        }
     }
 
     private static RectF computeAspectFitRect(int srcW, int srcH, int dstW, int dstH) {
