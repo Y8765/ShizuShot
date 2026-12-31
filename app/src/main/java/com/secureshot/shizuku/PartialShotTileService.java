@@ -13,7 +13,7 @@ public class PartialShotTileService extends TileService {
         Tile t = getQsTile();
         if (t != null) {
             t.setState(Tile.STATE_INACTIVE);
-            t.setLabel("צילום מסך חלקי");
+            t.setLabel(getString(R.string.shortcut_partial));
             t.updateTile();
         }
         CaptureController.get().prewarm(this);

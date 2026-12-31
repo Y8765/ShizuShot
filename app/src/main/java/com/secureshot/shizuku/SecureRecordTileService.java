@@ -14,7 +14,7 @@ public class SecureRecordTileService extends TileService {
         if (t != null) {
             boolean rec = CaptureController.get().isRecording();
             t.setState(rec ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-            t.setLabel(rec ? "עצור הקלטה" : "הקלטה מאובטחת");
+            t.setLabel(getString(rec ? R.string.card_record_stop : R.string.shortcut_record));
             t.updateTile();
         }
         CaptureController.get().prewarm(this);
@@ -27,7 +27,7 @@ public class SecureRecordTileService extends TileService {
             Tile t = getQsTile();
             if (t != null) {
                 t.setState(Tile.STATE_INACTIVE);
-                t.setLabel("הקלטה מאובטחת");
+                t.setLabel(getString(R.string.shortcut_record));
                 t.updateTile();
             }
             return;

@@ -165,8 +165,8 @@ public final class OverlayHelper {
                 frame.addView(thumbClip, new FrameLayout.LayoutParams(previewW - pad * 2, previewH - pad * 2));
                 root.addView(frame, new LinearLayout.LayoutParams(previewW, previewH));
 
-                // Translucent dark-glass stacked pills ("ערוך" and "שתף")
-                TextView editPill = makePreviewPill(appCtx, "ערוך");
+                // Translucent dark-glass stacked pills (Edit, Share, Delete)
+                TextView editPill = makePreviewPill(appCtx, appCtx.getString(R.string.action_edit));
                 LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
                 p1Lp.topMargin = dp(appCtx, 8);
                 editPill.setOnClickListener(v -> {
@@ -175,7 +175,7 @@ public final class OverlayHelper {
                 });
                 root.addView(editPill, p1Lp);
 
-                TextView sharePill = makePreviewPill(appCtx, "שתף");
+                TextView sharePill = makePreviewPill(appCtx, appCtx.getString(R.string.action_share));
                 LinearLayout.LayoutParams p2Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
                 p2Lp.topMargin = dp(appCtx, 6);
                 sharePill.setOnClickListener(v -> {
@@ -184,7 +184,7 @@ public final class OverlayHelper {
                 });
                 root.addView(sharePill, p2Lp);
 
-                TextView deletePill = makePreviewPill(appCtx, "מחק");
+                TextView deletePill = makePreviewPill(appCtx, appCtx.getString(R.string.action_delete));
                 deletePill.setTextColor(0xFFFF7A6E);
                 LinearLayout.LayoutParams p3Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
                 p3Lp.topMargin = dp(appCtx, 6);
@@ -192,7 +192,7 @@ public final class OverlayHelper {
                     dismissPreview(appCtx);
                     try {
                         appCtx.getContentResolver().delete(mediaUri, null, null);
-                        android.widget.Toast.makeText(appCtx, "צילום המסך נמחק", android.widget.Toast.LENGTH_SHORT).show();
+                        android.widget.Toast.makeText(appCtx, appCtx.getString(R.string.toast_screenshot_deleted), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {}
                 });
                 root.addView(deletePill, p3Lp);
@@ -468,7 +468,7 @@ public final class OverlayHelper {
             header.addView(headerSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
             TextView status = new TextView(appCtx);
-            status.setText(lastPaused ? "הקלטת המסך הושהתה" : "מקליט...");
+            status.setText(lastPaused ? appCtx.getString(R.string.rec_status_paused) : appCtx.getString(R.string.rec_status_active));
             status.setTextColor(Color.WHITE);
             status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             status.setTypeface(null, Typeface.BOLD);
@@ -647,7 +647,7 @@ public final class OverlayHelper {
             }
             if (expandedTimerText != null) expandedTimerText.setText(formatted);
             if (expandedStatusText != null) {
-                expandedStatusText.setText(paused ? "הקלטת המסך הושהתה" : "מקליט...");
+                expandedStatusText.setText(paused ? expandedStatusText.getContext().getString(R.string.rec_status_paused) : expandedStatusText.getContext().getString(R.string.rec_status_active));
             }
             if (expandedDot != null) {
                 ((GradientDrawable) expandedDot.getBackground()).setColor(paused ? 0xFFFFB300 : 0xFFF54E3B);
@@ -750,12 +750,12 @@ public final class OverlayHelper {
                     dismissSavedBanner(appCtx);
                     try {
                         appCtx.getContentResolver().delete(videoUri, null, null);
-                        android.widget.Toast.makeText(appCtx, "ההקלטה נמחקה", android.widget.Toast.LENGTH_SHORT).show();
+                        android.widget.Toast.makeText(appCtx, appCtx.getString(R.string.toast_recording_deleted), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Throwable ignored) {}
                 });
                 banner.addView(delBtn, new LinearLayout.LayoutParams(dp(appCtx, 42), dp(appCtx, 42)));
 
-                // Center: "שמור ב״תמונות״" + "הקש כדי להציג"
+                // Center: Saved to Photos + Tap to view
                 LinearLayout textCol = new LinearLayout(appCtx);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 textCol.setGravity(Gravity.END);
@@ -764,14 +764,14 @@ public final class OverlayHelper {
                 tcLp.rightMargin = dp(appCtx, 14);
 
                 TextView title = new TextView(appCtx);
-                title.setText("שמור ב\"תמונות\"");
+                title.setText(appCtx.getString(R.string.banner_saved_photos));
                 title.setTextColor(Color.WHITE);
                 title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
                 title.setTypeface(null, Typeface.BOLD);
                 textCol.addView(title);
 
                 TextView sub = new TextView(appCtx);
-                sub.setText("הקש כדי להציג");
+                sub.setText(appCtx.getString(R.string.banner_tap_to_view));
                 sub.setTextColor(0xAAFFFFFF);
                 sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 textCol.addView(sub);
@@ -924,7 +924,7 @@ public final class OverlayHelper {
             send.setType(mimeType);
             send.putExtra(Intent.EXTRA_STREAM, uri);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(send, "שתף");
+            Intent chooser = Intent.createChooser(send, ctx.getString(R.string.action_share));
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(chooser);
         } catch (Throwable ignored) {}

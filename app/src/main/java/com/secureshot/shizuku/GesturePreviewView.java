@@ -152,7 +152,7 @@ public class GesturePreviewView extends View {
         c.drawCircle(phoneRect.centerX(), phoneRect.top + dp(10), dp(3), cameraPaint);
 
         if (gestureType <= 0) {
-            c.drawText("מחווה כבויה", phoneRect.centerX(), phoneRect.centerY() + dp(4), textPaint);
+            c.drawText(getContext().getString(R.string.gesture_preview_off), phoneRect.centerX(), phoneRect.centerY() + dp(4), textPaint);
             return;
         }
 
@@ -170,7 +170,7 @@ public class GesturePreviewView extends View {
 
         if (gestureType == 7) {
             if (customPattern == null) {
-                c.drawText("צייר מחווה אישית", phoneRect.centerX(), phoneRect.centerY() + dp(4), textPaint);
+                c.drawText(getContext().getString(R.string.gesture_preview_draw), phoneRect.centerX(), phoneRect.centerY() + dp(4), textPaint);
                 return;
             }
             int pts = GestureShapeUtil.NUM_POINTS;

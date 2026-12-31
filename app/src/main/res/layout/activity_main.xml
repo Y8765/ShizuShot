@@ -81,7 +81,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="כולל עקיפת מסכים מוגנים וגלישה בסתר"
+                            android:text="@string/app_description"
                             android:textColor="@color/oplus_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -235,7 +235,7 @@
                             android:layout_marginTop="2dp"
                             android:maxLines="1"
                             android:ellipsize="end"
-                            android:text="1080p · סאונד מערכת"
+                            android:text="@string/card_record_title"
                             android:textColor="@color/oplus_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -410,7 +410,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="3 אצבעות ימינה ← צילום מלא"
+                                android:text="@string/g_3f_right"
                                 android:textColor="@color/oplus_text_secondary"
                                 android:textSize="12sp" />
                         </LinearLayout>

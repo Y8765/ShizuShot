@@ -96,7 +96,7 @@ public class GalleryActivity extends AppCompatActivity {
     }
 
     private void showItemActions(MediaItem it) {
-        String[] actions = {"פתח", "שתף", "מחק"};
+        String[] actions = {getString(R.string.action_open), getString(R.string.action_share), getString(R.string.action_delete)};
         new MaterialAlertDialogBuilder(this)
                 .setTitle(it.name)
                 .setItems(actions, (d, which) -> {
@@ -107,10 +107,10 @@ public class GalleryActivity extends AppCompatActivity {
                     } else if (which == 2) {
                         try {
                             getContentResolver().delete(it.uri, null, null);
-                            Toast.makeText(this, "נמחק מהגלריה", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
                             loadMedia();
                         } catch (Throwable t) {
-                            Toast.makeText(this, "שגיאה במחיקה", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, R.string.toast_delete_error, Toast.LENGTH_SHORT).show();
                         }
                     }
                 }).show();
@@ -131,7 +131,7 @@ public class GalleryActivity extends AppCompatActivity {
                 i.setType("image/*");
                 startActivity(i);
             } catch (Throwable ignored) {
-                Toast.makeText(this, "תיקיית השמירה: " + Prefs.getImageRelativePath(this), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.toast_save_folder, Prefs.getImageRelativePath(this)), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -154,7 +154,7 @@ public class GalleryActivity extends AppCompatActivity {
                 items.clear();
                 items.addAll(finalItems);
                 adapter.notifyDataSetChanged();
-                subtitle.setText(finalItems.size() + " פריטים · " + Prefs.getImageRelativePath(this));
+                subtitle.setText(getString(R.string.gallery_items_count, finalItems.size(), Prefs.getImageRelativePath(this)));
                 emptyView.setVisibility(finalItems.isEmpty() ? View.VISIBLE : View.GONE);
                 grid.setVisibility(finalItems.isEmpty() ? View.GONE : View.VISIBLE);
             });

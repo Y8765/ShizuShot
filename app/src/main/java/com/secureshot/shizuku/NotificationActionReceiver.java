@@ -28,7 +28,7 @@ public class NotificationActionReceiver extends BroadcastReceiver {
             if (uriStr != null) {
                 try {
                     context.getContentResolver().delete(Uri.parse(uriStr), null, null);
-                    Toast.makeText(context, "נמחק מהגלריה", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(context, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
                 } catch (Throwable ignored) {}
             }
             if (notifId != -1) {

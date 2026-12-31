@@ -441,7 +441,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(i);
         } catch (Throwable t) {
-            Toast.makeText(this, "תיקיית השמירה: " + Prefs.getImageRelativePath(this), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.toast_save_folder, Prefs.getImageRelativePath(this)), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -589,12 +589,17 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         });
 
         findViewById(R.id.row_save_folder).setOnClickListener(v -> {
-            String[] presets = {"Screenshots (ברירת מחדל)", "SecureShot (תיקייה ייעודית)", "DCIM/SecureShot", "תיקייה מותאמת אישית..."};
-            String[] vals = {"Screenshots", "SecureShot", "DCIM/SecureShot", ""};
+            String[] presets = {
+                    getString(R.string.folder_preset_default),
+                    getString(R.string.folder_preset_dedicated),
+                    "DCIM/ShizuShot",
+                    getString(R.string.folder_preset_custom)
+            };
+            String[] vals = {"Screenshots", "ShizuShot", "DCIM/ShizuShot", ""};
             String cur = Prefs.getSaveFolder(this);
-            int checked = cur.equals("Screenshots") ? 0 : (cur.equals("SecureShot") ? 1 : (cur.equals("DCIM/SecureShot") ? 2 : 3));
+            int checked = cur.equals("Screenshots") ? 0 : (cur.equals("ShizuShot") || cur.equals("SecureShot") ? 1 : (cur.equals("DCIM/ShizuShot") || cur.equals("DCIM/SecureShot") ? 2 : 3));
             new MaterialAlertDialogBuilder(this)
-                    .setTitle("תיקיית יעד לשמירה")
+                    .setTitle(R.string.dlg_save_folder_title)
                     .setSingleChoiceItems(presets, checked, (d, which) -> {
                         d.dismiss();
                         if (which < 3) {
@@ -603,7 +608,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                         } else {
                             android.widget.EditText et = new android.widget.EditText(this);
                             et.setText(cur);
-                            et.setHint("לדוגמה: MySecureCaptures");
+                            et.setHint(R.string.folder_hint_example);
                             int pad = dp(20);
                             et.setPadding(pad, pad, pad, pad);
                             new MaterialAlertDialogBuilder(this)

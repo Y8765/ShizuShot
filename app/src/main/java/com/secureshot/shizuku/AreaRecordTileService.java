@@ -14,7 +14,7 @@ public class AreaRecordTileService extends TileService {
         if (t != null) {
             boolean rec = CaptureController.get().isRecording();
             t.setState(rec ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-            t.setLabel(rec ? "עצור הקלטה" : "הקלטת מסך חלקית");
+            t.setLabel(getString(rec ? R.string.card_record_stop : R.string.shortcut_area_record));
             t.updateTile();
         }
         CaptureController.get().prewarm(this);
@@ -27,7 +27,7 @@ public class AreaRecordTileService extends TileService {
             Tile t = getQsTile();
             if (t != null) {
                 t.setState(Tile.STATE_INACTIVE);
-                t.setLabel("הקלטת מסך חלקית");
+                t.setLabel(getString(R.string.shortcut_area_record));
                 t.updateTile();
             }
             return;

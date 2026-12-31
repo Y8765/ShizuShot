@@ -75,7 +75,7 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
 
         btnShizuku.setOnClickListener(v -> {
             if (!Shizuku.pingBinder()) {
-                Toast.makeText(this, "הפעל קודם את אפליקציית Shizuku", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, R.string.toast_start_shizuku_first, Toast.LENGTH_LONG).show();
                 Intent launch = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
                 if (launch == null) {
                     launch = getPackageManager().getLaunchIntentForPackage("af.shizuku.plus.api");

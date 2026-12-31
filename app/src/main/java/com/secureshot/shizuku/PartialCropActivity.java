@@ -192,7 +192,7 @@ public class PartialCropActivity extends AppCompatActivity {
         }
         Bitmap result = cropView.extractCropped(sourceBitmap);
         if (result == null) {
-            Toast.makeText(this, "בחר אזור גדול יותר", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.crop_too_small, Toast.LENGTH_SHORT).show();
             return;
         }
         boolean transparent = (cropView.mode != MODE_RECT);

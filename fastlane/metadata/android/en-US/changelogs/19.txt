@@ -1,0 +1,3 @@
+ShizuShot v3.6.5:
+- Fixed hardcoded Hebrew strings in the floating preview card, notifications, quick settings tiles, and folder picker so all UI follows the selected language
+- Improved multi-finger gesture detection on Samsung Galaxy S25 Ultra and S-Pen devices (smart touchscreen selection and Protocol B event ordering)

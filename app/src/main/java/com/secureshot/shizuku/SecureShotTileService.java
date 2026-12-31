@@ -13,7 +13,7 @@ public class SecureShotTileService extends TileService {
         Tile t = getQsTile();
         if (t != null) {
             t.setState(Tile.STATE_INACTIVE);
-            t.setLabel("צילום מאובטח");
+            t.setLabel(getString(R.string.shortcut_shot));
             t.updateTile();
         }
         CaptureController.get().prewarm(this);

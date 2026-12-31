@@ -117,12 +117,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 int currentSlot = 0;
                 boolean[] slotActive = new boolean[10];
+                boolean[] slotStartSet = new boolean[10];
                 int[] slotStartX = new int[10];
                 int[] slotCurX = new int[10];
                 int[] slotStartY = new int[10];
                 int[] slotCurY = new int[10];
-                boolean[] slotHasX = new boolean[10];
-                boolean[] slotHasY = new boolean[10];
+                boolean[] slotHasCurX = new boolean[10];
+                boolean[] slotHasCurY = new boolean[10];
                 long holdStartMs = 0L;
                 long lastTriggerMs = 0L;
                 float[] strokeX = new float[256];
@@ -144,29 +145,30 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         } else if (code == 0x39) { // ABS_MT_TRACKING_ID
                             if (val == 0xffffffffL) {
                                 slotActive[currentSlot] = false;
-                                slotHasX[currentSlot] = false;
-                                slotHasY[currentSlot] = false;
+                                slotStartSet[currentSlot] = false;
+                                slotHasCurX[currentSlot] = false;
+                                slotHasCurY[currentSlot] = false;
                             } else {
                                 slotActive[currentSlot] = true;
-                                slotHasX[currentSlot] = false;
-                                slotHasY[currentSlot] = false;
+                                slotStartSet[currentSlot] = false;
                             }
                         } else if (code == 0x35) { // ABS_MT_POSITION_X
-                            int x = (int) val;
-                            slotCurX[currentSlot] = x;
-                            if (slotActive[currentSlot] && !slotHasX[currentSlot]) {
-                                slotStartX[currentSlot] = x;
-                                slotHasX[currentSlot] = true;
-                            }
+                            slotCurX[currentSlot] = (int) val;
+                            slotHasCurX[currentSlot] = true;
                         } else if (code == 0x36) { // ABS_MT_POSITION_Y
-                            int y = (int) val;
-                            slotCurY[currentSlot] = y;
-                            if (slotActive[currentSlot] && !slotHasY[currentSlot]) {
-                                slotStartY[currentSlot] = y;
-                                slotHasY[currentSlot] = true;
-                            }
+                            slotCurY[currentSlot] = (int) val;
+                            slotHasCurY[currentSlot] = true;
                         }
                     } else if (type == 0 && code == 0) { // EV_SYN SYN_REPORT
+                        // Snapshot starting coordinates on SYN_REPORT so event order (0035/0036 before or after 0039) never breaks tracking
+                        for (int s = 0; s < 10; s++) {
+                            if (slotActive[s] && !slotStartSet[s] && slotHasCurX[s] && slotHasCurY[s]) {
+                                slotStartX[s] = slotCurX[s];
+                                slotStartY[s] = slotCurY[s];
+                                slotStartSet[s] = true;
+                            }
+                        }
+
                         int mode = activeGestureType;
                         if (mode <= 0) continue;
 
@@ -175,8 +177,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         for (int s = 0; s < 10; s++) {
                             if (!slotActive[s]) continue;
                             activeCount++;
-                            int dx = slotHasX[s] ? (slotCurX[s] - slotStartX[s]) : 0;
-                            int dy = slotHasY[s] ? (slotCurY[s] - slotStartY[s]) : 0;
+                            int dx = slotStartSet[s] ? (slotCurX[s] - slotStartX[s]) : 0;
+                            int dy = slotStartSet[s] ? (slotCurY[s] - slotStartY[s]) : 0;
                             if (dy > threshY && Math.abs(dy) > Math.abs(dx)) downCnt++;
                             if (dy < -threshY && Math.abs(dy) > Math.abs(dx)) upCnt++;
                             if (dx > threshX && Math.abs(dx) > Math.abs(dy)) rightCnt++;
@@ -200,7 +202,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                     float sumX = 0f, sumY = 0f;
                                     int cnt = 0;
                                     for (int s = 0; s < 10; s++) {
-                                        if (slotActive[s] && slotHasX[s] && slotHasY[s]) {
+                                        if (slotActive[s] && slotHasCurX[s] && slotHasCurY[s]) {
                                             sumX += slotCurX[s];
                                             sumY += slotCurY[s];
                                             cnt++;
@@ -238,7 +240,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                     holdStartMs = now;
                                     java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
                                     if (oldF != null) oldF.cancel(false);
-                                    final long expectedStart = now;
                                     pendingHoldFuture = holdTimer.schedule(() -> {
                                         if (gestureEnabled.get() && activeGestureType == 5) {
                                             IGestureCallback cb = gestureCallback;
@@ -258,8 +259,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         if (triggered && (now - lastTriggerMs > 1500L)) {
                             lastTriggerMs = now;
                             for (int s = 0; s < 10; s++) {
-                                slotHasX[s] = false;
-                                slotHasY[s] = false;
+                                slotStartSet[s] = false;
                             }
                             IGestureCallback cb = gestureCallback;
                             if (cb != null) {
@@ -282,33 +282,103 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private static String[] findTouchscreenDevice() {
         try {
             Process p = Runtime.getRuntime().exec(new String[]{"getevent", "-p"});
+            String bestDev = null;
+            int bestMaxX = 0;
+            int bestMaxY = 0;
+            int bestScore = Integer.MIN_VALUE;
+            String bestName = "";
+
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String currentDev = null;
+                String currentName = "";
                 int maxX = 0;
                 int maxY = 0;
+                int maxSlots = 0;
+                boolean hasMtSlot = false;
+                boolean hasTrackingId = false;
+
                 String line;
                 while ((line = br.readLine()) != null) {
                     if (line.startsWith("add device")) {
                         if (currentDev != null && maxX > 0 && maxY > 0) {
-                            p.destroy();
-                            return new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY)};
+                            int score = scoreTouchDevice(currentName, maxX, maxY, hasMtSlot, hasTrackingId, maxSlots);
+                            Log.i(TAG, "Input candidate: " + currentDev + " name=" + currentName + " maxX=" + maxX + " maxY=" + maxY + " slots=" + maxSlots + " score=" + score);
+                            if (score > bestScore) {
+                                bestScore = score;
+                                bestDev = currentDev;
+                                bestMaxX = maxX;
+                                bestMaxY = maxY;
+                                bestName = currentName;
+                            }
                         }
                         int idx = line.indexOf("/dev/input/");
                         currentDev = idx >= 0 ? line.substring(idx).trim() : null;
+                        currentName = "";
                         maxX = 0;
                         maxY = 0;
+                        maxSlots = 0;
+                        hasMtSlot = false;
+                        hasTrackingId = false;
+                    } else if (line.contains("name:")) {
+                        int q1 = line.indexOf('"');
+                        int q2 = line.lastIndexOf('"');
+                        if (q1 >= 0 && q2 > q1) {
+                            currentName = line.substring(q1 + 1, q2);
+                        }
                     } else if (line.contains("0035") && line.contains("max ")) {
                         maxX = extractMaxVal(line);
                     } else if (line.contains("0036") && line.contains("max ")) {
                         maxY = extractMaxVal(line);
+                    } else if (line.contains("002f") && line.contains("max ")) {
+                        hasMtSlot = true;
+                        maxSlots = extractMaxVal(line);
+                    } else if (line.contains("0039") && line.contains("max ")) {
+                        hasTrackingId = true;
                     }
                 }
                 if (currentDev != null && maxX > 0 && maxY > 0) {
-                    return new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY)};
+                    int score = scoreTouchDevice(currentName, maxX, maxY, hasMtSlot, hasTrackingId, maxSlots);
+                    Log.i(TAG, "Input candidate: " + currentDev + " name=" + currentName + " maxX=" + maxX + " maxY=" + maxY + " slots=" + maxSlots + " score=" + score);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestDev = currentDev;
+                        bestMaxX = maxX;
+                        bestMaxY = maxY;
+                        bestName = currentName;
+                    }
                 }
+            }
+            if (bestDev != null) {
+                Log.i(TAG, "Selected touchscreen: " + bestDev + " (" + bestName + ") score=" + bestScore);
+                return new String[]{bestDev, String.valueOf(bestMaxX), String.valueOf(bestMaxY)};
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private static int scoreTouchDevice(String name, int maxX, int maxY, boolean hasMtSlot, boolean hasTrackingId, int maxSlots) {
+        String lower = name == null ? "" : name.toLowerCase(java.util.Locale.US);
+        int score = 0;
+        // Strongly penalize S-Pen / stylus / mouse / trackpad / virtual / fingerprint devices
+        if (lower.contains("pen") || lower.contains("stylus") || lower.contains("e-pen")
+                || lower.contains("mouse") || lower.contains("trackpad") || lower.contains("touchpad")
+                || lower.contains("keyboard") || lower.contains("fingerprint") || lower.contains("goodix_fp")
+                || lower.contains("uinput") || lower.contains("virtual") || lower.contains("hall")) {
+            score -= 1000;
+        }
+        // Strongly prefer real multitouch finger touchscreens (Samsung sec_touchscreen, FTS, Goodix, Synaptics, etc.)
+        if (lower.contains("sec_touchscreen")) score += 200;
+        else if (lower.contains("touchscreen") || lower.contains("touch_screen") || lower.contains("fts")
+                || lower.contains("synaptics") || lower.contains("goodix_ts") || lower.contains("novatek")
+                || lower.contains("nt36") || lower.contains("himax") || lower.contains("focaltech")
+                || lower.contains("ilitek") || lower.contains("atmel") || lower.contains("touch")) {
+            score += 100;
+        }
+        if (hasMtSlot) score += 80;
+        if (hasTrackingId) score += 60;
+        if (maxSlots >= 4) score += 40;
+        if (maxX >= 400 && maxY >= 400) score += 20;
+        return score;
     }
 
     private static int extractMaxVal(String line) {

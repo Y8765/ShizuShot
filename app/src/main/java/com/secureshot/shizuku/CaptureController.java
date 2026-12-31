@@ -179,11 +179,11 @@ public final class CaptureController {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
         NotificationChannel results = new NotificationChannel(
-                CHANNEL_RESULTS, "צילומי מסך והקלטות", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_RESULTS, ctx.getString(R.string.notif_channel_results), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(results);
 
         NotificationChannel ongoing = new NotificationChannel(
-                CHANNEL_ONGOING, "הקלטה פעילה", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ONGOING, ctx.getString(R.string.notif_channel_ongoing), NotificationManager.IMPORTANCE_LOW);
         nm.createNotificationChannel(ongoing);
     }
 
@@ -230,7 +230,7 @@ public final class CaptureController {
 
                 Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) {
-                    toast(appCtx, "שגיאה ביצירת קובץ בגלריה");
+                    toast(appCtx, appCtx.getString(R.string.toast_create_file_err));
                     return;
                 }
 
@@ -239,7 +239,7 @@ public final class CaptureController {
                 try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "rw")) {
                     if (pfd == null) {
                         cr.delete(uri, null, null);
-                        toast(appCtx, "לא ניתן לפתוח קובץ לכתיבה");
+                        toast(appCtx, appCtx.getString(R.string.toast_open_file_err));
                         return;
                     }
                     result = svc.captureToFd(pfd, asJpeg, crop[0], crop[1], crop[2], crop[3]);
@@ -258,11 +258,11 @@ public final class CaptureController {
                 } else {
                     Log.e(TAG, "takeScreenshot failed: " + result);
                     cr.delete(uri, null, null);
-                    toast(appCtx, "הצילום נכשל: " + result);
+                    toast(appCtx, appCtx.getString(R.string.toast_capture_failed, result));
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "takeScreenshot error", t);
-                toast(appCtx, "שגיאה: " + t.getMessage());
+                toast(appCtx, appCtx.getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
                 if (onDone != null) mainHandler.post(onDone);
             }
@@ -290,11 +290,11 @@ public final class CaptureController {
                     i.putExtra(PartialCropActivity.EXTRA_FOR_RECORDING, forRecording);
                     appCtx.startActivity(i);
                 } else {
-                    toast(appCtx, "לכידת המסך נכשלה: " + result);
+                    toast(appCtx, appCtx.getString(R.string.toast_capture_failed, result));
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "captureForPartial error", t);
-                toast(appCtx, "שגיאה: " + t.getMessage());
+                toast(appCtx, appCtx.getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
                 if (onDone != null) mainHandler.post(onDone);
             }
@@ -334,7 +334,7 @@ public final class CaptureController {
                 postSavedNotification(appCtx, uri, mime, thumb, false);
             } catch (Throwable t) {
                 Log.e(TAG, "saveCroppedBitmap error", t);
-                toast(appCtx, "שגיאה בשמירה: " + t.getMessage());
+                toast(appCtx, appCtx.getString(R.string.toast_save_err, t.getMessage()));
             } finally {
                 if (!cropped.isRecycled()) cropped.recycle();
             }
@@ -383,7 +383,7 @@ public final class CaptureController {
                 Uri uri = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) {
                     if (projection != null) try { projection.stop(); } catch (Throwable ignored) {}
-                    toast(appCtx, "שגיאה ביצירת קובץ וידאו");
+                    toast(appCtx, appCtx.getString(R.string.toast_create_file_err));
                     if (onStopped != null) mainHandler.post(onStopped);
                     return;
                 }
@@ -403,7 +403,7 @@ public final class CaptureController {
                     if (pfd == null) {
                         audioStreamer.stop();
                         cr.delete(uri, null, null);
-                        toast(appCtx, "לא ניתן לפתוח קובץ וידאו");
+                        toast(appCtx, appCtx.getString(R.string.toast_open_file_err));
                         if (onStopped != null) mainHandler.post(onStopped);
                         return;
                     }
@@ -434,13 +434,13 @@ public final class CaptureController {
                 } else {
                     audioStreamer.stop();
                     cr.delete(uri, null, null);
-                    toast(appCtx, "ההקלטה נכשלה: " + res);
+                    toast(appCtx, appCtx.getString(R.string.toast_record_failed, res));
                     if (onStopped != null) mainHandler.post(onStopped);
                 }
             } catch (Throwable t) {
                 audioStreamer.stop();
                 Log.e(TAG, "startRecording error", t);
-                toast(appCtx, "שגיאת הקלטה: " + t.getMessage());
+                toast(appCtx, appCtx.getString(R.string.toast_record_failed, t.getMessage()));
                 if (onStopped != null) mainHandler.post(onStopped);
             }
         });
@@ -514,12 +514,12 @@ public final class CaptureController {
                         postSavedNotification(appCtx, uri, "video/mp4", thumb, true);
                     } else {
                         cr.delete(uri, null, null);
-                        toast(appCtx, "שגיאה בסיום הקלטה: " + res);
+                        toast(appCtx, appCtx.getString(R.string.toast_record_stop_failed, res));
                     }
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "stopRecording error", t);
-                toast(appCtx, "שגיאה: " + t.getMessage());
+                toast(appCtx, appCtx.getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
                 if (onDone != null) mainHandler.post(onDone);
             }
@@ -528,17 +528,17 @@ public final class CaptureController {
 
     private ISecureCaptureService prepareService(Context appCtx, long delayMs) {
         if (!Shizuku.pingBinder()) {
-            toast(appCtx, "Shizuku לא פעיל — הפעל אותו קודם");
+            toast(appCtx, appCtx.getString(R.string.toast_shizuku_inactive));
             return null;
         }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            toast(appCtx, "נדרשת הרשאת Shizuku (פתח את ShizuShot)");
+            toast(appCtx, appCtx.getString(R.string.toast_shizuku_perm_needed));
             return null;
         }
         long startMs = System.currentTimeMillis();
         ISecureCaptureService svc = ensureBound(appCtx, 4000);
         if (svc == null) {
-            toast(appCtx, "חיבור לשירות Shizuku נכשל");
+            toast(appCtx, appCtx.getString(R.string.toast_shizuku_bind_failed));
             return null;
         }
         long remaining = delayMs - (System.currentTimeMillis() - startMs);
@@ -611,8 +611,8 @@ public final class CaptureController {
             try {
                 Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ONGOING)
                         .setSmallIcon(R.drawable.ic_qs_record)
-                        .setContentTitle("מקליט מסך מאובטח")
-                        .setContentText("הקש לפתיחת כפתורי הבקרה")
+                        .setContentTitle(ctx.getString(R.string.notif_recording_title))
+                        .setContentText(ctx.getString(R.string.notif_tap_controls))
                         .setOngoing(true)
                         .setUsesChronometer(true)
                         .setWhen(System.currentTimeMillis())
@@ -629,7 +629,7 @@ public final class CaptureController {
                 stopIntent.setAction(NotificationActionReceiver.ACTION_STOP_RECORD);
                 PendingIntent stopPi = PendingIntent.getBroadcast(
                         ctx, 10, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                nb.addAction(new Notification.Action.Builder(null, "עצור הקלטה", stopPi).build());
+                nb.addAction(new Notification.Action.Builder(null, ctx.getString(R.string.card_record_stop), stopPi).build());
 
                 // Android 16/17 Native Live Update / Dynamic Island promotion around camera cutout
                 nb.setShortCriticalText("REC");
@@ -640,8 +640,8 @@ public final class CaptureController {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ONGOING)
                 .setSmallIcon(recording ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
-                .setContentTitle(recording ? "מקליט מסך מאובטח..." : "מצלם מסך מאובטח...")
-                .setContentText(recording ? "הקש לפתיחת בקרי ההקלטה" : "ShizuShot · Shizuku")
+                .setContentTitle(recording ? ctx.getString(R.string.notif_recording_title_dots) : ctx.getString(R.string.notif_capturing_title))
+                .setContentText(recording ? ctx.getString(R.string.notif_tap_controls) : "ShizuShot · Shizuku")
                 .setOngoing(true)
                 .setSilent(true);
 
@@ -657,7 +657,7 @@ public final class CaptureController {
             stopIntent.setAction(NotificationActionReceiver.ACTION_STOP_RECORD);
             PendingIntent stopPi = PendingIntent.getBroadcast(
                     ctx, 10, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            b.addAction(0, "עצור הקלטה", stopPi);
+            b.addAction(0, ctx.getString(R.string.card_record_stop), stopPi);
         }
         return b.build();
     }
@@ -678,7 +678,7 @@ public final class CaptureController {
         shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
         shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         PendingIntent sharePi = PendingIntent.getActivity(
-                ctx, notifId + 1, Intent.createChooser(shareIntent, "שתף"),
+                ctx, notifId + 1, Intent.createChooser(shareIntent, ctx.getString(R.string.action_share)),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Intent delIntent = new Intent(ctx, NotificationActionReceiver.class);
@@ -690,12 +690,12 @@ public final class CaptureController {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_RESULTS)
                 .setSmallIcon(isVideo ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
-                .setContentTitle(isVideo ? "שמור ב\"תמונות\"" : "צילום מסך נשמר")
-                .setContentText(isVideo ? "הקש כדי להציג" : "נשמר ב-Pictures/Screenshots")
+                .setContentTitle(isVideo ? ctx.getString(R.string.banner_saved_photos) : ctx.getString(R.string.notif_shot_saved))
+                .setContentText(isVideo ? ctx.getString(R.string.banner_tap_to_view) : ctx.getString(R.string.notif_saved_in))
                 .setContentIntent(viewPi)
                 .setAutoCancel(true)
-                .addAction(0, "שתף", sharePi)
-                .addAction(0, "מחק", delPi);
+                .addAction(0, ctx.getString(R.string.action_share), sharePi)
+                .addAction(0, ctx.getString(R.string.action_delete), delPi);
 
         if (thumb != null) {
             b.setLargeIcon(thumb);
