@@ -10,11 +10,11 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 
 ## Android Compatibility
 
-| Android Version | Bypass `FLAG_SECURE` | Details |
+| Android Version | Bypass `FLAG_SECURE` | Details |
 | :--- | :---: | :--- |
-| **Android 14, 15, 16, 17+** | **Works (No Root)** | Uses `IWindowManager` capture through `system_server`, which is allowed to capture protected layers without root. |
-| **Android 9, 10, 11** | **Works (No Root)** | Uses a secure virtual display through Shizuku, which Android 9 to 11 permits without root. |
-| **Android 12, 13** | **Requires Root Shizuku** | Regular apps still capture normally without root, while `FLAG_SECURE` bypass needs Shizuku in root mode because Google blocked shell (UID 2000) secure displays in Android 12 and 13 before adding `IWindowManager` capture in Android 14. |
+| **Android 14, 15, 16, 17+** | **Works (No Root)** | Uses `IWindowManager` capture through `system_server`, which is allowed to capture protected layers without root. |
+| **Android 9, 10, 11** | **Works (No Root)** | Uses a secure virtual display through Shizuku, which Android 9 to 11 permits without root. |
+| **Android 12, 13** | **Requires Root Shizuku** | Regular apps still capture normally without root, while `FLAG_SECURE` bypass needs Shizuku in root mode because Google blocked shell (UID 2000) secure displays in Android 12 and 13 before adding `IWindowManager` capture in Android 14. |
 
 ## Features
 * **Great everyday capture and recording tool:** Clean, fast interface with one app icon, Quick Settings tiles, home widget, and a freely draggable, rotatable floating quick bar.
@@ -26,11 +26,11 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 
 ## Setup
 1. Install and start **Shizuku** (or **Shizuku+**).
-2. Download the latest APK from [Releases (`v3.6.8`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
+2. Download the latest APK from [Releases (`v3.6.9`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
 ## Security & Verification
-* **VirusTotal (`v3.6.8`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/08dfbd7d660636334bad224cbd065191ecc2da03e47418861ec08038db87f88e)
+* **VirusTotal (`v3.6.9`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/f9f326cf984e93f9a04d84997d112b1a87dc1d372db6407de4c4980b40ea3647)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer
