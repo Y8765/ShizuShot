@@ -1,4 +1,8 @@
-# ShizuShot
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" width="120" alt="ShizuShot Logo" />
+</p>
+
+<h1 align="center">ShizuShot</h1>
 
 Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that blocks capture, including WhatsApp, Telegram, Incognito browsers, and many more. Even for regular apps, ShizuShot is built to be a fast, clean everyday screenshot and screen recording tool, powered by [Shizuku](https://shizuku.rikka.app/) (works with both Shizuku and Shizuku+) with no root required.
 
