@@ -2,6 +2,11 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.5
+- Fixed 1080p / HEVC screen recordings getting cut short at the end during encoder flush (`drainVideoEncoder` now resets its EOS idle counter whenever a frame drains and waits up to 1.5s after the last frame).
+- Fixed HEVC falling down to tiny blurry resolutions (e.g. `304x720`) on devices whose HEVC encoder has low height caps: ShizuShot now detects severe HEVC downscaling (<70%) and automatically falls back to crisp full-resolution AVC (`H.264`).
+- Rebased AAC audio PTS cleanly to `0.000s` once the `MediaMuxer` starts so audio and video timelines start locked together.
+
 ## v4.1.4
 - Added automatic universal video encoder fallback (`HEVC HW` -> `AVC HW` -> Google CTS software AVC `c2.android.avc.encoder` / `OMX.google.h264.encoder`) with proper codec cleanup so screen recording works reliably on every Android 9 to 17+ device even if a hardware encoder rejects configuration.
 - Added explicit `MediaScannerConnection.scanFile` indexing and empty-file verification when finishing screen recordings so saved MP4s appear immediately in all OEM galleries.

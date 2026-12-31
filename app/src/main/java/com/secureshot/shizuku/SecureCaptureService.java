@@ -1174,7 +1174,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         recordThread = null;
         if (t != null) {
             try {
-                t.join(6000);
+                t.join(8000);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
@@ -1430,6 +1430,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaCodec.BufferInfo aInfo = new MediaCodec.BufferInfo();
         int audioTrackIndex = -1;
         long totalSamples = 0L;
+        long[] audioPtsState = new long[]{-1L, -1L}; // [0]=lastPtsUs, [1]=firstWrittenRawPtsUs
         final long sampleRate = 44100L;
 
         try (ParcelFileDescriptor autoClose = audioInFd;
@@ -1453,7 +1454,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             offset += chunk;
                         }
                     }
-                    audioTrackIndex = drainAudioEncoder(ac, ms, aInfo, audioTrackIndex, false);
+                    audioTrackIndex = drainAudioEncoder(ac, ms, aInfo, audioTrackIndex, audioPtsState, false);
                 }
             }
 
@@ -1462,7 +1463,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 long ptsUs = (totalSamples * 1_000_000L) / sampleRate;
                 ac.queueInputBuffer(eosIdx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
             }
-            drainAudioEncoder(ac, ms, aInfo, audioTrackIndex, true);
+            drainAudioEncoder(ac, ms, aInfo, audioTrackIndex, audioPtsState, true);
             Log.i(TAG, "Audio pipe encoded cleanly: totalSamples=" + totalSamples + " trackIdx=" + audioTrackIndex);
         } catch (Throwable t) {
             Log.w(TAG, "Audio pipe encode ended: " + t.getMessage());
@@ -1470,21 +1471,31 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     }
 
     private static int drainAudioEncoder(MediaCodec codec, MuxerState ms, MediaCodec.BufferInfo info,
-                                         int trackIndex, boolean endOfStream) {
+                                         int trackIndex, long[] audioPtsState, boolean endOfStream) {
         final long timeoutUs = endOfStream ? 10_000L : 0L;
         int spins = 0;
         while (true) {
             int outIdx = codec.dequeueOutputBuffer(info, timeoutUs);
             if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (!endOfStream || ++spins > 30) break;
+                if (!endOfStream || ++spins > 50) break;
             } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 if (trackIndex < 0) {
                     trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat(), false);
                 }
             } else if (outIdx >= 0) {
+                spins = 0;
                 ByteBuffer data = codec.getOutputBuffer(outIdx);
                 if (data != null && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
                     if (ms.waitUntilStarted(200, false)) {
+                        if (audioPtsState[1] < 0L) {
+                            audioPtsState[1] = info.presentationTimeUs;
+                        }
+                        long adj = Math.max(0L, info.presentationTimeUs - audioPtsState[1]);
+                        if (audioPtsState[0] >= 0L && adj <= audioPtsState[0]) {
+                            adj = audioPtsState[0] + 1000L;
+                        }
+                        audioPtsState[0] = adj;
+                        info.presentationTimeUs = adj;
                         data.position(info.offset);
                         data.limit(info.offset + info.size);
                         ms.writeSample(trackIndex, data, info);
@@ -1501,7 +1512,13 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         Throwable lastErr = null;
         if (useHevc) {
             try {
-                return createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, null, encW, encH, bitrate, fps, actualSizeOut);
+                MediaCodec hevc = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_HEVC, null, encW, encH, bitrate, fps, actualSizeOut);
+                // Reject HEVC if VideoCapabilities forced severe downscaling (<70% of requested width)
+                if (actualSizeOut[0] >= (int) (encW * 0.70f)) {
+                    return hevc;
+                }
+                Log.w(TAG, "HEVC clamped resolution too low (" + actualSizeOut[0] + "x" + actualSizeOut[1] + " vs " + encW + "x" + encH + "), falling back to AVC");
+                try { hevc.release(); } catch (Throwable ignored) {}
             } catch (Throwable t) {
                 lastErr = t;
                 Log.w(TAG, "HEVC encoder failed, falling back to AVC hardware: " + t.getMessage());
@@ -1680,14 +1697,16 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         while (true) {
             int outIndex = codec.dequeueOutputBuffer(info, timeoutUs);
             if (outIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (!endOfStream || ++eosSpins > 60) {
+                if (!endOfStream || ++eosSpins > 150) {
                     break;
                 }
             } else if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                eosSpins = 0;
                 if (trackIndex < 0) {
                     trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat(), true);
                 }
             } else if (outIndex >= 0) {
+                eosSpins = 0;
                 ByteBuffer encodedData = codec.getOutputBuffer(outIndex);
                 if (encodedData != null) {
                     if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {

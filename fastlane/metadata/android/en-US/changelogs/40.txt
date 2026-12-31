@@ -1,0 +1,4 @@
+v4.1.5:
+- Fixed 1080p recordings getting cut short at the end during encoder flush (drainVideoEncoder now flushes all buffered frames cleanly).
+- Fixed HEVC downscaling to blurry low resolutions on limited encoders by automatically falling back to crisp full-resolution AVC (H.264).
+- Rebased AAC audio PTS to 0.000s when the muxer starts for tighter audio/video sync.
