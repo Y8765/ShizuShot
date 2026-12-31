@@ -176,15 +176,18 @@ public class MediaViewerActivity extends AppCompatActivity {
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextColor(bgColor == 0xFF3A1E1E ? 0xFFFF7A6E : Color.WHITE);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        tv.setMaxLines(1);
+        tv.setSingleLine(true);
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(dp(14), dp(10), dp(14), dp(10));
+        tv.setPadding(dp(4), dp(8), dp(4), dp(8));
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                tv, 9, 13, 1, TypedValue.COMPLEX_UNIT_SP);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
         bg.setCornerRadius(dp(18));
         tv.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
-        lp.setMargins(dp(5), 0, dp(5), 0);
+        lp.setMargins(dp(3), 0, dp(3), 0);
         tv.setLayoutParams(lp);
         tv.setOnClickListener(v -> onClick.run());
         return tv;

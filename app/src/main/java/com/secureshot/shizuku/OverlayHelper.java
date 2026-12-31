@@ -1003,7 +1003,11 @@ public final class OverlayHelper {
         TextView tv = new TextView(ctx);
         tv.setText(text);
         tv.setTextColor(Color.WHITE);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tv.setMaxLines(1);
+        tv.setSingleLine(true);
+        tv.setPadding(dp(ctx, 6), 0, dp(ctx, 6), 0);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                tv, 8, 12, 1, TypedValue.COMPLEX_UNIT_SP);
         tv.setTypeface(null, Typeface.BOLD);
         tv.setGravity(Gravity.CENTER);
         GradientDrawable bg = new GradientDrawable();

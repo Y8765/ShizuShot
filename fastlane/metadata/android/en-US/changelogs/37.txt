@@ -1,0 +1,4 @@
+v4.1.2:
+- Fixed clipped action button labels (like Copy) in the Gallery viewer and floating preview pills across all 20 languages with auto-sizing text.
+- Added full Undo and Redo support (including Undo after Clear) with crisp, bolder vector arrows in the Screenshot Editor.
+- Fixed Back button in Gallery multi-select mode so pressing Back clears selection instead of exiting the app.

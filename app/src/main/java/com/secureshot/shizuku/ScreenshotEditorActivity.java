@@ -70,6 +70,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
 
     private EditorCanvasView editorView;
     private TextView btnDraw, btnRedact, btnBlur;
+    private android.widget.ImageView undoBtn, redoBtn;
     private LinearLayout colorRow;
     private View[] swatchViews;
     private int activeTool = TOOL_REDACT;
@@ -124,15 +125,27 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         TextView titleTv = new TextView(this);
         titleTv.setText(R.string.editor_title);
         titleTv.setTextColor(Color.WHITE);
-        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-        titleTv.setPadding(dp(10), 0, dp(6), 0);
+        titleTv.setMaxLines(1);
+        titleTv.setSingleLine(true);
+        titleTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        titleTv.setPadding(dp(8), 0, dp(4), 0);
         topBar.addView(titleTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView undoBtn = makeTopIconBtn("↶", 0xFF2B303B);
+        undoBtn = makeTopVectorBtn(R.drawable.ic_undo, 0xFF2B303B);
         undoBtn.setOnClickListener(v -> editorView.undo());
         LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(dp(38), dp(38));
-        uLp.setMarginEnd(dp(6));
+        uLp.setMarginEnd(dp(5));
         topBar.addView(undoBtn, uLp);
+
+        redoBtn = makeTopVectorBtn(R.drawable.ic_redo, 0xFF2B303B);
+        redoBtn.setOnClickListener(v -> editorView.redo());
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        rLp.setMarginEnd(dp(6));
+        topBar.addView(redoBtn, rLp);
+
+        editorView.onHistoryChanged = this::refreshHistoryButtons;
+        refreshHistoryButtons();
 
         TextView copyBtn = makePillBtn(getString(R.string.action_copy), 0xFF2B303B);
         copyBtn.setOnClickListener(v -> saveEdited(true));
@@ -211,6 +224,32 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         setContentView(root);
         selectTool(TOOL_REDACT);
         refreshSwatches();
+    }
+
+    private void refreshHistoryButtons() {
+        if (undoBtn != null && editorView != null) {
+            boolean canUndo = editorView.canUndo();
+            undoBtn.setEnabled(canUndo);
+            undoBtn.setAlpha(canUndo ? 1.0f : 0.35f);
+        }
+        if (redoBtn != null && editorView != null) {
+            boolean canRedo = editorView.canRedo();
+            redoBtn.setEnabled(canRedo);
+            redoBtn.setAlpha(canRedo ? 1.0f : 0.35f);
+        }
+    }
+
+    private android.widget.ImageView makeTopVectorBtn(int drawableRes, int bgColor) {
+        android.widget.ImageView iv = new android.widget.ImageView(this);
+        iv.setImageResource(drawableRes);
+        iv.setColorFilter(Color.WHITE);
+        iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(bgColor);
+        iv.setBackground(bg);
+        return iv;
     }
 
     private void selectTool(int tool) {
@@ -400,6 +439,9 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         private Bitmap workingBitmap;
         private final RectF displayRect = new RectF();
         private final List<EditOp> ops = new ArrayList<>();
+        private final List<EditOp> redoStack = new ArrayList<>();
+        private List<EditOp> clearedSnapshot = null;
+        Runnable onHistoryChanged;
 
         private int tool = TOOL_REDACT;
         private int drawColor = SWATCH_COLORS[0];
@@ -433,19 +475,48 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         void setTool(int t) { this.tool = t; }
         void setDrawColor(int c) { this.drawColor = c; }
 
+        boolean canUndo() { return !ops.isEmpty() || (clearedSnapshot != null && !clearedSnapshot.isEmpty()); }
+        boolean canRedo() { return !redoStack.isEmpty(); }
+
+        private void notifyHistory() {
+            if (onHistoryChanged != null) onHistoryChanged.run();
+        }
+
         void undo() {
             if (!ops.isEmpty()) {
-                ops.remove(ops.size() - 1);
+                EditOp removed = ops.remove(ops.size() - 1);
+                redoStack.add(removed);
                 rebuildWorkingBitmap();
                 invalidate();
+                notifyHistory();
+            } else if (clearedSnapshot != null && !clearedSnapshot.isEmpty()) {
+                ops.addAll(clearedSnapshot);
+                clearedSnapshot = null;
+                redoStack.clear();
+                rebuildWorkingBitmap();
+                invalidate();
+                notifyHistory();
+            }
+        }
+
+        void redo() {
+            if (!redoStack.isEmpty()) {
+                EditOp restored = redoStack.remove(redoStack.size() - 1);
+                ops.add(restored);
+                rebuildWorkingBitmap();
+                invalidate();
+                notifyHistory();
             }
         }
 
         void clearAll() {
             if (!ops.isEmpty()) {
+                clearedSnapshot = new ArrayList<>(ops);
                 ops.clear();
+                redoStack.clear();
                 rebuildWorkingBitmap();
                 invalidate();
+                notifyHistory();
             }
         }
 
@@ -601,13 +672,19 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
                         float strokeW = Math.max(6f, Math.min(baseBitmap.getWidth(), baseBitmap.getHeight()) * 0.012f);
                         EditOp op = new EditOp(TOOL_DRAW, drawColor, strokeW, activePath, null);
                         ops.add(op);
+                        redoStack.clear();
+                        clearedSnapshot = null;
                         applyOp(new Canvas(workingBitmap), workingBitmap, op);
                         activePath = null;
+                        notifyHistory();
                     } else if (activeRect != null && activeRect.width() >= 8f && activeRect.height() >= 8f) {
                         EditOp op = new EditOp(tool, Color.BLACK, 0f, null, new RectF(activeRect));
                         ops.add(op);
+                        redoStack.clear();
+                        clearedSnapshot = null;
                         applyOp(new Canvas(workingBitmap), workingBitmap, op);
                         activeRect = null;
+                        notifyHistory();
                     } else {
                         activeRect = null;
                     }

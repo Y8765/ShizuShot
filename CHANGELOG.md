@@ -2,6 +2,11 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.2
+- Fixed clipped action button labels (such as Copy) in the built-in Gallery media viewer and floating preview pills across all 20 languages using single-line auto-sizing text and tighter padding.
+- Added full **Undo + Redo** support (including Undo after accidental Clear) with bolder vector arrows (`ic_undo` / `ic_redo`) and active/disabled visual states in the Screenshot Editor.
+- Fixed Back button behavior in Gallery multi-select mode so pressing Back cancels selection instead of exiting the app.
+
 ## v4.1.1
 - Fixed recording FPS drop on MediaTek Helio G99 (`mt6789`) by limiting the software-canvas fallback strictly to older Mali-G52 / PowerVR Helio chips (`mt6765`..`mt6785`) and lowering the per-frame yield floor from `26ms` to `12ms` for smoother 24 to 30 FPS recordings (#5).
 - Fixed audio running ahead of video (~1.3s/min) in longer recordings by pacing `AudioPipeStreamer` against an absolute monotonic clock and doubling the read drain buffer so `AudioRecord` never drops samples (#6).

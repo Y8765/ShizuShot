@@ -91,6 +91,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     private int galleryFilter = 0; // 0=all, 1=images, 2=videos
     private boolean selectionMode = false;
     private final java.util.HashSet<Uri> selectedUris = new java.util.HashSet<>();
+    private androidx.activity.OnBackPressedCallback selectionBackCallback;
 
     private final List<MediaItem> allMedia = new ArrayList<>();
 
@@ -405,6 +406,16 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         chipImages.setOnClickListener(v -> setGalleryFilter(1));
         chipVideos.setOnClickListener(v -> setGalleryFilter(2));
         styleFilterChips();
+
+        selectionBackCallback = new androidx.activity.OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (selectionMode) {
+                    exitSelectionMode();
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, selectionBackCallback);
     }
 
     private void openBuiltInViewer(MediaItem it) {
@@ -435,6 +446,9 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     }
 
     private void updateSelectionUi() {
+        if (selectionBackCallback != null) {
+            selectionBackCallback.setEnabled(selectionMode);
+        }
         if (gallerySelectionBar != null) {
             gallerySelectionBar.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
         }
