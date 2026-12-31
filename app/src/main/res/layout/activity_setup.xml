@@ -374,6 +374,44 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- Xiaomi / POCO HyperOS Tip Card (shown ONLY on Xiaomi/Redmi/POCO devices) -->
+            <LinearLayout
+                android:id="@+id/card_setup_hyperos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_oplus_card"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/hyperos_help_title"
+                    android:textColor="@color/oplus_accent"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/hyperos_help_msg"
+                    android:textColor="@color/oplus_text_secondary"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_setup_hyperos_dev"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/btn_dev_options"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
             <Button
                 android:id="@+id/btn_setup_done"
                 android:layout_width="match_parent"

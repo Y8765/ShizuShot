@@ -318,5 +318,5 @@
     <string name="btn_got_it">확인</string>
     <string name="btn_dev_options">개발자 옵션</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS 설정 팁</string>
-    <string name="hyperos_help_msg">HyperOS에서 Shizuku 연결에 실패했습니다. 해결 방법:\n\n1. Play 스토어 버전 대신 GitHub 최신 Shizuku(또는 Shizuku+)를 설치하세요.\n2. 개발자 옵션에서 USB 디버깅(보안 설정)과 하위 프로세스 제한 비활성화를 켜세요.\n3. Shizuku와 ShizuShot 모두 자동 시작을 켜고 배터리를 제한 없음으로 설정하세요.\n4. 계속 안 되면 진단 보고서(설정 -> 정보)를 복사해 버그 신고로 보내주세요.</string>
+    <string name="hyperos_help_msg">HyperOS용 Shizuku 및 FLAG_SECURE 설정 팁:\n\n1. 구버전 Play 스토어 대신 GitHub의 최신 Shizuku(또는 Shizuku+)를 사용하세요.\n2. 개발자 옵션에서 USB 디버깅(보안 설정)과 하위 프로세스 제한 비활성화를 켜세요.\n3. HyperOS 2/3에서 검은 화면이 찍히면: 개발자 옵션 맨 아래의 기본값으로 재설정을 4~5회 탭한 뒤 시스템 최적화 켜기를 끄세요.\n4. Shizuku와 ShizuShot 앱 정보에서 자동 시작을 켜고 배터리를 제한 없음으로 설정하세요.\n5. 계속 문제가 있으면 진단 보고서(설정 -> 정보)를 복사해 버그 신고로 보내주세요.</string>
 </resources>

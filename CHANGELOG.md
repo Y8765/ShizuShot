@@ -2,6 +2,10 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.0.4
+- Fixed black video with audio-only MP4 recordings at 1080p / 16Mbps with microphone and internal audio (e.g. Realme C55 / MediaTek Helio): prevented `MediaMuxer` from starting with audio-only before the video track arrives, clamped recording dimensions and bitrate to the device encoder's `VideoCapabilities`, and added automatic software-canvas fallback on MediaTek Helio (`mt67*`) GPUs.
+- Added verified Xiaomi / POCO HyperOS 2 & 3 `FLAG_SECURE` setup guidance (disabling **Turn on System optimization** in Developer Options) in the Setup screen (shown only on Xiaomi/POCO/Redmi), automatic HyperOS block detection, `README.md`, and `miui_opt` status in the offline Diagnostics Report.
+
 ## v4.0.3
 - Added an experimental fix for Xiaomi / POCO HyperOS 2 & 3 (Android 16) `FLAG_SECURE` capture by setting both `setCaptureSecureLayers` and `setSecureContentPolicy` on the capture builder (single capture, zero impact on other devices).
 - Expanded the offline Diagnostics Report with a `Capture Engine` section (active strategy, result, probe trace, available `ScreenCapture` / `IWindowManager` APIs, and HyperOS security toggle status). If HyperOS still captures a black screen, please share your Diagnostics Report via **Settings -> About -> Report a Bug**.

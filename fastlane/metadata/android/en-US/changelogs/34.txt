@@ -1,0 +1,3 @@
+v4.0.4:
+- Fixed black video (audio-only) screen recordings at 1080p / 16Mbps with mic and internal audio (e.g. Realme C55 / MediaTek): prevented audio-only muxer start, clamped video size/bitrate to hardware VideoCapabilities, and fixed MediaTek Helio hardware-canvas black frames.
+- Added verified Xiaomi / POCO HyperOS 2 & 3 FLAG_SECURE fix guide (turning off System optimization in Developer Options) in Setup (Xiaomi devices only), automatic block detection, and Diagnostics Report.

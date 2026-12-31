@@ -118,6 +118,19 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
 
         btnBattery.setOnClickListener(v -> requestBatteryExclusion());
 
+        View hyperOsCard = findViewById(R.id.card_setup_hyperos);
+        if (hyperOsCard != null && CaptureController.isXiaomiDevice()) {
+            hyperOsCard.setVisibility(View.VISIBLE);
+            View btnDev = findViewById(R.id.btn_setup_hyperos_dev);
+            if (btnDev != null) {
+                btnDev.setOnClickListener(v -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                    } catch (Throwable ignored) {}
+                });
+            }
+        }
+
         findViewById(R.id.btn_setup_done).setOnClickListener(v -> finishSetup());
         findViewById(R.id.btn_setup_skip).setOnClickListener(v -> showTourStep(0));
 

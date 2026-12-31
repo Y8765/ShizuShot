@@ -318,5 +318,5 @@
     <string name="btn_got_it">הבנתי</string>
     <string name="btn_dev_options">אפשרויות מפתחים</string>
     <string name="hyperos_help_title">טיפ הגדרה ל-Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">שירות Shizuku לא הצליח להתחבר ב-HyperOS. שלבים מהירים לפתרון:\n\n1. התקן את Shizuku העדכני מ-GitHub (או Shizuku+), לא את הגרסה הישנה מ-Play Store.\n2. באפשרויות מפתחים, הפעל איתור באגים ב-USB (הגדרות אבטחה) וגם Disable child process restrictions.\n3. בפרטי האפליקציה של Shizuku ושל ShizuShot הפעל הפעלה אוטומטית (Autostart) וסוללה ללא הגבלה.\n4. אם עדיין לא עובד, העתק את דוח הדיאגנוסטיקה (הגדרות -> אודות) ושלח דרך כפתור דיווח על תקלה.</string>
+    <string name="hyperos_help_msg">טיפים להגדרת Shizuku ו-FLAG_SECURE ב-HyperOS:\n\n1. התקן את Shizuku העדכני מ-GitHub (או Shizuku+), לא את הגרסה הישנה מ-Play Store.\n2. באפשרויות מפתחים, הפעל איתור באגים ב-USB (הגדרות אבטחה) וגם Disable child process restrictions.\n3. למסך שחור בצילומים ב-HyperOS 2 או 3: גלול לתחתית אפשרויות המפתחים, הקש 4 עד 5 פעמים על Reset to default values, וכבה את Turn on System optimization.\n4. בפרטי האפליקציה של Shizuku ושל ShizuShot הפעל הפעלה אוטומטית (Autostart) וסוללה ללא הגבלה.\n5. אם עדיין לא עובד, העתק את דוח הדיאגנוסטיקה (הגדרות -> אודות) ושלח דרך דיווח על תקלה.</string>
 </resources>

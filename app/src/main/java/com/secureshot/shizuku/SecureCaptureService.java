@@ -393,10 +393,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             String mfg = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.US);
             if (mfg.contains("xiaomi") || mfg.contains("poco") || mfg.contains("redmi")) {
                 String adbInput = readSysProp("persist.security.adbinput");
+                String miuiOpt = readSysProp("persist.sys.miui_optimization");
                 String hyperVer = readSysProp("ro.mi.os.version.name");
                 String miuiVer = readSysProp("ro.miui.ui.version.name");
                 sb.append("Xiaomi/HyperOS: os=").append(!hyperVer.isEmpty() ? hyperVer : miuiVer)
                         .append(", adbinput(SecuritySettings)=").append(adbInput.isEmpty() ? "unset" : adbInput)
+                        .append(", miui_opt=").append(miuiOpt.isEmpty() ? "default(true)" : miuiOpt)
                         .append("\n");
             }
         } catch (Throwable ignored) {}
@@ -1011,7 +1013,18 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 if (!ok) {
                     return "ERR:compress failed";
                 }
-                return "OK:" + outBmp.getWidth() + "x" + outBmp.getHeight() + ":" + raw.containsSecure;
+                boolean hyperOsBlocked = false;
+                if ("Fallback:screencap".equals(lastCaptureStrategy)) {
+                    String mfg = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.US);
+                    if (mfg.contains("xiaomi") || mfg.contains("poco") || mfg.contains("redmi")) {
+                        String opt = readSysProp("persist.sys.miui_optimization").toLowerCase(java.util.Locale.US);
+                        if (!"false".equals(opt) && !"0".equals(opt)) {
+                            hyperOsBlocked = true;
+                        }
+                    }
+                }
+                return "OK:" + outBmp.getWidth() + "x" + outBmp.getHeight() + ":" + raw.containsSecure
+                        + (hyperOsBlocked ? ":hyperos_opt" : "");
             } finally {
                 if (outBmp != null && outBmp != swBmp && !outBmp.isRecycled()) outBmp.recycle();
                 if (swBmp != null && swBmp != raw.bitmap && !swBmp.isRecycled()) swBmp.recycle();
@@ -1146,6 +1159,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         final MediaMuxer muxer;
         final int expectedTracks;
         int addedTracks = 0;
+        boolean hasVideoTrack = false;
         boolean started = false;
 
         MuxerState(MediaMuxer muxer, int expectedTracks) {
@@ -1153,11 +1167,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             this.expectedTracks = expectedTracks;
         }
 
-        synchronized int addTrackAndMaybeStart(MediaFormat fmt) {
+        synchronized int addTrackAndMaybeStart(MediaFormat fmt, boolean isVideo) {
             if (started) return -1;
             int idx = muxer.addTrack(fmt);
             addedTracks++;
-            if (addedTracks >= expectedTracks && !started) {
+            if (isVideo) hasVideoTrack = true;
+            if (addedTracks >= expectedTracks && hasVideoTrack && !started) {
                 muxer.start();
                 started = true;
                 notifyAll();
@@ -1165,13 +1180,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             return idx;
         }
 
-        synchronized void waitUntilStarted(long timeoutMs) {
+        synchronized boolean waitUntilStarted(long timeoutMs, boolean isVideo) {
             long deadline = SystemClock.elapsedRealtime() + timeoutMs;
             while (!started) {
                 long rem = deadline - SystemClock.elapsedRealtime();
                 if (rem <= 0) {
-                    // Failsafe: if audio track never arrived, start muxer with video track so recording NEVER stalls!
-                    if (addedTracks > 0 && !started) {
+                    // Failsafe: ONLY the video track may force-start muxer if audio never arrives.
+                    // Never allow audio to start an audio-only muxer before the video track is added!
+                    if (isVideo && hasVideoTrack && !started) {
                         muxer.start();
                         started = true;
                         notifyAll();
@@ -1180,12 +1196,25 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 }
                 try { wait(rem); } catch (InterruptedException ignored) { break; }
             }
+            return started;
         }
 
         synchronized void writeSample(int trackIndex, ByteBuffer data, MediaCodec.BufferInfo info) {
             if (started && trackIndex >= 0) {
                 muxer.writeSampleData(trackIndex, data, info);
             }
+        }
+    }
+
+    private static boolean shouldAvoidHardwareRecordCanvas() {
+        try {
+            String hw = (android.os.Build.HARDWARE == null ? "" : android.os.Build.HARDWARE).toLowerCase(java.util.Locale.US);
+            String plat = readSysProp("ro.board.platform").toLowerCase(java.util.Locale.US);
+            // MediaTek Helio (mt67xx, e.g. Realme C55 Helio G88 mt6768) Mali-G52 can silently render black
+            // when drawing Bitmap.Config.HARDWARE onto a MediaCodec input surface via lockHardwareCanvas().
+            return hw.startsWith("mt67") || plat.startsWith("mt67");
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -1218,21 +1247,24 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         MediaCodec.BufferInfo videoInfo = new MediaCodec.BufferInfo();
         Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         long framePeriodMs = 1000L / fps;
-        boolean useHardwareCanvas = true;
+        boolean useHardwareCanvas = !shouldAvoidHardwareRecordCanvas();
         long[] lastVideoPtsUs = new long[]{-1L, -1L}; // [0]=lastAdjustedPts, [1]=firstRawPts
+        int[] actualSize = new int[]{encW, encH};
 
         try {
             String mime = useHevc ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
             try {
-                videoCodec = createVideoEncoder(mime, encW, encH, bitrate, fps);
+                videoCodec = createVideoEncoder(mime, encW, encH, bitrate, fps, actualSize);
             } catch (Throwable t) {
                 if (useHevc) {
                     Log.w(TAG, "HEVC unavailable, falling back to AVC: " + t.getMessage());
-                    videoCodec = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, encW, encH, bitrate, fps);
+                    videoCodec = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, encW, encH, bitrate, fps, actualSize);
                 } else {
                     throw t;
                 }
             }
+            encW = actualSize[0];
+            encH = actualSize[1];
             inputSurface = videoCodec.createInputSurface();
             videoCodec.start();
 
@@ -1267,10 +1299,11 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 audioThread.start();
             }
 
-            useHardwareCanvas = drawFrameAspectFit(inputSurface, firstCapture.bitmap, srcCrop, encW, encH, paint, true, showTouches);
+            useHardwareCanvas = drawFrameAspectFit(inputSurface, firstCapture.bitmap, srcCrop, encW, encH, paint, useHardwareCanvas, showTouches);
             firstCapture.close();
             firstCapture = null;
             recordedFrames++;
+            videoTrackIndex = drainVideoEncoder(videoCodec, muxerState, videoInfo, videoTrackIndex, lastVideoPtsUs, false);
 
             long lastTickMs = SystemClock.elapsedRealtime();
 
@@ -1407,15 +1440,16 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 if (!endOfStream || ++spins > 30) break;
             } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 if (trackIndex < 0) {
-                    trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat());
+                    trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat(), false);
                 }
             } else if (outIdx >= 0) {
                 ByteBuffer data = codec.getOutputBuffer(outIdx);
                 if (data != null && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
-                    ms.waitUntilStarted(500);
-                    data.position(info.offset);
-                    data.limit(info.offset + info.size);
-                    ms.writeSample(trackIndex, data, info);
+                    if (ms.waitUntilStarted(200, false)) {
+                        data.position(info.offset);
+                        data.limit(info.offset + info.size);
+                        ms.writeSample(trackIndex, data, info);
+                    }
                 }
                 codec.releaseOutputBuffer(outIdx, false);
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
@@ -1424,13 +1458,43 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         return trackIndex;
     }
 
-    private static MediaCodec createVideoEncoder(String mime, int encW, int encH, int bitrate, int fps) throws Exception {
-        MediaFormat format = MediaFormat.createVideoFormat(mime, encW, encH);
+    private static MediaCodec createVideoEncoder(String mime, int encW, int encH, int bitrate, int fps, int[] actualSizeOut) throws Exception {
+        MediaCodec codec = MediaCodec.createEncoderByType(mime);
+        int w = encW;
+        int h = encH;
+        int br = bitrate;
+        try {
+            MediaCodecInfo.CodecCapabilities caps = codec.getCodecInfo().getCapabilitiesForType(mime);
+            MediaCodecInfo.VideoCapabilities vcaps = caps != null ? caps.getVideoCapabilities() : null;
+            if (vcaps != null) {
+                int guard = 0;
+                while (!vcaps.isSizeSupported(w, h) && w > 320 && h > 320 && guard++ < 8) {
+                    w = Math.max(16, ((int) (w * 0.85f)) & ~15);
+                    h = Math.max(16, ((int) (h * 0.85f)) & ~15);
+                }
+                if (w != encW || h != encH) {
+                    Log.i(TAG, "Clamped video size to encoder VideoCapabilities: " + encW + "x" + encH + " -> " + w + "x" + h);
+                }
+                android.util.Range<Integer> brRange = vcaps.getBitrateRange();
+                if (brRange != null) {
+                    int clampedBr = brRange.clamp(br);
+                    if (clampedBr != br) {
+                        Log.i(TAG, "Clamped bitrate to encoder VideoCapabilities: " + br + " -> " + clampedBr);
+                        br = clampedBr;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        if (actualSizeOut != null && actualSizeOut.length >= 2) {
+            actualSizeOut[0] = w;
+            actualSizeOut[1] = h;
+        }
+        MediaFormat format = MediaFormat.createVideoFormat(mime, w, h);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        format.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
+        format.setInteger(MediaFormat.KEY_BIT_RATE, br);
         format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
-        MediaCodec codec = MediaCodec.createEncoderByType(mime);
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         return codec;
     }
@@ -1536,7 +1600,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 }
             } else if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 if (trackIndex < 0) {
-                    trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat());
+                    trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat(), true);
                 }
             } else if (outIndex >= 0) {
                 ByteBuffer encodedData = codec.getOutputBuffer(outIndex);
@@ -1545,7 +1609,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         info.size = 0;
                     }
                     if (info.size != 0) {
-                        ms.waitUntilStarted(500);
+                        ms.waitUntilStarted(1500, true);
                         // Rebase Surface uptime PTS to 00:00:00 so Video & Audio share the exact same timeline!
                         if (lastPtsUs[1] < 0L) {
                             lastPtsUs[1] = info.presentationTimeUs;

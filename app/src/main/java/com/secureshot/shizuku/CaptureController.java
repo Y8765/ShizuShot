@@ -413,6 +413,9 @@ public final class CaptureController {
                 }
 
                 if (result != null && result.startsWith("OK:")) {
+                    if (result.endsWith(":hyperos_opt") && isXiaomiDevice()) {
+                        xiaomiBindFailedFlag = true;
+                    }
                     markMediaReady(cr, uri);
                     notifyMediaChanged();
 
@@ -553,6 +556,9 @@ public final class CaptureController {
                     result = svc.captureToFd(pfd, true, 0, 0, 0, 0);
                 }
                 if (result != null && result.startsWith("OK:")) {
+                    if (result.endsWith(":hyperos_opt") && isXiaomiDevice()) {
+                        xiaomiBindFailedFlag = true;
+                    }
                     Intent i = new Intent(appCtx, PartialCropActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     i.putExtra(PartialCropActivity.EXTRA_IMAGE_PATH, tmpFile.getAbsolutePath());
