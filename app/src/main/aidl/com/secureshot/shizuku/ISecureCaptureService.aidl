@@ -19,4 +19,5 @@ interface ISecureCaptureService {
     String getGestureDiagnostics() = 11;
     void setGestureMode2(int gestureType2, IGestureCallback callback2) = 12;
     String getSystemGestureConflicts() = 13;
+    boolean injectScrollSwipe(int x, int yStart, int yEnd, int durationMs) = 14;
 }

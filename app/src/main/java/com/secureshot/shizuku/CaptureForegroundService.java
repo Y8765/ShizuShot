@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat;
 
 public class CaptureForegroundService extends Service {
     public static final String ACTION_SCREENSHOT = "com.secureshot.shizuku.ACTION_SCREENSHOT";
+    public static final String ACTION_SCROLL_SHOT = "com.secureshot.shizuku.ACTION_SCROLL_SHOT";
     public static final String ACTION_PARTIAL_SCREENSHOT = "com.secureshot.shizuku.ACTION_PARTIAL_SCREENSHOT";
     public static final String ACTION_PARTIAL_RECORD_PICKER = "com.secureshot.shizuku.ACTION_PARTIAL_RECORD_PICKER";
     public static final String ACTION_AREA_RECORD = "com.secureshot.shizuku.ACTION_AREA_RECORD";
@@ -37,6 +38,13 @@ public class CaptureForegroundService extends Service {
     public static void requestScreenshot(Context ctx, long delayMs) {
         Intent i = new Intent(ctx, CaptureForegroundService.class);
         i.setAction(ACTION_SCREENSHOT);
+        i.putExtra(EXTRA_DELAY_MS, delayMs);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    public static void requestScrollScreenshot(Context ctx, long delayMs) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_SCROLL_SHOT);
         i.putExtra(EXTRA_DELAY_MS, delayMs);
         ContextCompat.startForegroundService(ctx, i);
     }
@@ -136,6 +144,15 @@ public class CaptureForegroundService extends Service {
             startFgs(ctrl.isRecording(), false);
             ctrl.takeScreenshot(this, delay, () -> {
                 if (!ctrl.isRecording()) stopSelfSafely();
+            });
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_SCROLL_SHOT.equals(action)) {
+            long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
+            startFgs(ctrl.isRecording(), false);
+            ctrl.takeScrollScreenshot(this, delay, () -> {
+                if (!ctrl.isRecording() && !ctrl.isScrollCapturing()) stopSelfSafely();
             });
             return START_NOT_STICKY;
         }

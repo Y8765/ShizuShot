@@ -97,6 +97,17 @@ public final class CaptureController {
         return cachedSystemConflicts;
     }
 
+    private volatile ScrollShotEngine activeScrollEngine;
+
+    public boolean isScrollCapturing() {
+        return activeScrollEngine != null;
+    }
+
+    public void stopScrollScreenshot() {
+        ScrollShotEngine eng = activeScrollEngine;
+        if (eng != null) eng.requestStop();
+    }
+
     private void dispatchGestureAction(Context ctx, int action) {
         if (ctx == null || action <= 0) return;
         if (action == 1) {
@@ -113,6 +124,12 @@ public final class CaptureController {
             }
         } else if (action == 4) {
             CaptureForegroundService.requestPartialRecordPicker(ctx, 50);
+        } else if (action == 5) {
+            if (isScrollCapturing()) {
+                stopScrollScreenshot();
+            } else {
+                CaptureForegroundService.requestScrollScreenshot(ctx, 50);
+            }
         }
     }
 
@@ -252,7 +269,11 @@ public final class CaptureController {
             sb.append("Overlay Permission: ").append(overlayOk).append(", Battery Exempt: ").append(batteryExempt).append("\n");
             sb.append("Configured Gesture: type=").append(Prefs.getGestureType(appCtx))
                     .append(", action=").append(Prefs.getThreeFingerAction(appCtx)).append("\n");
-            sb.append("Save Folder: ").append(Prefs.getImageRelativePath(appCtx)).append("\n\n");
+            sb.append("Save Folder: ").append(Prefs.getImageRelativePath(appCtx)).append("\n");
+            if (ScrollShotEngine.lastDebugSummary != null && !ScrollShotEngine.lastDebugSummary.isEmpty()) {
+                sb.append("Last ScrollShot: ").append(ScrollShotEngine.lastDebugSummary).append("\n");
+            }
+            sb.append("\n");
             if (shizukuGranted) {
                 try {
                     ISecureCaptureService svc = ensureBound(appCtx, 2500);
@@ -371,6 +392,108 @@ public final class CaptureController {
                 Log.e(TAG, "takeScreenshot error", t);
                 toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
             } finally {
+                if (onDone != null) mainHandler.post(onDone);
+            }
+        });
+    }
+
+    public void takeScrollScreenshot(Context ctx, long delayMs, Runnable onDone) {
+        final Context appCtx = ctx.getApplicationContext();
+        if (activeScrollEngine != null) {
+            activeScrollEngine.requestStop();
+            if (onDone != null) mainHandler.post(onDone);
+            return;
+        }
+        ensureChannels(appCtx);
+        ioExecutor.execute(() -> {
+            ScrollShotEngine engine = new ScrollShotEngine();
+            activeScrollEngine = engine;
+            File stitchedFile = null;
+            try {
+                HoverButtonManager.setTemporarilyHidden(appCtx, true);
+                ISecureCaptureService svc = prepareService(appCtx, delayMs);
+                if (svc == null) return;
+
+                boolean asJpeg = Prefs.isJpegFormat(appCtx);
+                int[] crop = computeSystemBarCrop(appCtx);
+
+                OverlayHelper.showScrollProgress(appCtx, 1, engine::requestStop);
+                stitchedFile = engine.captureAndStitch(appCtx, svc, asJpeg, crop,
+                        new ScrollShotEngine.ProgressListener() {
+                            @Override
+                            public void onPageCaptured(int pageCount) {
+                                OverlayHelper.showScrollProgress(appCtx, pageCount, engine::requestStop);
+                            }
+
+                            @Override
+                            public void onBeforeFrameCapture() {
+                                OverlayHelper.setScrollProgressVisible(false);
+                            }
+
+                            @Override
+                            public void onAfterFrameCapture() {
+                                if (!engine.isStopRequested()) {
+                                    OverlayHelper.setScrollProgressVisible(true);
+                                }
+                            }
+                        });
+                OverlayHelper.dismissScrollProgress(appCtx);
+
+                if (stitchedFile == null || !stitchedFile.exists() || stitchedFile.length() == 0) {
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_capture_failed, "scroll"));
+                    return;
+                }
+
+                String ext = asJpeg ? ".jpg" : ".png";
+                String mime = asJpeg ? "image/jpeg" : "image/png";
+                String fileName = "ShizuShot_Scroll_" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date()) + ext;
+
+                ContentResolver cr = appCtx.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                putMediaLocation(values, Prefs.getImageRelativePath(appCtx), fileName);
+
+                Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) {
+                    toast(appCtx, loc(appCtx).getString(R.string.toast_create_file_err));
+                    return;
+                }
+
+                try (java.io.FileInputStream fis = new java.io.FileInputStream(stitchedFile);
+                     java.io.OutputStream os = cr.openOutputStream(uri)) {
+                    if (os == null) {
+                        cr.delete(uri, null, null);
+                        toast(appCtx, loc(appCtx).getString(R.string.toast_open_file_err));
+                        return;
+                    }
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = fis.read(buf)) != -1) {
+                        os.write(buf, 0, n);
+                    }
+                    os.flush();
+                }
+
+                markMediaReady(cr, uri);
+                notifyMediaChanged();
+                triggerFeedback(appCtx);
+                OverlayHelper.showFlash(appCtx);
+
+                Bitmap thumb = decodeThumb(appCtx, uri, 512);
+                OverlayHelper.showPreviewCard(appCtx, uri, mime, thumb);
+                postSavedNotification(appCtx, uri, mime, thumb, false);
+            } catch (Throwable t) {
+                Log.e(TAG, "takeScrollScreenshot error", t);
+                toast(appCtx, loc(appCtx).getString(R.string.toast_generic_err, t.getMessage()));
+            } finally {
+                activeScrollEngine = null;
+                OverlayHelper.dismissScrollProgress(appCtx);
+                HoverButtonManager.setTemporarilyHidden(appCtx, false);
+                if (stitchedFile != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    stitchedFile.delete();
+                }
                 if (onDone != null) mainHandler.post(onDone);
             }
         });

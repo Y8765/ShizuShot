@@ -65,6 +65,10 @@ public final class OverlayHelper {
     private static View previewView;
     private static Runnable dismissPreviewRunnable;
 
+    // Scrolling screenshot floating stop pill
+    private static View scrollPillView;
+    private static TextView scrollPillText;
+
     // Live Alert top Dynamic-Island capsule state
     private static View topCapsuleView;
     private static TextView topCapsuleTimer;
@@ -96,6 +100,86 @@ public final class OverlayHelper {
 
     public static boolean canDrawOverlays(Context ctx) {
         return Settings.canDrawOverlays(ctx);
+    }
+
+    public static void showScrollProgress(Context ctx, int pageCount, Runnable onStop) {
+        if (!canDrawOverlays(ctx)) return;
+        Context appCtx = ctx.getApplicationContext();
+        MAIN.post(() -> {
+            try {
+                Context lCtx = loc(appCtx);
+                String label = lCtx.getString(R.string.scroll_progress_fmt, pageCount);
+                if (scrollPillView != null && scrollPillText != null) {
+                    scrollPillText.setText(label);
+                    scrollPillView.setVisibility(View.VISIBLE);
+                    return;
+                }
+                WindowManager wm = (WindowManager) appCtx.getSystemService(Context.WINDOW_SERVICE);
+                LinearLayout pill = new LinearLayout(appCtx);
+                pill.setOrientation(LinearLayout.HORIZONTAL);
+                pill.setGravity(Gravity.CENTER_VERTICAL);
+                pill.setPadding(dp(appCtx, 18), dp(appCtx, 11), dp(appCtx, 18), dp(appCtx, 11));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xE8121620);
+                bg.setCornerRadius(dp(appCtx, 24));
+                bg.setStroke(dp(appCtx, 1), 0x5510B981);
+                pill.setBackground(bg);
+                pill.setElevation(dp(appCtx, 12));
+
+                View dot = new View(appCtx);
+                GradientDrawable dotBg = new GradientDrawable();
+                dotBg.setShape(GradientDrawable.OVAL);
+                dotBg.setColor(0xFF10B981);
+                dot.setBackground(dotBg);
+                LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(appCtx, 9), dp(appCtx, 9));
+                dotLp.setMarginEnd(dp(appCtx, 10));
+                pill.addView(dot, dotLp);
+
+                TextView tv = new TextView(appCtx);
+                tv.setText(label);
+                tv.setTextColor(Color.WHITE);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                tv.setTypeface(null, Typeface.BOLD);
+                pill.addView(tv);
+
+                pill.setOnClickListener(v -> {
+                    if (onStop != null) onStop.run();
+                });
+
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+                lp.y = dp(appCtx, 64);
+
+                wm.addView(pill, lp);
+                scrollPillView = pill;
+                scrollPillText = tv;
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public static void setScrollProgressVisible(boolean visible) {
+        MAIN.post(() -> {
+            if (scrollPillView != null) {
+                scrollPillView.setVisibility(visible ? View.VISIBLE : View.GONE);
+            }
+        });
+    }
+
+    public static void dismissScrollProgress(Context ctx) {
+        Context appCtx = ctx.getApplicationContext();
+        MAIN.post(() -> {
+            if (scrollPillView != null) {
+                WindowManager wm = (WindowManager) appCtx.getSystemService(Context.WINDOW_SERVICE);
+                removeSafe(wm, scrollPillView);
+                scrollPillView = null;
+                scrollPillText = null;
+            }
+        });
     }
 
     public static void showFlash(Context ctx) {
@@ -186,11 +270,24 @@ public final class OverlayHelper {
                 frame.addView(thumbClip, new FrameLayout.LayoutParams(previewW - pad * 2, previewH - pad * 2));
                 root.addView(frame, new LinearLayout.LayoutParams(previewW, previewH));
 
-                // Translucent dark-glass stacked pills (Edit, Share, Delete)
                 Context lCtx = loc(appCtx);
+
+                if (mimeType == null || !mimeType.startsWith("video/")) {
+                    TextView scrollPill = makePreviewPill(appCtx, lCtx.getString(R.string.action_scroll));
+                    scrollPill.setTextColor(0xFF34D399);
+                    LinearLayout.LayoutParams p0Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
+                    p0Lp.topMargin = dp(appCtx, 8);
+                    scrollPill.setOnClickListener(v -> {
+                        dismissPreview(appCtx);
+                        CaptureForegroundService.requestScrollScreenshot(appCtx, 120);
+                    });
+                    root.addView(scrollPill, p0Lp);
+                }
+
+                // Translucent dark-glass stacked pills (Edit, Share, Delete)
                 TextView editPill = makePreviewPill(appCtx, lCtx.getString(R.string.action_edit));
                 LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(previewW, dp(appCtx, 36));
-                p1Lp.topMargin = dp(appCtx, 8);
+                p1Lp.topMargin = dp(appCtx, 6);
                 editPill.setOnClickListener(v -> {
                     dismissPreview(appCtx);
                     editMedia(appCtx, mediaUri, mimeType);

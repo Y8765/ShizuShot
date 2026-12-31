@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">مستخدمة بواسطة النظام</string>
     <string name="toast_gesture_already_used">هذه الإيماءة مخصصة بالفعل لـ %1$s</string>
     <string name="toast_gesture_system_conflict">ملاحظة: نظام هاتفك يستخدم هذه الإيماءة أيضاً</string>
+    <string name="shortcut_scroll_shot">لقطة تمرير</string>
+    <string name="w_scroll">تمرير</string>
+    <string name="action_scroll">تمرير</string>
+    <string name="act_scroll_shot">لقطة شاشة طويلة</string>
+    <string name="card_scroll_title">لقطة شاشة طويلة</string>
+    <string name="card_scroll_sub">تمرير ودمج الصفحات الطويلة تلقائيا</string>
+    <string name="scroll_progress_fmt">جاري التمرير · صفحة %1$d · انقر للإيقاف</string>
+    <string name="about_star_title">أعجبك ShizuShot؟ امنحنا نجمة على GitHub</string>
+    <string name="about_star_sub">ادعم المشروع بنجمة مجانية</string>
 </resources>

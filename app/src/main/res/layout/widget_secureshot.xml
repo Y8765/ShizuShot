@@ -52,6 +52,30 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/w_btn_scroll"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="4dp">
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_scroll_shot"
+            android:tint="#10B981" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/w_scroll"
+            android:textColor="#F5F7FA"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/w_btn_record"
         android:layout_width="0dp"
         android:layout_height="match_parent"

@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Sistem kullanıyor</string>
     <string name="toast_gesture_already_used">Bu hareket zaten %1$s için atanmış</string>
     <string name="toast_gesture_system_conflict">Not: Telefon sisteminiz de bu hareketi kullanıyor</string>
+    <string name="shortcut_scroll_shot">Uzun Görüntü</string>
+    <string name="w_scroll">Kaydır</string>
+    <string name="action_scroll">Kaydır</string>
+    <string name="act_scroll_shot">Kaydırmalı Ekran Görüntüsü</string>
+    <string name="card_scroll_title">Kaydırmalı Ekran Görüntüsü</string>
+    <string name="card_scroll_sub">Uzun sayfaları otomatik kaydır ve birleştir</string>
+    <string name="scroll_progress_fmt">Kaydırılıyor · Sayfa %1$d · Durdurmak için dokun</string>
+    <string name="about_star_title">ShizuShot hoşuna gitti mi? GitHub\'da yıldız ver</string>
+    <string name="about_star_sub">Ücretsiz yıldızla projeyi destekle</string>
 </resources>

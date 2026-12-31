@@ -1,0 +1,3 @@
+- Added Scrolling Screenshot (Experimental) with FLAG_SECURE bypass across Home, Preview card (Scroll button), Widget, Quick Settings Tile, Floating Quick Bar, and Dual Gestures. Note: due to FLAG_SECURE restrictions this uses simulated scrolling and may differ from built in system scroll capture in some apps.
+- Redesigned GitHub Star button in Settings with the GitHub logo.
+- Full localization across all 20 languages.

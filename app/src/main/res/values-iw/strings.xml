@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">תפוסה ע"י המערכת</string>
     <string name="toast_gesture_already_used">המחווה הזו כבר משויכת ל-%1$s</string>
     <string name="toast_gesture_system_conflict">שים לב: המערכת של הטלפון משתמשת גם במחווה הזו</string>
+    <string name="shortcut_scroll_shot">צילום נגלל</string>
+    <string name="w_scroll">נגלל</string>
+    <string name="action_scroll">גלול</string>
+    <string name="act_scroll_shot">צילום מסך נגלל</string>
+    <string name="card_scroll_title">צילום מסך נגלל</string>
+    <string name="card_scroll_sub">גלילה ותפירה אוטומטית של דפים ארוכים</string>
+    <string name="scroll_progress_fmt">גולל · עמוד %1$d · הקש לעצירה</string>
+    <string name="about_star_title">אהבת את ShizuShot? תן כוכב ב-GitHub</string>
+    <string name="about_star_sub">תמיכה חינמית בפרויקט בקוד פתוח</string>
 </resources>

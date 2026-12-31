@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">ระบบกำลังใช้งาน</string>
     <string name="toast_gesture_already_used">ท่าทางนี้ถูกกำหนดให้ %1$s แล้ว</string>
     <string name="toast_gesture_system_conflict">หมายเหตุ: ระบบโทรศัพท์ของคุณก็ใช้ท่าทางนี้เช่นกัน</string>
+    <string name="shortcut_scroll_shot">ภาพหน้าจอยาว</string>
+    <string name="w_scroll">เลื่อน</string>
+    <string name="action_scroll">เลื่อน</string>
+    <string name="act_scroll_shot">จับภาพหน้าจอแบบเลื่อน</string>
+    <string name="card_scroll_title">จับภาพหน้าจอแบบเลื่อน</string>
+    <string name="card_scroll_sub">เลื่อนและต่อภาพหน้ายาวอัตโนมัติ</string>
+    <string name="scroll_progress_fmt">กำลังเลื่อน · หน้า %1$d · แตะเพื่อหยุด</string>
+    <string name="about_star_title">ชอบ ShizuShot ไหม? ให้ดาวบน GitHub</string>
+    <string name="about_star_sub">สนับสนุนโปรเจกต์ฟรีด้วยดาว</string>
 </resources>

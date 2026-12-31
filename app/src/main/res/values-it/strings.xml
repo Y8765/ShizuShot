@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Usato dal sistema</string>
     <string name="toast_gesture_already_used">Questo gesto è già assegnato a %1$s</string>
     <string name="toast_gesture_system_conflict">Nota: anche il sistema usa questo gesto</string>
+    <string name="shortcut_scroll_shot">Cattura lunga</string>
+    <string name="w_scroll">Scorri</string>
+    <string name="action_scroll">Scorri</string>
+    <string name="act_scroll_shot">Screenshot a scorrimento</string>
+    <string name="card_scroll_title">Screenshot a scorrimento</string>
+    <string name="card_scroll_sub">Scorri e unisci automaticamente pagine lunghe</string>
+    <string name="scroll_progress_fmt">Scorrimento · Pagina %1$d · Tocca per fermare</string>
+    <string name="about_star_title">Ti piace ShizuShot? Metti una stella su GitHub</string>
+    <string name="about_star_sub">Supporta il progetto con una stella gratuita</string>
 </resources>

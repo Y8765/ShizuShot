@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Gebruikt door systeem</string>
     <string name="toast_gesture_already_used">Dit gebaar is al toegewezen aan %1$s</string>
     <string name="toast_gesture_system_conflict">Let op: je telefoonsysteem gebruikt dit gebaar ook</string>
+    <string name="shortcut_scroll_shot">Scrollshot</string>
+    <string name="w_scroll">Scroll</string>
+    <string name="action_scroll">Scrollen</string>
+    <string name="act_scroll_shot">Scrollende schermafbeelding</string>
+    <string name="card_scroll_title">Scrollende schermafbeelding</string>
+    <string name="card_scroll_sub">Lange pagina\'s automatisch scrollen &amp; samenvoegen</string>
+    <string name="scroll_progress_fmt">Scrollen · Pagina %1$d · Tik om te stoppen</string>
+    <string name="about_star_title">Blij met ShizuShot? Geef een ster op GitHub</string>
+    <string name="about_star_sub">Steun het project met een gratis ster</string>
 </resources>

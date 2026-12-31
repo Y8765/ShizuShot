@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Vom System belegt</string>
     <string name="toast_gesture_already_used">Diese Geste ist bereits %1$s zugewiesen</string>
     <string name="toast_gesture_system_conflict">Hinweis: Ihr System verwendet diese Geste ebenfalls</string>
+    <string name="shortcut_scroll_shot">Scrollshot</string>
+    <string name="w_scroll">Scroll</string>
+    <string name="action_scroll">Scrollen</string>
+    <string name="act_scroll_shot">Scroll-Screenshot</string>
+    <string name="card_scroll_title">Scroll-Screenshot</string>
+    <string name="card_scroll_sub">Lange Seiten automatisch scrollen &amp; zusammenfügen</string>
+    <string name="scroll_progress_fmt">Scrollt · Seite %1$d · Tippen zum Stoppen</string>
+    <string name="about_star_title">Gefällt dir ShizuShot? Stern auf GitHub</string>
+    <string name="about_star_sub">Unterstütze das Projekt mit einem kostenlosen Stern</string>
 </resources>

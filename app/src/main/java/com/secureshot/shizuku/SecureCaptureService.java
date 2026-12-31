@@ -149,6 +149,30 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile String lastMatchedGestureKeys = "";
 
     @Override
+    public boolean injectScrollSwipe(int x, int yStart, int yEnd, int durationMs) {
+        Process p = null;
+        try {
+            int dur = Math.max(150, Math.min(1200, durationMs));
+            p = Runtime.getRuntime().exec(new String[]{
+                    "input", "swipe",
+                    String.valueOf(x),
+                    String.valueOf(yStart),
+                    String.valueOf(x),
+                    String.valueOf(yEnd),
+                    String.valueOf(dur)
+            });
+            boolean ok = p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
+            return ok && p.exitValue() == 0;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    @Override
     public String getSystemGestureConflicts() {
         java.util.Set<String> conflicts = new java.util.LinkedHashSet<>();
         java.util.List<String> matchedKeys = new java.util.ArrayList<>();

@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Utilisé par le système</string>
     <string name="toast_gesture_already_used">Ce geste est déjà assigné à %1$s</string>
     <string name="toast_gesture_system_conflict">Remarque : votre système utilise aussi ce geste</string>
+    <string name="shortcut_scroll_shot">Capture longue</string>
+    <string name="w_scroll">Défiler</string>
+    <string name="action_scroll">Défiler</string>
+    <string name="act_scroll_shot">Capture défilante</string>
+    <string name="card_scroll_title">Capture défilante</string>
+    <string name="card_scroll_sub">Défile et assemble automatiquement les longues pages</string>
+    <string name="scroll_progress_fmt">Défilement · Page %1$d · Appuyer pour arrêter</string>
+    <string name="about_star_title">Vous aimez ShizuShot ? Étoile sur GitHub</string>
+    <string name="about_star_sub">Soutenez le projet avec une étoile gratuite</string>
 </resources>

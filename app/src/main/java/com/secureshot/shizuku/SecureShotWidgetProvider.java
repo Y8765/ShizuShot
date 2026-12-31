@@ -15,6 +15,7 @@ public class SecureShotWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_WIDGET_SHOT = "com.secureshot.shizuku.WIDGET_SHOT";
     public static final String ACTION_WIDGET_PARTIAL = "com.secureshot.shizuku.WIDGET_PARTIAL";
+    public static final String ACTION_WIDGET_SCROLL = "com.secureshot.shizuku.WIDGET_SCROLL";
     public static final String ACTION_WIDGET_RECORD = "com.secureshot.shizuku.WIDGET_RECORD";
     public static final String ACTION_WIDGET_AREA_RECORD = "com.secureshot.shizuku.WIDGET_AREA_RECORD";
 
@@ -24,6 +25,7 @@ public class SecureShotWidgetProvider extends AppWidgetProvider {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_secureshot);
             rv.setOnClickPendingIntent(R.id.w_btn_shot, makePi(context, ACTION_WIDGET_SHOT, 1));
             rv.setOnClickPendingIntent(R.id.w_btn_partial, makePi(context, ACTION_WIDGET_PARTIAL, 2));
+            rv.setOnClickPendingIntent(R.id.w_btn_scroll, makePi(context, ACTION_WIDGET_SCROLL, 5));
             rv.setOnClickPendingIntent(R.id.w_btn_record, makePi(context, ACTION_WIDGET_RECORD, 3));
             rv.setOnClickPendingIntent(R.id.w_btn_area_record, makePi(context, ACTION_WIDGET_AREA_RECORD, 4));
             appWidgetManager.updateAppWidget(id, rv);
@@ -40,6 +42,9 @@ public class SecureShotWidgetProvider extends AppWidgetProvider {
                 break;
             case ACTION_WIDGET_PARTIAL:
                 CaptureForegroundService.requestPartialScreenshot(context, 180);
+                break;
+            case ACTION_WIDGET_SCROLL:
+                CaptureForegroundService.requestScrollScreenshot(context, 180);
                 break;
             case ACTION_WIDGET_RECORD:
                 Intent rec = new Intent(context, QuickRecordActivity.class);

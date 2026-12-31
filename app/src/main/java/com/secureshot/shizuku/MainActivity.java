@@ -314,6 +314,15 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             CaptureForegroundService.requestPartialRecordPicker(this, Prefs.getDelayMs(this));
         });
 
+        View cardScroll = findViewById(R.id.card_scroll_shot);
+        if (cardScroll != null) {
+            cardScroll.setOnClickListener(v -> {
+                if (!checkReady()) return;
+                moveTaskToBack(true);
+                CaptureForegroundService.requestScrollScreenshot(this, Prefs.getDelayMs(this));
+            });
+        }
+
         findViewById(R.id.card_toggle_record).setOnClickListener(v -> {
             if (!checkReady()) return;
             if (CaptureController.get().isRecording()) {
@@ -814,7 +823,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.act_full_shot),
                 getString(R.string.act_partial_shot),
                 getString(R.string.act_full_rec),
-                getString(R.string.act_partial_rec)
+                getString(R.string.act_partial_rec),
+                getString(R.string.act_scroll_shot)
         };
         int cur = isSecond ? Prefs.getGesture2Action(this) : Prefs.getThreeFingerAction(this);
         new MaterialAlertDialogBuilder(this)
@@ -844,7 +854,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.card_shot_title),
                 getString(R.string.card_partial_title),
                 getString(R.string.card_record_title),
-                getString(R.string.card_area_record_title)
+                getString(R.string.card_area_record_title),
+                getString(R.string.card_scroll_title)
         };
         int curType = isSecond ? Prefs.getGesture2Type(this) : Prefs.getGestureType(this);
         int otherAction = isSecond ? Prefs.getThreeFingerAction(this) : Prefs.getGesture2Action(this);
@@ -1071,7 +1082,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 getString(R.string.card_shot_title),
                 getString(R.string.card_partial_title),
                 getString(R.string.card_record_title),
-                getString(R.string.card_area_record_title)
+                getString(R.string.card_area_record_title),
+                getString(R.string.card_scroll_title)
         };
         int ga = Math.max(0, Math.min(gLabels.length - 1, Prefs.getThreeFingerAction(this)));
         gestureValue.setText(gLabels[ga]);

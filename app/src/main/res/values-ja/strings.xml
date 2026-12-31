@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">システムが使用中</string>
     <string name="toast_gesture_already_used">このジェスチャーは既に %1$s に割り当てられています</string>
     <string name="toast_gesture_system_conflict">注意: システムもこのジェスチャーを使用しています</string>
+    <string name="shortcut_scroll_shot">スクロール撮影</string>
+    <string name="w_scroll">スクロール</string>
+    <string name="action_scroll">スクロール</string>
+    <string name="act_scroll_shot">スクロールスクリーンショット</string>
+    <string name="card_scroll_title">スクロールスクリーンショット</string>
+    <string name="card_scroll_sub">長いページを自動スクロールして結合</string>
+    <string name="scroll_progress_fmt">スクロール中 · %1$d ページ · タップで停止</string>
+    <string name="about_star_title">ShizuShotを気に入ったらGitHubでスター</string>
+    <string name="about_star_sub">無料のスターでプロジェクトを応援</string>
 </resources>

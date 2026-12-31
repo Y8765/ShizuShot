@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Usado por el sistema</string>
     <string name="toast_gesture_already_used">Este gesto ya está asignado a %1$s</string>
     <string name="toast_gesture_system_conflict">Nota: tu sistema también usa este gesto</string>
+    <string name="shortcut_scroll_shot">Captura larga</string>
+    <string name="w_scroll">Larga</string>
+    <string name="action_scroll">Desplazar</string>
+    <string name="act_scroll_shot">Captura con desplazamiento</string>
+    <string name="card_scroll_title">Captura con desplazamiento</string>
+    <string name="card_scroll_sub">Desplaza y une páginas largas automáticamente</string>
+    <string name="scroll_progress_fmt">Desplazando · Página %1$d · Toca para parar</string>
+    <string name="about_star_title">¿Te gusta ShizuShot? Danos una estrella en GitHub</string>
+    <string name="about_star_sub">Apoya el proyecto con una estrella gratis</string>
 </resources>

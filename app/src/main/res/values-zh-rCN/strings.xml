@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">系统占用</string>
     <string name="toast_gesture_already_used">此手势已分配给 %1$s</string>
     <string name="toast_gesture_system_conflict">提示：手机系统也在使用此手势</string>
+    <string name="shortcut_scroll_shot">长截屏</string>
+    <string name="w_scroll">长截屏</string>
+    <string name="action_scroll">滚动</string>
+    <string name="act_scroll_shot">滚动长截屏</string>
+    <string name="card_scroll_title">滚动长截屏</string>
+    <string name="card_scroll_sub">自动滚动并无缝拼接长页面</string>
+    <string name="scroll_progress_fmt">正在滚动 · 第 %1$d 页 · 点击停止</string>
+    <string name="about_star_title">喜欢 ShizuShot？在 GitHub 点个星标</string>
+    <string name="about_star_sub">免费点星支持开源项目</string>
 </resources>

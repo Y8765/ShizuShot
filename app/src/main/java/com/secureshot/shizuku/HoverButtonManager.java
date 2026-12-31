@@ -39,6 +39,7 @@ public final class HoverButtonManager {
     private static final int ACT_RECORD = 2;
     private static final int ACT_PARTIAL_RECORD = 3;
     private static final int ACT_ROTATE = 4;
+    private static final int ACT_SCROLL_SHOT = 5;
 
     private static View dockView;
     private static WindowManager.LayoutParams dockLp;
@@ -126,6 +127,10 @@ public final class HoverButtonManager {
         ImageView partialShotBtn = makeDockIcon(ctx, R.drawable.ic_partial_crop, 0xFF0EA5E9);
         dock.addView(partialShotBtn, makeBtnLp(btnSize, gap, horizontal));
 
+        // 2b. Scrolling Screenshot (Emerald Teal)
+        ImageView scrollShotBtn = makeDockIcon(ctx, R.drawable.ic_scroll_shot, 0xFF10B981);
+        dock.addView(scrollShotBtn, makeBtnLp(btnSize, gap, horizontal));
+
         // Divider between Screenshot & Recording groups
         dock.addView(makeDivider(ctx, horizontal));
 
@@ -187,6 +192,7 @@ public final class HoverButtonManager {
 
         attachDockTouch(ctx, wm, dm, dock, lp, shotBtn, ACT_SHOT);
         attachDockTouch(ctx, wm, dm, dock, lp, partialShotBtn, ACT_PARTIAL_SHOT);
+        attachDockTouch(ctx, wm, dm, dock, lp, scrollShotBtn, ACT_SCROLL_SHOT);
         attachDockTouch(ctx, wm, dm, dock, lp, recBtn, ACT_RECORD);
         attachDockTouch(ctx, wm, dm, dock, lp, areaRecBtn, ACT_PARTIAL_RECORD);
         attachDockTouch(ctx, wm, dm, dock, lp, rotateBtn, ACT_ROTATE);
@@ -330,6 +336,10 @@ public final class HoverButtonManager {
                         dockView.setAlpha(0.90f);
                     }
                 }, 900);
+                break;
+            case ACT_SCROLL_SHOT:
+                dock.setVisibility(View.GONE);
+                CaptureForegroundService.requestScrollScreenshot(ctx, 120);
                 break;
             case ACT_RECORD:
                 dock.setAlpha(0.90f);

@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Used by System</string>
     <string name="toast_gesture_already_used">This gesture is already assigned to %1$s</string>
     <string name="toast_gesture_system_conflict">Note: your phone system also uses this gesture</string>
+    <string name="shortcut_scroll_shot">Scroll Shot</string>
+    <string name="w_scroll">Scroll</string>
+    <string name="action_scroll">Scroll</string>
+    <string name="act_scroll_shot">Scrolling Screenshot</string>
+    <string name="card_scroll_title">Scrolling Screenshot</string>
+    <string name="card_scroll_sub">Auto-scroll &amp; stitch long pages</string>
+    <string name="scroll_progress_fmt">Scrolling · Page %1$d · Tap to stop</string>
+    <string name="about_star_title">Enjoying ShizuShot? Star on GitHub</string>
+    <string name="about_star_sub">Support the project with a free star</string>
 </resources>

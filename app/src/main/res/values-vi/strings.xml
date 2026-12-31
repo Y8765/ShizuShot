@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Hệ thống đang dùng</string>
     <string name="toast_gesture_already_used">Cử chỉ này đã được gán cho %1$s</string>
     <string name="toast_gesture_system_conflict">Lưu ý: hệ thống điện thoại cũng dùng cử chỉ này</string>
+    <string name="shortcut_scroll_shot">Chụp cuộn</string>
+    <string name="w_scroll">Cuộn</string>
+    <string name="action_scroll">Cuộn</string>
+    <string name="act_scroll_shot">Chụp màn hình cuộn</string>
+    <string name="card_scroll_title">Chụp màn hình cuộn</string>
+    <string name="card_scroll_sub">Tự động cuộn và ghép trang dài</string>
+    <string name="scroll_progress_fmt">Đang cuộn · Trang %1$d · Chạm để dừng</string>
+    <string name="about_star_title">Thích ShizuShot? Tặng sao trên GitHub</string>
+    <string name="about_star_sub">Ủng hộ dự án bằng một ngôi sao miễn phí</string>
 </resources>

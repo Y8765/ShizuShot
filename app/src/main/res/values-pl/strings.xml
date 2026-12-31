@@ -304,4 +304,13 @@
     <string name="gesture_used_by_system">Używany przez system</string>
     <string name="toast_gesture_already_used">Ten gest jest już przypisany do %1$s</string>
     <string name="toast_gesture_system_conflict">Uwaga: system telefonu również używa tego gestu</string>
+    <string name="shortcut_scroll_shot">Zrzut przewijany</string>
+    <string name="w_scroll">Przewiń</string>
+    <string name="action_scroll">Przewiń</string>
+    <string name="act_scroll_shot">Przewijany zrzut ekranu</string>
+    <string name="card_scroll_title">Przewijany zrzut ekranu</string>
+    <string name="card_scroll_sub">Automatyczne przewijanie i łączenie długich stron</string>
+    <string name="scroll_progress_fmt">Przewijanie · Strona %1$d · Dotknij, aby zatrzymać</string>
+    <string name="about_star_title">Podoba Ci się ShizuShot? Daj gwiazdkę na GitHub</string>
+    <string name="about_star_sub">Wesprzyj projekt darmową gwiazdką</string>
 </resources>
