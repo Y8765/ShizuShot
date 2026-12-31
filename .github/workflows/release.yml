@@ -86,6 +86,8 @@ jobs:
           OUT_APK="ShizuShot-${TAG}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$OUT_APK"
           sha256sum "$OUT_APK" > "${OUT_APK}.sha256"
+          SHA256=$(awk '{print $1}' "${OUT_APK}.sha256")
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           VER_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle | head -n1)
           CL_FILE="fastlane/metadata/android/en-US/changelogs/${VER_CODE}.txt"
           if [ -n "$VER_CODE" ] && [ -f "$CL_FILE" ]; then
@@ -93,6 +95,55 @@ jobs:
           else
             echo "ShizuShot ${TAG}: bug fixes and improvements." > release_notes.txt
           fi
+
+      - name: Scan APK on VirusTotal
+        id: vt
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          SHA256: ${{ steps.meta.outputs.sha256 }}
+        run: |
+          VT_URL="https://www.virustotal.com/gui/file/${SHA256}"
+          echo "url=${VT_URL}" >> "$GITHUB_OUTPUT"
+          if [ -z "$VIRUSTOTAL_API_KEY" ]; then
+            echo "label=View VirusTotal Report" >> "$GITHUB_OUTPUT"
+            echo "No VIRUSTOTAL_API_KEY secret configured, skipping upload"
+            exit 0
+          fi
+          OUT_APK="ShizuShot-${TAG}.apk"
+          UPLOAD_RESP=$(curl -sS -X POST "https://www.virustotal.com/api/v3/files" \
+            -H "x-apikey: ${VIRUSTOTAL_API_KEY}" \
+            -F "file=@${OUT_APK}")
+          ANALYSIS_ID=$(echo "$UPLOAD_RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('data',{}).get('id',''))" 2>/dev/null || true)
+          VT_LABEL="View VirusTotal Report"
+          if [ -n "$ANALYSIS_ID" ]; then
+            for i in $(seq 1 12); do
+              sleep 10
+              POLL=$(curl -sS "https://www.virustotal.com/api/v3/analyses/${ANALYSIS_ID}" \
+                -H "x-apikey: ${VIRUSTOTAL_API_KEY}")
+              STATUS=$(echo "$POLL" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('data',{}).get('attributes',{}).get('status',''))" 2>/dev/null || true)
+              if [ "$STATUS" = "completed" ]; then
+                VT_LABEL=$(echo "$POLL" | python3 -c "
+          import sys, json
+          s = json.load(sys.stdin)['data']['attributes']['stats']
+          mal = int(s.get('malicious', 0)) + int(s.get('suspicious', 0))
+          tot = mal + int(s.get('undetected', 0)) + int(s.get('harmless', 0))
+          if tot > 0:
+              print(f'{mal} / {tot} detections (Clean)' if mal == 0 else f'{mal} / {tot} detections')
+          else:
+              print('View VirusTotal Report')
+          ")
+                break
+              fi
+            done
+          fi
+          echo "label=${VT_LABEL}" >> "$GITHUB_OUTPUT"
+          echo "VirusTotal result: ${VT_LABEL}"
+          {
+            echo ""
+            echo "VirusTotal (${TAG}): ${VT_LABEL}"
+            echo "${VT_URL}"
+          } >> release_notes.txt
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -104,3 +155,41 @@ jobs:
           files: |
             ShizuShot-${{ steps.meta.outputs.tag }}.apk
             ShizuShot-${{ steps.meta.outputs.tag }}.apk.sha256
+
+      - name: Update README with Latest Version & VirusTotal Link
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VT_URL: ${{ steps.vt.outputs.url }}
+          VT_LABEL: ${{ steps.vt.outputs.label }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main
+          git checkout -B main FETCH_HEAD
+          python3 - <<'PY'
+          import os, re
+          tag = os.environ["TAG"]
+          vt_url = os.environ["VT_URL"]
+          vt_label = os.environ["VT_LABEL"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          with open("README.md", "r", encoding="utf-8") as f:
+              text = f.read()
+          text = re.sub(
+              r"\* \*\*VirusTotal \(`[^`]+`\):\*\* \[[^\]]+\]\([^)]+\)",
+              f"* **VirusTotal (`{tag}`):** [{vt_label}]({vt_url})",
+              text,
+          )
+          text = re.sub(
+              r"Download the latest APK from (?:\*\*Releases\*\*|\[Releases \(`[^`]+`\)\]\([^)]+\))",
+              f"Download the latest APK from [Releases (`{tag}`)](https://github.com/{repo}/releases/latest)",
+              text,
+          )
+          with open("README.md", "w", encoding="utf-8") as f:
+              f.write(text)
+          PY
+          if ! git diff --quiet README.md; then
+            git add README.md
+            git commit -m "docs: update README to ${TAG} with VirusTotal scan [skip ci]"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          fi
