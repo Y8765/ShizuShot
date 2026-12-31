@@ -1,0 +1,778 @@
+package com.secureshot.shizuku;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ComponentName;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Insets;
+import android.media.MediaActionSound;
+import android.media.MediaMetadataRetriever;
+import android.media.projection.MediaProjection;
+import android.net.Uri;
+import android.os.Binder;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.MediaStore;
+import android.service.quicksettings.TileService;
+import android.util.Log;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowMetrics;
+import android.widget.Toast;
+
+import androidx.core.app.NotificationCompat;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+import rikka.shizuku.Shizuku;
+
+public final class CaptureController {
+    private static final String TAG = "CaptureController";
+    public static final String CHANNEL_RESULTS = "secureshot_results";
+    public static final String CHANNEL_ONGOING = "secureshot_ongoing";
+    public static final int NOTIF_ID_ONGOING = 2001;
+
+    private static final CaptureController INSTANCE = new CaptureController();
+    private volatile Runnable onMediaChangedListener;
+
+    public void setOnMediaChangedListener(Runnable r) {
+        this.onMediaChangedListener = r;
+    }
+
+    private void notifyMediaChanged() {
+        Runnable r = onMediaChangedListener;
+        if (r != null) mainHandler.post(r);
+    }
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService stopExecutor = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService timerExecutor = Executors.newSingleThreadScheduledExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Binder clientToken = new Binder();
+
+    private volatile ISecureCaptureService remoteService;
+    private volatile CountDownLatch bindLatch;
+    private volatile boolean isRecordingActive = false;
+    private volatile boolean micActive = false;
+    private volatile boolean sysAudioActive = true;
+    private final AudioPipeStreamer audioStreamer = new AudioPipeStreamer();
+    private volatile Uri currentVideoUri;
+    private ScheduledFuture<?> timerFuture;
+    private volatile Context appContextRef;
+
+    private final IGestureCallback.Stub gestureCallback = new IGestureCallback.Stub() {
+        @Override
+        public void onThreeFingerSwipe() {
+            Context ctx = appContextRef;
+            if (ctx == null) return;
+            int action = Prefs.getThreeFingerAction(ctx);
+            if (action == 1) {
+                CaptureForegroundService.requestScreenshot(ctx, 50);
+            } else if (action == 2) {
+                CaptureForegroundService.requestPartialScreenshot(ctx, 50);
+            } else if (action == 3) {
+                if (isRecordingActive) {
+                    CaptureForegroundService.requestStopRecording(ctx);
+                } else {
+                    Intent rec = new Intent(ctx, QuickRecordActivity.class);
+                    rec.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(rec);
+                }
+            } else if (action == 4) {
+                CaptureForegroundService.requestPartialRecordPicker(ctx, 50);
+            }
+        }
+    };
+
+    private final ServiceConnection serviceConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            remoteService = ISecureCaptureService.Stub.asInterface(binder);
+            CountDownLatch l = bindLatch;
+            if (l != null) l.countDown();
+            try {
+                isRecordingActive = remoteService != null && remoteService.isRecording();
+                Context ctx = appContextRef;
+                if (ctx != null && remoteService != null) {
+                    remoteService.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
+                    int gType = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
+                    remoteService.setGestureMode(gType, gType > 0 ? gestureCallback : null);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            remoteService = null;
+            isRecordingActive = false;
+        }
+    };
+
+    private CaptureController() {}
+
+    public static CaptureController get() {
+        return INSTANCE;
+    }
+
+    public boolean isRecording() {
+        return isRecordingActive;
+    }
+
+    public void prewarm(Context ctx) {
+        appContextRef = ctx.getApplicationContext();
+        HoverButtonManager.syncVisibility(appContextRef);
+        ioExecutor.execute(() -> {
+            try {
+                if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                    ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2000);
+                    if (svc != null) {
+                        svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
+                        int gType = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
+                        svc.setGestureMode(gType, gType > 0 ? gestureCallback : null);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public void syncThreeFingerGesture(Context ctx) {
+        appContextRef = ctx.getApplicationContext();
+        ioExecutor.execute(() -> {
+            try {
+                if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                    ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2500);
+                    if (svc != null) {
+                        svc.setCustomGesturePattern(Prefs.getCustomGestureFingers(ctx), Prefs.getCustomGesturePoints(ctx));
+                        int gType = Prefs.getThreeFingerAction(ctx) > 0 ? Prefs.getGestureType(ctx) : 0;
+                        svc.setGestureMode(gType, gType > 0 ? gestureCallback : null);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public void ensureChannels(Context ctx) {
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel results = new NotificationChannel(
+                CHANNEL_RESULTS, "צילומי מסך והקלטות", NotificationManager.IMPORTANCE_LOW);
+        nm.createNotificationChannel(results);
+
+        NotificationChannel ongoing = new NotificationChannel(
+                CHANNEL_ONGOING, "הקלטה פעילה", NotificationManager.IMPORTANCE_LOW);
+        nm.createNotificationChannel(ongoing);
+    }
+
+    private synchronized ISecureCaptureService ensureBound(Context ctx, long timeoutMs) {
+        ISecureCaptureService svc = remoteService;
+        if (svc != null && svc.asBinder().pingBinder()) {
+            return svc;
+        }
+        remoteService = null;
+        bindLatch = new CountDownLatch(1);
+        Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
+                new ComponentName(ctx.getPackageName(), SecureCaptureService.class.getName()))
+                .daemon(true)
+                .debuggable(false)
+                .processNameSuffix("secureshot_svc")
+                .version(12);
+        Shizuku.bindUserService(args, serviceConnection);
+        try {
+            bindLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return remoteService;
+    }
+
+    public void takeScreenshot(Context ctx, long delayMs, Runnable onDone) {
+        final Context appCtx = ctx.getApplicationContext();
+        ensureChannels(appCtx);
+        ioExecutor.execute(() -> {
+            try {
+                ISecureCaptureService svc = prepareService(appCtx, delayMs);
+                if (svc == null) return;
+
+                boolean asJpeg = Prefs.isJpegFormat(appCtx);
+                String ext = asJpeg ? ".jpg" : ".png";
+                String mime = asJpeg ? "image/jpeg" : "image/png";
+                String fileName = "ShizuShot_" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date()) + ext;
+
+                ContentResolver cr = appCtx.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                putMediaLocation(values, Prefs.getImageRelativePath(appCtx), fileName);
+
+                Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) {
+                    toast(appCtx, "שגיאה ביצירת קובץ בגלריה");
+                    return;
+                }
+
+                int[] crop = computeSystemBarCrop(appCtx);
+                String result;
+                try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "rw")) {
+                    if (pfd == null) {
+                        cr.delete(uri, null, null);
+                        toast(appCtx, "לא ניתן לפתוח קובץ לכתיבה");
+                        return;
+                    }
+                    result = svc.captureToFd(pfd, asJpeg, crop[0], crop[1], crop[2], crop[3]);
+                }
+
+                if (result != null && result.startsWith("OK:")) {
+                    markMediaReady(cr, uri);
+                    notifyMediaChanged();
+
+                    triggerFeedback(appCtx);
+                    OverlayHelper.showFlash(appCtx);
+
+                    Bitmap thumb = decodeThumb(appCtx, uri, 512);
+                    OverlayHelper.showPreviewCard(appCtx, uri, mime, thumb);
+                    postSavedNotification(appCtx, uri, mime, thumb, false);
+                } else {
+                    Log.e(TAG, "takeScreenshot failed: " + result);
+                    cr.delete(uri, null, null);
+                    toast(appCtx, "הצילום נכשל: " + result);
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "takeScreenshot error", t);
+                toast(appCtx, "שגיאה: " + t.getMessage());
+            } finally {
+                if (onDone != null) mainHandler.post(onDone);
+            }
+        });
+    }
+
+    public void captureForPartial(Context ctx, long delayMs, boolean forRecording, Runnable onDone) {
+        final Context appCtx = ctx.getApplicationContext();
+        appContextRef = appCtx;
+        ioExecutor.execute(() -> {
+            try {
+                ISecureCaptureService svc = prepareService(appCtx, delayMs);
+                if (svc == null) return;
+
+                File tmpFile = new File(appCtx.getCacheDir(), "partial_source.jpg");
+                String result;
+                try (ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
+                        tmpFile, ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE | ParcelFileDescriptor.MODE_READ_WRITE)) {
+                    result = svc.captureToFd(pfd, true, 0, 0, 0, 0);
+                }
+                if (result != null && result.startsWith("OK:")) {
+                    Intent i = new Intent(appCtx, PartialCropActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    i.putExtra(PartialCropActivity.EXTRA_IMAGE_PATH, tmpFile.getAbsolutePath());
+                    i.putExtra(PartialCropActivity.EXTRA_FOR_RECORDING, forRecording);
+                    appCtx.startActivity(i);
+                } else {
+                    toast(appCtx, "לכידת המסך נכשלה: " + result);
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "captureForPartial error", t);
+                toast(appCtx, "שגיאה: " + t.getMessage());
+            } finally {
+                if (onDone != null) mainHandler.post(onDone);
+            }
+        });
+    }
+
+    public void saveCroppedBitmap(Context ctx, Bitmap cropped, boolean transparentPng) {
+        final Context appCtx = ctx.getApplicationContext();
+        ensureChannels(appCtx);
+        ioExecutor.execute(() -> {
+            try {
+                boolean usePng = transparentPng || !Prefs.isJpegFormat(appCtx);
+                String ext = usePng ? ".png" : ".jpg";
+                String mime = usePng ? "image/png" : "image/jpeg";
+                String fileName = "ShizuShot_Area_" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date()) + ext;
+
+                ContentResolver cr = appCtx.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                putMediaLocation(values, Prefs.getImageRelativePath(appCtx), fileName);
+
+                Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return;
+                try (OutputStream os = cr.openOutputStream(uri)) {
+                    if (os != null) {
+                        cropped.compress(usePng ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, usePng ? 100 : 95, os);
+                        os.flush();
+                    }
+                }
+                markMediaReady(cr, uri);
+                notifyMediaChanged();
+
+                triggerFeedback(appCtx);
+                Bitmap thumb = decodeThumb(appCtx, uri, 512);
+                OverlayHelper.showPreviewCard(appCtx, uri, mime, thumb);
+                postSavedNotification(appCtx, uri, mime, thumb, false);
+            } catch (Throwable t) {
+                Log.e(TAG, "saveCroppedBitmap error", t);
+                toast(appCtx, "שגיאה בשמירה: " + t.getMessage());
+            } finally {
+                if (!cropped.isRecycled()) cropped.recycle();
+            }
+        });
+    }
+
+    public IBinder obtainSilentProjectionToken(Context ctx) {
+        try {
+            if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                return null;
+            }
+            ISecureCaptureService svc = ensureBound(ctx.getApplicationContext(), 2500);
+            if (svc == null) return null;
+            return svc.createSilentProjection(android.os.Process.myUid(), ctx.getPackageName());
+        } catch (Throwable t) {
+            Log.w(TAG, "obtainSilentProjectionToken failed: " + t.getMessage());
+            return null;
+        }
+    }
+
+    public void startRecording(Context ctx, long delayMs, int cropL, int cropT, int cropR, int cropB,
+                               MediaProjection projection, Runnable onStopped) {
+        final Context appCtx = ctx.getApplicationContext();
+        appContextRef = appCtx;
+        ensureChannels(appCtx);
+        ioExecutor.execute(() -> {
+            try {
+                if (isRecordingActive) {
+                    if (projection != null) try { projection.stop(); } catch (Throwable ignored) {}
+                    return;
+                }
+                ISecureCaptureService svc = prepareService(appCtx, delayMs);
+                if (svc == null) {
+                    if (projection != null) try { projection.stop(); } catch (Throwable ignored) {}
+                    if (onStopped != null) mainHandler.post(onStopped);
+                    return;
+                }
+
+                String fileName = "ShizuRec_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".mp4";
+                ContentResolver cr = appCtx.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Video.Media.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+                putMediaLocation(values, Prefs.getVideoRelativePath(appCtx), fileName);
+
+                Uri uri = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) {
+                    if (projection != null) try { projection.stop(); } catch (Throwable ignored) {}
+                    toast(appCtx, "שגיאה ביצירת קובץ וידאו");
+                    if (onStopped != null) mainHandler.post(onStopped);
+                    return;
+                }
+
+                int fps = Prefs.getRecordFps(appCtx);
+                int maxW = Prefs.getRecordMaxWidth(appCtx);
+                int bitrate = Prefs.getRecordBitrateMbps(appCtx);
+                boolean useHevc = Prefs.isUseHevc(appCtx);
+                boolean recMic = Prefs.isRecordMic(appCtx);
+                boolean recSys = Prefs.isRecordSysAudio(appCtx);
+                boolean showTouches = Prefs.isShowTouches(appCtx);
+
+                ParcelFileDescriptor audioReadFd = audioStreamer.start(appCtx, projection, recSys, recMic);
+
+                String res;
+                try (ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "rw")) {
+                    if (pfd == null) {
+                        audioStreamer.stop();
+                        cr.delete(uri, null, null);
+                        toast(appCtx, "לא ניתן לפתוח קובץ וידאו");
+                        if (onStopped != null) mainHandler.post(onStopped);
+                        return;
+                    }
+                    res = svc.startRecording(pfd, audioReadFd, fps, maxW, bitrate, useHevc, showTouches,
+                            cropL, cropT, cropR, cropB, clientToken);
+                } finally {
+                    if (audioReadFd != null) {
+                        try { audioReadFd.close(); } catch (Throwable ignored) {}
+                    }
+                }
+
+                if (res != null && res.startsWith("OK:")) {
+                    currentVideoUri = uri;
+                    isRecordingActive = true;
+                    micActive = recMic;
+                    sysAudioActive = recSys && (projection != null);
+                    HoverButtonManager.setTemporarilyHidden(appCtx, true);
+                    vibrateClick(appCtx);
+                    refreshTiles(appCtx);
+
+                    OverlayHelper.showLiveAlertRecording(appCtx, micActive, sysAudioActive, new OverlayHelper.RecordingCallbacks() {
+                        @Override public void onPauseToggle() { togglePause(); }
+                        @Override public void onStop() { CaptureForegroundService.requestStopRecording(appCtx); }
+                        @Override public void onMicToggle() { toggleMicMute(); }
+                        @Override public void onSysAudioToggle() { toggleSysAudioMute(); }
+                    });
+                    startTimerTicker();
+                } else {
+                    audioStreamer.stop();
+                    cr.delete(uri, null, null);
+                    toast(appCtx, "ההקלטה נכשלה: " + res);
+                    if (onStopped != null) mainHandler.post(onStopped);
+                }
+            } catch (Throwable t) {
+                audioStreamer.stop();
+                Log.e(TAG, "startRecording error", t);
+                toast(appCtx, "שגיאת הקלטה: " + t.getMessage());
+                if (onStopped != null) mainHandler.post(onStopped);
+            }
+        });
+    }
+
+    public void togglePause() {
+        timerExecutor.execute(() -> {
+            try {
+                ISecureCaptureService svc = remoteService;
+                if (svc != null && isRecordingActive) {
+                    boolean next = !svc.isPaused();
+                    audioStreamer.setPaused(next);
+                    svc.setPaused(next);
+                    OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), next, micActive, sysAudioActive);
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public void toggleMicMute() {
+        timerExecutor.execute(() -> {
+            try {
+                ISecureCaptureService svc = remoteService;
+                if (svc != null && isRecordingActive) {
+                    micActive = !micActive;
+                    audioStreamer.setMicMuted(!micActive);
+                    OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), svc.isPaused(), micActive, sysAudioActive);
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public void toggleSysAudioMute() {
+        timerExecutor.execute(() -> {
+            try {
+                ISecureCaptureService svc = remoteService;
+                if (svc != null && isRecordingActive) {
+                    sysAudioActive = !sysAudioActive;
+                    audioStreamer.setSysMuted(!sysAudioActive);
+                    OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), svc.isPaused(), micActive, sysAudioActive);
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public void stopRecording(Context ctx, Runnable onDone) {
+        final Context appCtx = ctx.getApplicationContext();
+        stopTimerTicker();
+        OverlayHelper.hideAllRecordingOverlays(appCtx);
+        stopExecutor.execute(() -> {
+            Uri uri = currentVideoUri;
+            currentVideoUri = null;
+            isRecordingActive = false;
+            HoverButtonManager.setTemporarilyHidden(appCtx, false);
+            refreshTiles(appCtx);
+            try {
+                // Stop audio pipe FIRST so SecureCaptureService reads EOF & flushes AAC EOS cleanly!
+                audioStreamer.stop();
+                ISecureCaptureService svc = remoteService;
+                String res = svc != null ? svc.stopRecording() : "ERR:not bound";
+                if (uri != null) {
+                    ContentResolver cr = appCtx.getContentResolver();
+                    if (res != null && res.startsWith("OK:")) {
+                        markMediaReady(cr, uri);
+                        notifyMediaChanged();
+
+                        vibrateClick(appCtx);
+                        // Show exact OxygenOS "שמור ב״תמונות״" top Live Alert banner!
+                        OverlayHelper.showSavedBanner(appCtx, uri);
+                        Bitmap thumb = extractVideoThumb(appCtx, uri);
+                        postSavedNotification(appCtx, uri, "video/mp4", thumb, true);
+                    } else {
+                        cr.delete(uri, null, null);
+                        toast(appCtx, "שגיאה בסיום הקלטה: " + res);
+                    }
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "stopRecording error", t);
+                toast(appCtx, "שגיאה: " + t.getMessage());
+            } finally {
+                if (onDone != null) mainHandler.post(onDone);
+            }
+        });
+    }
+
+    private ISecureCaptureService prepareService(Context appCtx, long delayMs) {
+        if (!Shizuku.pingBinder()) {
+            toast(appCtx, "Shizuku לא פעיל — הפעל אותו קודם");
+            return null;
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            toast(appCtx, "נדרשת הרשאת Shizuku (פתח את ShizuShot)");
+            return null;
+        }
+        long startMs = System.currentTimeMillis();
+        ISecureCaptureService svc = ensureBound(appCtx, 4000);
+        if (svc == null) {
+            toast(appCtx, "חיבור לשירות Shizuku נכשל");
+            return null;
+        }
+        long remaining = delayMs - (System.currentTimeMillis() - startMs);
+        if (remaining > 0) {
+            try { Thread.sleep(remaining); } catch (InterruptedException ignored) {}
+        }
+        return svc;
+    }
+
+    private static void putMediaLocation(ContentValues values, String relPath, String fileName) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath);
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        } else {
+            File dir = new File(android.os.Environment.getExternalStorageDirectory(), relPath);
+            if (!dir.exists()) dir.mkdirs();
+            values.put(MediaStore.MediaColumns.DATA, new File(dir, fileName).getAbsolutePath());
+        }
+    }
+
+    private static void markMediaReady(ContentResolver cr, Uri uri) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(uri, done, null, null);
+        }
+    }
+
+    private int[] computeSystemBarCrop(Context ctx) {
+        if (!Prefs.isHideSystemBars(ctx) || android.os.Build.VERSION.SDK_INT < 30) {
+            return new int[]{0, 0, 0, 0};
+        }
+        try {
+            WindowManager wm = ctx.getSystemService(WindowManager.class);
+            if (wm != null) {
+                WindowMetrics metrics = wm.getCurrentWindowMetrics();
+                Insets bars = metrics.getWindowInsets().getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+                int w = metrics.getBounds().width();
+                int h = metrics.getBounds().height();
+                if (w > 0 && h > (bars.top + bars.bottom + 100)) {
+                    return new int[]{bars.left, bars.top, w - bars.right, h - bars.bottom};
+                }
+            }
+        } catch (Throwable ignored) {}
+        return new int[]{0, 0, 0, 0};
+    }
+
+    private void startTimerTicker() {
+        stopTimerTicker();
+        timerFuture = timerExecutor.scheduleAtFixedRate(() -> {
+            if (!isRecordingActive) return;
+            try {
+                ISecureCaptureService svc = remoteService;
+                if (svc != null && svc.isRecording()) {
+                    OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), svc.isPaused(), micActive, sysAudioActive);
+                }
+            } catch (Throwable ignored) {}
+        }, 500, 1000, TimeUnit.MILLISECONDS);
+    }
+
+    private void stopTimerTicker() {
+        ScheduledFuture<?> f = timerFuture;
+        timerFuture = null;
+        if (f != null) f.cancel(false);
+    }
+
+    public Notification buildOngoingNotification(Context ctx, boolean recording) {
+        ensureChannels(ctx);
+        if (recording && android.os.Build.VERSION.SDK_INT >= 36) {
+            try {
+                Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ONGOING)
+                        .setSmallIcon(R.drawable.ic_qs_record)
+                        .setContentTitle("מקליט מסך מאובטח")
+                        .setContentText("הקש לפתיחת כפתורי הבקרה")
+                        .setOngoing(true)
+                        .setUsesChronometer(true)
+                        .setWhen(System.currentTimeMillis())
+                        .setColor(0xFFF54E3B)
+                        .setColorized(true);
+
+                Intent expandIntent = new Intent(ctx, NotificationActionReceiver.class);
+                expandIntent.setAction(NotificationActionReceiver.ACTION_EXPAND_CONTROLS);
+                PendingIntent expandPi = PendingIntent.getBroadcast(
+                        ctx, 11, expandIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                nb.setContentIntent(expandPi);
+
+                Intent stopIntent = new Intent(ctx, NotificationActionReceiver.class);
+                stopIntent.setAction(NotificationActionReceiver.ACTION_STOP_RECORD);
+                PendingIntent stopPi = PendingIntent.getBroadcast(
+                        ctx, 10, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                nb.addAction(new Notification.Action.Builder(null, "עצור הקלטה", stopPi).build());
+
+                // Android 16/17 Native Live Update / Dynamic Island promotion around camera cutout
+                nb.setShortCriticalText("REC");
+                nb.getClass().getMethod("setRequestPromotedOngoing", boolean.class).invoke(nb, true);
+                return nb.build();
+            } catch (Throwable ignored) {}
+        }
+
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ONGOING)
+                .setSmallIcon(recording ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
+                .setContentTitle(recording ? "מקליט מסך מאובטח..." : "מצלם מסך מאובטח...")
+                .setContentText(recording ? "הקש לפתיחת בקרי ההקלטה" : "ShizuShot · Shizuku")
+                .setOngoing(true)
+                .setSilent(true);
+
+        if (recording) {
+            b.setUsesChronometer(true).setColor(0xFFF54E3B);
+            Intent expandIntent = new Intent(ctx, NotificationActionReceiver.class);
+            expandIntent.setAction(NotificationActionReceiver.ACTION_EXPAND_CONTROLS);
+            PendingIntent expandPi = PendingIntent.getBroadcast(
+                    ctx, 11, expandIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.setContentIntent(expandPi);
+
+            Intent stopIntent = new Intent(ctx, NotificationActionReceiver.class);
+            stopIntent.setAction(NotificationActionReceiver.ACTION_STOP_RECORD);
+            PendingIntent stopPi = PendingIntent.getBroadcast(
+                    ctx, 10, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(0, "עצור הקלטה", stopPi);
+        }
+        return b.build();
+    }
+
+    private void postSavedNotification(Context ctx, Uri uri, String mime, Bitmap thumb, boolean isVideo) {
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        int notifId = (int) (System.currentTimeMillis() & 0x7FFFFFFF);
+
+        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+        viewIntent.setDataAndType(uri, mime);
+        viewIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        PendingIntent viewPi = PendingIntent.getActivity(
+                ctx, notifId, viewIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType(mime);
+        shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        PendingIntent sharePi = PendingIntent.getActivity(
+                ctx, notifId + 1, Intent.createChooser(shareIntent, "שתף"),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent delIntent = new Intent(ctx, NotificationActionReceiver.class);
+        delIntent.setAction(NotificationActionReceiver.ACTION_DELETE);
+        delIntent.putExtra(NotificationActionReceiver.EXTRA_URI, uri.toString());
+        delIntent.putExtra(NotificationActionReceiver.EXTRA_NOTIF_ID, notifId);
+        PendingIntent delPi = PendingIntent.getBroadcast(
+                ctx, notifId + 2, delIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_RESULTS)
+                .setSmallIcon(isVideo ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
+                .setContentTitle(isVideo ? "שמור ב\"תמונות\"" : "צילום מסך נשמר")
+                .setContentText(isVideo ? "הקש כדי להציג" : "נשמר ב-Pictures/Screenshots")
+                .setContentIntent(viewPi)
+                .setAutoCancel(true)
+                .addAction(0, "שתף", sharePi)
+                .addAction(0, "מחק", delPi);
+
+        if (thumb != null) {
+            b.setLargeIcon(thumb);
+            b.setStyle(new NotificationCompat.BigPictureStyle().bigPicture(thumb).bigLargeIcon((Bitmap) null));
+        }
+
+        try {
+            nm.notify(notifId, b.build());
+        } catch (SecurityException ignored) {}
+    }
+
+    private static Bitmap decodeThumb(Context ctx, Uri uri, int maxDim) {
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
+                BitmapFactory.decodeStream(is, null, opts);
+            }
+            int sample = 1;
+            while (opts.outWidth / sample > maxDim || opts.outHeight / sample > maxDim) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts2 = new BitmapFactory.Options();
+            opts2.inSampleSize = sample;
+            try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
+                return BitmapFactory.decodeStream(is, null, opts2);
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Bitmap extractVideoThumb(Context ctx, Uri uri) {
+        MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+        try {
+            mmr.setDataSource(ctx, uri);
+            return mmr.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            try { mmr.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void triggerFeedback(Context ctx) {
+        vibrateClick(ctx);
+        if (Prefs.isShutterSoundEnabled(ctx)) {
+            try {
+                MediaActionSound sound = new MediaActionSound();
+                sound.play(MediaActionSound.SHUTTER_CLICK);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void vibrateClick(Context ctx) {
+        if (!Prefs.isHapticEnabled(ctx)) return;
+        try {
+            Vibrator v = ctx.getSystemService(Vibrator.class);
+            if (v != null && v.hasVibrator()) {
+                VibrationEffect effect = (android.os.Build.VERSION.SDK_INT >= 29)
+                        ? VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+                        : VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE);
+                v.vibrate(effect);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void refreshTiles(Context ctx) {
+        try {
+            TileService.requestListeningState(ctx, new ComponentName(ctx, SecureRecordTileService.class));
+            TileService.requestListeningState(ctx, new ComponentName(ctx, SecureShotTileService.class));
+            TileService.requestListeningState(ctx, new ComponentName(ctx, PartialShotTileService.class));
+            TileService.requestListeningState(ctx, new ComponentName(ctx, AreaRecordTileService.class));
+        } catch (Throwable ignored) {}
+    }
+
+    private void toast(Context ctx, String msg) {
+        mainHandler.post(() -> Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show());
+    }
+}

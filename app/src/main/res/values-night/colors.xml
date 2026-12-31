@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oplus_bg">#000000</color>
+    <color name="oplus_card">#1C1C1E</color>
+    <color name="oplus_text_primary">#F5F7FA</color>
+    <color name="oplus_text_secondary">#8E939E</color>
+    <color name="oplus_accent">#1A8CFF</color>
+    <color name="oplus_danger">#FF453A</color>
+    <color name="oplus_divider">#1FFFFFFF</color>
+</resources>

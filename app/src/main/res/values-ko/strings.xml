@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">스크린샷</string>
+    <string name="shortcut_partial">부분 스크린샷</string>
+    <string name="shortcut_record">화면 녹화</string>
+    <string name="shortcut_area_record">부분 화면 녹화</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">홈</string>
+    <string name="nav_gallery">갤러리</string>
+    <string name="nav_settings">설정</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">캡처 준비 완료</string>
+    <string name="status_shizuku_off">먼저 Shizuku를 시작하세요</string>
+    <string name="status_missing_perms">권한이 필요합니다</string>
+    <string name="btn_permissions">권한</string>
+    <string name="btn_fix">해결</string>
+    <string name="btn_grant">허용</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">스크린샷</string>
+    <string name="card_shot_sub">전체 화면</string>
+    <string name="card_partial_title">부분 스크린샷</string>
+    <string name="card_partial_sub">영역 선택</string>
+    <string name="card_record_title">화면 녹화</string>
+    <string name="card_record_stop">녹화 중지</string>
+    <string name="card_area_record_title">부분 화면 녹화</string>
+    <string name="card_area_record_sub">영역 선택</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">빠른 실행</string>
+    <string name="quick_bar_title">플로팅 퀵 바</string>
+    <string name="quick_bar_sub">화면 측면의 플로팅 버튼으로 즉시 캡처 및 녹화</string>
+    <string name="quick_gesture_title">빠른 제스처</string>
+    <string name="btn_change">변경</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">시스템 소리 + 마이크</string>
+    <string name="audio_sys">소리 포함</string>
+    <string name="audio_mic">마이크만</string>
+    <string name="audio_none">음소거</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">ShizuShot 갤러리</string>
+    <string name="gallery_loading">불러오는 중…</string>
+    <string name="gallery_open_folder">폴더 열기</string>
+    <string name="gallery_filter_all">전체</string>
+    <string name="gallery_filter_images">사진</string>
+    <string name="gallery_filter_videos">동영상</string>
+    <string name="gallery_empty">항목이 없습니다</string>
+    <string name="gallery_items_count">%1$d개 항목 · %2$s</string>
+    <string name="action_open">열기</string>
+    <string name="action_share">공유</string>
+    <string name="action_delete">삭제</string>
+    <string name="toast_deleted">갤러리에서 삭제되었습니다</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">설정</string>
+    <string name="sec_video_audio">화면 녹화 및 오디오</string>
+    <string name="sec_screenshot">스크린샷</string>
+    <string name="sec_gestures">사용자 지정 제스처</string>
+    <string name="sec_storage_system">저장소 및 시스템</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">녹화 화질</string>
+    <string name="set_fps">프레임 레이트 (FPS)</string>
+    <string name="set_codec">비디오 형식</string>
+    <string name="set_sys_audio">시스템 소리 녹음</string>
+    <string name="set_sys_audio_sub">기기 내부 소리(동영상 및 앱 소리)를 녹음합니다</string>
+    <string name="set_mic">마이크 녹음</string>
+    <string name="set_mic_sub">내 목소리도 함께 녹음합니다 (선택 사항)</string>
+    <string name="set_touches">화면 터치 표시</string>
+    <string name="set_touches_sub">화면을 터치한 위치에 흰색 점을 표시합니다</string>
+    <string name="set_pre_dialog">녹화 전 오디오 선택 창</string>
+    <string name="set_pre_dialog_sub">시작 전 시스템 소리 및 마이크를 빠르게 켜고 끕니다</string>
+    <string name="set_screen_off">화면이 꺼지면 녹화 중지</string>
+
+    <string name="set_format">이미지 형식</string>
+    <string name="set_preview_side">미리보기 카드 위치</string>
+    <string name="set_floating_preview">플로팅 미리보기 카드</string>
+    <string name="set_floating_preview_sub">편집, 공유, 삭제를 바로 할 수 있는 빠른 카드</string>
+    <string name="set_hide_bars">상태 표시줄 및 내비게이션 바 숨기기</string>
+    <string name="set_hide_bars_sub">상단과 하단의 시스템 바를 자동으로 잘라냅니다</string>
+    <string name="set_shutter_sound">스크린샷 셔터음</string>
+
+    <string name="set_gesture_type">제스처 선택</string>
+    <string name="set_gesture_action">제스처 동작</string>
+
+    <string name="set_language">언어</string>
+    <string name="lang_system">시스템 기본값</string>
+    <string name="set_save_folder">저장 폴더</string>
+    <string name="set_setup">권한 및 Shizuku 설정</string>
+    <string name="set_setup_sub">Shizuku, 오버레이, 오디오 및 배터리 상태 확인</string>
+    <string name="set_reset_capture">캡처 기본값으로 복원</string>
+    <string name="set_reset_capture_sub">화질, 오디오, 형식 및 제스처를 기본값으로 복원합니다</string>
+    <string name="set_reset_app">앱 전체 초기화</string>
+    <string name="set_reset_app_sub">모든 환경설정을 초기화하고 시작 안내를 다시 엽니다</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, 호환성 최우선</string>
+    <string name="val_codec_hevc">H.265 (HEVC), 작은 파일 크기</string>
+    <string name="val_fmt_png">PNG, 무손실 화질</string>
+    <string name="val_fmt_jpg">JPG, 작은 파일 크기</string>
+    <string name="val_side_right">오른쪽</string>
+    <string name="val_side_left">왼쪽</string>
+    <string name="val_off">꺼짐</string>
+    <string name="val_off_tap">꺼짐, 탭하여 켜기</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">꺼짐</string>
+    <string name="g_3f_down">세 손가락으로 아래로 쓸기</string>
+    <string name="g_3f_right">세 손가락으로 오른쪽으로 쓸기</string>
+    <string name="g_3f_right_rec">세 손가락으로 오른쪽으로 쓸기 (권장)</string>
+    <string name="g_3f_left">세 손가락으로 왼쪽으로 쓸기</string>
+    <string name="g_3f_up">세 손가락으로 위로 쓸기</string>
+    <string name="g_3f_hold">세 손가락으로 길게 누르기</string>
+    <string name="g_4f_down">네 손가락으로 아래로 쓸기</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">저장</string>
+    <string name="btn_cancel">취소</string>
+    <string name="btn_reset">초기화</string>
+    <string name="btn_reset_all">모두 초기화</string>
+    <string name="msg_reset_capture">동영상, 오디오, 이미지 형식 및 제스처 설정을 기본값으로 복원할까요?</string>
+    <string name="msg_reset_app">모든 환경설정, 저장 폴더 및 시작 안내가 초기화됩니다 (저장된 사진과 동영상은 삭제되지 않습니다). 계속할까요?</string>
+    <string name="toast_reset_capture">캡처 설정이 기본값으로 복원되었습니다</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">화면 녹화를 시작할까요?</string>
+    <string name="pre_rec_desc">보호된 앱을 포함하여 화면에 표시되는 모든 내용이 녹화됩니다.</string>
+    <string name="pre_rec_audio_header">오디오 소스</string>
+    <string name="pre_rec_start">녹화 시작</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">모든 화면 캡처 및 녹화</string>
+    <string name="tour1_desc">보호된 화면이나 시크릿 화면에서도 루팅 없이 전체/부분 스크린샷과 시스템 소리 포함 화면 녹화가 가능합니다.</string>
+    <string name="tour2_title">어디서나 빠른 제어</string>
+    <string name="tour2_desc">사용자 지정 멀티 터치 제스처, 플로팅 퀵 바 또는 4개의 빠른 설정 타일을 사용해 보세요.</string>
+    <string name="btn_next">다음</string>
+    <string name="btn_continue_perms">권한 설정으로 계속</string>
+    <string name="btn_skip_perms">권한 설정으로 건너뛰기</string>
+    <string name="setup_title">권한 설정</string>
+    <string name="setup_sub">모든 기능을 사용하려면 아래 권한을 허용해 주세요:</string>
+    <string name="setup_1_title">1. Shizuku 연결</string>
+    <string name="setup_1_desc">보호된 화면 캡처 및 사용자 지정 제스처에 필요합니다</string>
+    <string name="setup_1_not_running">Shizuku가 실행 중이 아닙니다, 탭하여 열고 시작하세요</string>
+    <string name="setup_2_title">2. 다른 앱 위에 표시</string>
+    <string name="setup_2_desc">녹화 캡슐, 미리보기 카드 및 플로팅 퀵 바에 필요합니다</string>
+    <string name="setup_3_title">3. 오디오 권한</string>
+    <string name="setup_3_desc">시스템 소리 및 선택적 마이크 녹음에 필요합니다</string>
+    <string name="setup_4_title">4. 알림</string>
+    <string name="setup_4_desc">진행 중인 녹화 제어 및 빠른 공유/삭제에 필요합니다</string>
+    <string name="setup_5_title">5. 배터리 최적화 제외 (권장)</string>
+    <string name="setup_5_desc">장시간 녹화 중 Android가 앱을 종료하지 않도록 방지합니다</string>
+    <string name="btn_exempt">허용</string>
+    <string name="btn_granted">✓ 허용됨</string>
+    <string name="btn_start_app">ShizuShot 시작하기</string>
+    <string name="btn_replay_tour">빠른 둘러보기 다시 보기</string>
+
+    <!-- Widget -->
+    <string name="w_shot">캡처</string>
+    <string name="w_partial">부분</string>
+    <string name="w_record">녹화</string>
+    <string name="w_area">영역</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Android에서 차단되었나요? 5초 해제 가이드 보기</string>
+    <string name="restricted_title">Android 제한된 설정</string>
+    <string name="restricted_desc">이 APK를 브라우저나 파일 앱에서 직접 설치했기 때문에 Android 13+에서 “다른 앱 위에 표시”가 일시적으로 차단됩니다. 5초 만에 한 번만 해제하세요:\n\n1. 아래의 “앱 정보 열기”를 탭하세요\n2. 오른쪽 상단의 점 3개 (⋮)를 탭하세요\n3. “제한된 설정 허용”을 탭한 뒤 돌아와서 스위치를 켜세요.\n\n팁: Obtainium 또는 Shizuku 설치 관리자를 통해 설치하면 이 차단을 피하고 자동 업데이트를 사용할 수 있습니다.</string>
+    <string name="restricted_btn_app_info">앱 정보 열기 (⋮)</string>
+    <string name="restricted_btn_overlay">오버레이 설정</string>
+    <string name="restricted_anim_app_info">앱 정보</string>
+    <string name="restricted_anim_allow">제한된 설정 허용</string>
+    <string name="restricted_anim_overlay">다른 앱 위에 표시</string>
+    <string name="hover_close">숨기기</string>
+    <string name="hover_pos_title">플로팅 바 위치</string>
+    <string name="hover_pos_right">오른쪽</string>
+    <string name="hover_pos_left">왼쪽</string>
+    <string name="hover_pos_top">위쪽</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Shizuku를 사용하여 루팅 없이도 캡처가 제한된 앱에서 스크린샷을 찍고 화면을 녹화합니다.</string>
+    <string name="set_check_updates">업데이트 확인</string>
+    <string name="set_check_updates_sub">GitHub Releases에서 새 버전을 자동으로 확인합니다</string>
+    <string name="update_checking">업데이트 확인 중…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s이(가) 최신 버전입니다</string>
+    <string name="update_check_failed">업데이트를 확인할 수 없습니다</string>
+    <string name="update_repo_private_or_unavailable">GitHub 저장소가 공개되면 업데이트를 자동으로 감지합니다</string>
+    <string name="update_available_title">업데이트 가능 (%1$s)</string>
+    <string name="update_available_msg">설치됨: %1$s  →  새 버전: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">버그 수정 및 개선 사항.</string>
+    <string name="update_btn_now">지금 업데이트</string>
+    <string name="update_btn_skip">이 버전 건너뛰기</string>
+    <string name="update_btn_later">나중에</string>
+    <string name="update_downloading_title">업데이트 다운로드 중</string>
+    <string name="update_downloading">다운로드 준비 중…</string>
+    <string name="update_download_failed">다운로드에 실패했습니다. 나중에 다시 시도하세요.</string>
+    <string name="update_grant_install_perm">ShizuShot의 업데이트 설치를 허용한 후 업데이트를 다시 탭하세요</string>
+
+    <!-- About section -->
+    <string name="sec_about">정보 · Y8765</string>
+    <string name="about_github_title">GitHub 저장소 (Y8765)</string>
+    <string name="about_github_sub">소스 코드, 릴리스 및 문서 · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">버그 신고 / 기능 제안</string>
+    <string name="about_issues_sub">GitHub에서 이슈 열기</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">사용자 지정 그린 제스처</string>
+    <string name="btn_draw_gesture">제스처 그리기</string>
+    <string name="custom_gesture_title">사용자 지정 제스처 기록</string>
+    <string name="custom_gesture_sub">손가락 개수를 선택하고 화면에 도형(원, 대각선, V, L 등)을 그리세요</string>
+    <string name="custom_gesture_fingers_label">손가락 개수</string>
+    <string name="custom_gesture_clear">지우기</string>
+    <string name="custom_gesture_save">제스처 저장</string>
+    <string name="custom_gesture_too_short">화면에 더 선명한 도형을 그려 주세요</string>
+    <string name="custom_gesture_saved">사용자 지정 제스처가 저장되고 활성화되었습니다!</string>
+    <string name="custom_gesture_hint">여기에 원하는 도형을 그리세요</string>
+    <string name="shape_rect">사각형</string>
+    <string name="shape_circle">원</string>
+    <string name="shape_ellipse">타원</string>
+    <string name="shape_rounded">둥근 모서리</string>
+    <string name="shape_free">자유 그리기</string>
+    <string name="crop_too_small">더 넓은 영역을 선택하세요</string>
+    <string name="action_open_with">다른 앱으로 열기</string>
+    <string name="err_no_app_open">이 파일을 열 수 있는 앱이 없습니다</string>
+    <string name="sel_select_all">모두 선택</string>
+    <string name="sel_unselect_all">선택 모두 해제</string>
+    <string name="sel_delete_confirm">선택한 %1$d개 항목을 삭제할까요?</string>
+    <string name="sel_deleted_count">%1$d개 항목을 삭제했습니다</string>
+    <string name="dlg_reset_capture_title">캡처 및 녹화 설정 초기화</string>
+    <string name="dlg_reset_capture_msg">동영상, 오디오, 이미지 형식 및 제스처 설정을 기본값으로 복원할까요?</string>
+    <string name="dlg_reset_capture_done">캡처 및 녹화 설정이 기본값으로 초기화되었습니다</string>
+    <string name="dlg_reset_btn">초기화</string>
+    <string name="dlg_reset_all_title">앱 전체 초기화</string>
+    <string name="dlg_reset_all_msg">모든 설정, 저장 폴더 및 시작 안내가 초기화됩니다 (저장된 사진과 동영상은 삭제되지 않습니다). 계속할까요?</string>
+    <string name="dlg_reset_all_btn">모두 초기화</string>
+    <string name="dlg_custom_folder_title">사용자 지정 폴더 이름</string>
+    <string name="toast_need_overlay">다른 앱 위에 표시 권한이 필요합니다</string>
+    <string name="toast_start_shizuku_first">먼저 Shizuku를 시작하세요</string>
+    <string name="act_off">꺼짐</string>
+    <string name="act_full_shot">전체 스크린샷</string>
+    <string name="act_partial_shot">부분 스크린샷</string>
+    <string name="act_full_rec">화면 녹화</string>
+    <string name="act_partial_rec">부분 화면 녹화</string>
+    <string name="dlg_gesture_action_title">제스처 동작</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (최고 선명도)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (권장)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (보통)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (저용량)</string>
+    <string name="dlg_codec_h264">H.264 (호환성 최우선)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (작은 파일 크기)</string>
+    <string name="dlg_fps_30">30 FPS (최대)</string>
+    <string name="dlg_fps_24">24 FPS (권장, 부드럽고 안정적)</string>
+    <string name="dlg_fps_20">20 FPS (배터리 절약)</string>
+    <string name="dlg_fps_15">15 FPS (초경량)</string>
+    <string name="dlg_fmt_png">PNG (무손실, 권장)</string>
+    <string name="dlg_fmt_jpg">JPG (작은 파일 크기)</string>
+    <string name="dlg_side_right">오른쪽 (기본값)</string>
+    <string name="dlg_side_left">왼쪽</string>
+</resources>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Electric-cyan screenshot viewfinder corner brackets -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,39.5 V32.5 Q28,28 32.5,28 H39.5"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M68.5,28 H75.5 Q80,28 80,32.5 V39.5"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,68.5 V75.5 Q28,80 32.5,80 H39.5"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M68.5,80 H75.5 Q80,80 80,75.5 V68.5"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+
+    <!-- Stylized eye silhouette with subtle cyan glass fill -->
+    <path
+        android:fillColor="#1C38BDF8"
+        android:pathData="M29,54 C37.5,39 70.5,39 79,54 C70.5,69 37.5,69 29,54 Z"
+        android:strokeColor="#E0F2FE"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.2" />
+
+    <!-- Dark sapphire camera iris ring -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M54,43.2 A10.8,10.8 0 1,0 54,64.8 A10.8,10.8 0 1,0 54,43.2 Z"
+        android:strokeColor="#60A5FA"
+        android:strokeWidth="2.1" />
+
+    <!-- Broken/parted diagonal slash around the iris (unblocked vision) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M35.5,72.5 L45,63"
+        android:strokeColor="#E0F2FE"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.4" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M63,45 L72.5,35.5"
+        android:strokeColor="#E0F2FE"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.4" />
+
+    <!-- Glowing coral-red center recording dot -->
+    <path android:pathData="M54,48.6 A5.4,5.4 0 1,0 54,59.4 A5.4,5.4 0 1,0 54,48.6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="52.5"
+                android:centerY="52.2"
+                android:gradientRadius="6.5"
+                android:type="radial">
+                <item
+                    android:color="#FF8A65"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF3B30"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

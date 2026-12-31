@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">צילום מסך</string>
+    <string name="shortcut_partial">צילום מסך חלקי</string>
+    <string name="shortcut_record">הקלטת מסך</string>
+    <string name="shortcut_area_record">הקלטת מסך חלקית</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">ראשי</string>
+    <string name="nav_gallery">גלריה</string>
+    <string name="nav_settings">הגדרות</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">הכול מוכן לפעולה</string>
+    <string name="status_shizuku_off">נדרש להפעיל Shizuku</string>
+    <string name="status_missing_perms">חסרות הרשאות</string>
+    <string name="btn_permissions">הרשאות</string>
+    <string name="btn_fix">תקן</string>
+    <string name="btn_grant">אשר</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">צילום מסך</string>
+    <string name="card_shot_sub">מסך מלא</string>
+    <string name="card_partial_title">צילום מסך חלקי</string>
+    <string name="card_partial_sub">בחירת אזור</string>
+    <string name="card_record_title">הקלטת מסך</string>
+    <string name="card_record_stop">עצור הקלטה</string>
+    <string name="card_area_record_title">הקלטת מסך חלקית</string>
+    <string name="card_area_record_sub">בחירת אזור</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">גישה מהירה</string>
+    <string name="quick_bar_title">סרגל צף מהיר</string>
+    <string name="quick_bar_sub">כפתור צף לצילום והקלטה מהירים</string>
+    <string name="quick_gesture_title">מחווה מהירה</string>
+    <string name="btn_change">שנה</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">שמע ומיקרופון</string>
+    <string name="audio_sys">עם שמע</string>
+    <string name="audio_mic">מיקרופון</string>
+    <string name="audio_none">ללא שמע</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">גלריית ShizuShot</string>
+    <string name="gallery_loading">טוען…</string>
+    <string name="gallery_open_folder">פתח תיקייה</string>
+    <string name="gallery_filter_all">הכול</string>
+    <string name="gallery_filter_images">תמונות</string>
+    <string name="gallery_filter_videos">סרטונים</string>
+    <string name="gallery_empty">אין עדיין פריטים</string>
+    <string name="gallery_items_count">%1$d פריטים · %2$s</string>
+    <string name="action_open">פתח</string>
+    <string name="action_share">שתף</string>
+    <string name="action_delete">מחק</string>
+    <string name="toast_deleted">נמחק מהגלריה</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">הגדרות</string>
+    <string name="sec_video_audio">הקלטת מסך ואודיו</string>
+    <string name="sec_screenshot">צילום מסך</string>
+    <string name="sec_gestures">מחוות מותאמות</string>
+    <string name="sec_storage_system">אחסון ומערכת</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">איכות הקלטה</string>
+    <string name="set_fps">קצב פריימים (FPS)</string>
+    <string name="set_codec">פורמט וידאו</string>
+    <string name="set_sys_audio">הקלטת צליל מערכת</string>
+    <string name="set_sys_audio_sub">מקליט את השמע מהטלפון (סרטונים ואפליקציות)</string>
+    <string name="set_mic">הקלטת מיקרופון</string>
+    <string name="set_mic_sub">מקליט גם את הקול שלך מהמיקרופון (אופציונלי)</string>
+    <string name="set_touches">הצגת נגיעות במסך</string>
+    <string name="set_touches_sub">מציג נקודת מגע לבנה בזמן הקלטת המסך</string>
+    <string name="set_pre_dialog">בחירת שמע לפני הקלטה</string>
+    <string name="set_pre_dialog_sub">פותח תפריט מהיר לסאונד מערכת ומיקרופון</string>
+    <string name="set_screen_off">עצור הקלטה בכיבוי מסך</string>
+
+    <string name="set_format">פורמט תמונה</string>
+    <string name="set_preview_side">מיקום תצוגה מקדימה</string>
+    <string name="set_floating_preview">תצוגה מקדימה צפה</string>
+    <string name="set_floating_preview_sub">חלונית מהירה לעריכה, שיתוף ומחיקה</string>
+    <string name="set_hide_bars">הסתר שורת סטטוס וניווט</string>
+    <string name="set_hide_bars_sub">חותך אוטומטית את הסוללה, השעה וכפתורי הניווט</string>
+    <string name="set_shutter_sound">צליל צילום מסך</string>
+
+    <string name="set_gesture_type">בחירת מחווה</string>
+    <string name="set_gesture_action">מה יופעל במחווה</string>
+
+    <string name="set_language">שפה / Language</string>
+    <string name="lang_system">ברירת מחדל של המערכת</string>
+    <string name="set_save_folder">תיקיית שמירה</string>
+    <string name="set_setup">הגדרת הרשאות וחיבור Shizuku</string>
+    <string name="set_setup_sub">בדיקת Shizuku, תצוגה צפה, אודיו וסוללה</string>
+    <string name="set_reset_capture">איפוס הגדרות צילום והקלטה</string>
+    <string name="set_reset_capture_sub">מחזיר איכות, אודיו, פורמט ומחוות לברירת המחדל</string>
+    <string name="set_reset_app">איפוס מלא של האפליקציה</string>
+    <string name="set_reset_app_sub">מאפס את כל ההגדרות ומפעיל מחדש את הסיור הראשוני</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, תאימות מקסימלית</string>
+    <string name="val_codec_hevc">H.265 (HEVC), חיסכון במקום</string>
+    <string name="val_fmt_png">PNG, איכות מקסימלית</string>
+    <string name="val_fmt_jpg">JPG, קובץ קטן</string>
+    <string name="val_side_right">צד ימין</string>
+    <string name="val_side_left">צד שמאל</string>
+    <string name="val_off">כבוי</string>
+    <string name="val_off_tap">כבוי, לחץ להפעלה</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">כבוי</string>
+    <string name="g_3f_down">3 אצבעות למטה</string>
+    <string name="g_3f_right">3 אצבעות ימינה</string>
+    <string name="g_3f_right_rec">3 אצבעות ימינה (מומלץ)</string>
+    <string name="g_3f_left">3 אצבעות שמאלה</string>
+    <string name="g_3f_up">3 אצבעות למעלה</string>
+    <string name="g_3f_hold">לחיצה ארוכה ב-3 אצבעות</string>
+    <string name="g_4f_down">4 אצבעות למטה</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">שמור</string>
+    <string name="btn_cancel">ביטול</string>
+    <string name="btn_reset">אפס</string>
+    <string name="btn_reset_all">אפס הכול</string>
+    <string name="msg_reset_capture">להחזיר את הגדרות הווידאו, האודיו, פורמט התמונה והמחוות לברירת המחדל?</string>
+    <string name="msg_reset_app">פעולה זו תאפס את כל ההגדרות, תיקיית השמירה והסיור הראשוני (תמונות וסרטונים שכבר נשמרו לא יימחקו). להמשיך?</string>
+    <string name="toast_reset_capture">הגדרות הצילום וההקלטה אופסו לברירת המחדל</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">האם להתחיל הקלטה?</string>
+    <string name="pre_rec_desc">ההקלטה תתעד את התוכן המוצג על המסך כולל מסכים מוגנים.</string>
+    <string name="pre_rec_audio_header">הקלטת צלילים</string>
+    <string name="pre_rec_start">התחל הקלטה</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">צילום והקלטה מכל מסך</string>
+    <string name="tour1_desc">צילום מסך מלא או חלקי והקלטת וידאו עם צליל מערכת, גם באפליקציות מוגנות וגלישה בסתר, ללא רוט.</string>
+    <string name="tour2_title">שליטה מהירה מכל מקום</string>
+    <string name="tour2_desc">בחר מחוות מגע מותאמות, הפעל סרגל צף מהיר, או הוסף 4 אריחים ישירים לווילון ההגדרות המהירות.</string>
+    <string name="btn_next">הבא</string>
+    <string name="btn_continue_perms">המשך להרשאות</string>
+    <string name="btn_skip_perms">דלג להרשאות</string>
+    <string name="setup_title">הגדרת הרשאות</string>
+    <string name="setup_sub">אשר את ההרשאות להפעלה מלאה:</string>
+    <string name="setup_1_title">1. חיבור Shizuku</string>
+    <string name="setup_1_desc">נדרש לעקיפת חסימות צילום ומחוות מותאמות</string>
+    <string name="setup_1_not_running">Shizuku לא רץ כרגע, לחץ לפתיחה והפעלה</string>
+    <string name="setup_2_title">2. תצוגה מעל אפליקציות</string>
+    <string name="setup_2_desc">לחלונית השליטה בהקלטה, תצוגה מקדימה וסרגל צף</string>
+    <string name="setup_3_title">3. הרשאת אודיו</string>
+    <string name="setup_3_desc">להקלטת סאונד מערכת ומיקרופון אופציונלי</string>
+    <string name="setup_4_title">4. התראות</string>
+    <string name="setup_4_desc">לשליטה בהקלטה פעילה ושיתוף/מחיקה מהירה</string>
+    <string name="setup_5_title">5. החרגת סוללה (מומלץ)</string>
+    <string name="setup_5_desc">מונע סגירה באמצע הקלטה ארוכה</string>
+    <string name="btn_exempt">החרג</string>
+    <string name="btn_granted">✓ מאושר</string>
+    <string name="btn_start_app">התחל להשתמש ב-ShizuShot</string>
+    <string name="btn_replay_tour">הצג שוב את הסיור הקצר</string>
+
+    <!-- Widget -->
+    <string name="w_shot">צילום</string>
+    <string name="w_partial">חלקי</string>
+    <string name="w_record">הקלטה</string>
+    <string name="w_area">אזור</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">נחסם ע״י אנדרואיד? לחץ למדריך שחרור (5 שניות)</string>
+    <string name="restricted_title">שחרור "הגדרות מוגבלות" באנדרואיד</string>
+    <string name="restricted_desc">מכיוון שהאפליקציה הותקנה ישירות מקובץ APK (מדפדפן או קבצים), אנדרואיד 13+ חוסם זמנית את הרשאת "תצוגה מעל אפליקציות". כך משחררים ב-5 שניות:\n\n1. לחץ על "פתח פרטי אפליקציה" למטה\n2. לחץ על 3 הנקודות (⋮) בפינה העליונה\n3. בחר "אפשר הגדרות מוגבלות", ואז חזור והפעל את המתג.\n\nטיפ: התקנה דרך Obtainium או מתקין מבוסס Shizuku מונעת את החסימה הזו מראש ומאפשרת עדכונים אוטומטיים.</string>
+    <string name="restricted_btn_app_info">פתח פרטי אפליקציה (⋮)</string>
+    <string name="restricted_btn_overlay">המשך להרשאת תצוגה</string>
+    <string name="restricted_anim_app_info">פרטי אפליקציה</string>
+    <string name="restricted_anim_allow">אפשר הגדרות מוגבלות</string>
+    <string name="restricted_anim_overlay">תצוגה מעל אפליקציות</string>
+    <string name="hover_close">הסתר</string>
+    <string name="hover_pos_title">מיקום הסרגל הצף</string>
+    <string name="hover_pos_right">ימין</string>
+    <string name="hover_pos_left">שמאל</string>
+    <string name="hover_pos_top">למעלה</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">צילום והקלטת מסך גם באפליקציות שחוסמות צילום באמצעות Shizuku, ללא רוט.</string>
+    <string name="set_check_updates">בדוק עדכונים</string>
+    <string name="set_check_updates_sub">מזהה אוטומטית גרסאות חדשות מ-GitHub Releases</string>
+    <string name="update_checking">בודק אם קיים עדכון…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s היא הגרסה העדכנית ביותר</string>
+    <string name="update_check_failed">לא ניתן לבדוק עדכונים כרגע</string>
+    <string name="update_repo_private_or_unavailable">העדכון האוטומטי יפעל ברגע שהריפו ב-GitHub יהיה ציבורי</string>
+    <string name="update_available_title">עדכון חדש זמין (%1$s)</string>
+    <string name="update_available_msg">מותקן: %1$s  ←  חדש: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">שיפורים ותיקוני באגים.</string>
+    <string name="update_btn_now">עדכן עכשיו</string>
+    <string name="update_btn_skip">דלג על גרסה זו</string>
+    <string name="update_btn_later">אחר כך</string>
+    <string name="update_downloading_title">מוריד עדכון</string>
+    <string name="update_downloading">מכין הורדה…</string>
+    <string name="update_download_failed">ההורדה נכשלה, נסה שוב מאוחר יותר.</string>
+    <string name="update_grant_install_perm">אשר ל-ShizuShot להתקין עדכונים ולאחר מכן לחץ שוב</string>
+
+    <!-- About section -->
+    <string name="sec_about">אודות · Y8765</string>
+    <string name="about_github_title">פרויקט GitHub (Y8765)</string>
+    <string name="about_github_sub">קוד מקור, גרסאות ותיעוד · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">דיווח על באג / הצעת שיפור</string>
+    <string name="about_issues_sub">פתיחת פנייה (Issue) ב-GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">מחווה אישית בציור</string>
+    <string name="btn_draw_gesture">צייר מחווה</string>
+    <string name="custom_gesture_title">הקלט מחווה אישית</string>
+    <string name="custom_gesture_sub">בחר מספר אצבעות וצייר צורה על המסך (עיגול, אלכסון, V, L וכו׳)</string>
+    <string name="custom_gesture_fingers_label">מספר אצבעות למחווה</string>
+    <string name="custom_gesture_clear">נקה</string>
+    <string name="custom_gesture_save">שמור מחווה</string>
+    <string name="custom_gesture_too_short">צייר צורה ברורה יותר על המסך</string>
+    <string name="custom_gesture_saved">המחווה האישית נשמרה והופעלה!</string>
+    <string name="custom_gesture_hint">צייר כאן את הצורה הרצויה</string>
+    <string name="shape_rect">מלבן</string>
+    <string name="shape_circle">עגול</string>
+    <string name="shape_ellipse">אליפסה</string>
+    <string name="shape_rounded">מעוגל</string>
+    <string name="shape_free">חופשי</string>
+    <string name="crop_too_small">בחר אזור גדול יותר</string>
+    <string name="action_open_with">פתח באמצעות</string>
+    <string name="err_no_app_open">לא נמצאה אפליקציה לפתיחת הקובץ</string>
+    <string name="sel_select_all">בחר הכול</string>
+    <string name="action_select">בחר</string>
+    <string name="sel_unselect_all">בטל הכול</string>
+    <string name="sel_delete_confirm">למחוק %1$d פריטים נבחרים?</string>
+    <string name="sel_deleted_count">נמחקו %1$d פריטים</string>
+    <string name="dlg_reset_capture_title">איפוס הגדרות צילום והקלטה</string>
+    <string name="dlg_reset_capture_msg">להחזיר את הגדרות הווידאו, האודיו, פורמט התמונה והמחוות לברירת המחדל?</string>
+    <string name="dlg_reset_capture_done">הגדרות הצילום וההקלטה אופסו לברירת המחדל</string>
+    <string name="dlg_reset_btn">אפס</string>
+    <string name="dlg_reset_all_title">איפוס מלא של האפליקציה</string>
+    <string name="dlg_reset_all_msg">פעולה זו תאפס את כל ההגדרות, תיקיית השמירה והסיור הראשוני (תמונות וסרטונים שכבר נשמרו לא יימחקו). להמשיך?</string>
+    <string name="dlg_reset_all_btn">אפס הכול</string>
+    <string name="dlg_custom_folder_title">שם תיקייה מותאמת</string>
+    <string name="toast_need_overlay">נדרשת הרשאת תצוגה מעל אפליקציות</string>
+    <string name="toast_start_shizuku_first">הפעל קודם את Shizuku</string>
+    <string name="act_off">כבוי</string>
+    <string name="act_full_shot">צילום מסך מלא</string>
+    <string name="act_partial_shot">צילום מסך חלקי</string>
+    <string name="act_full_rec">הקלטת מסך</string>
+    <string name="act_partial_rec">הקלטת מסך חלקית</string>
+    <string name="dlg_gesture_action_title">פעולה בעת ביצוע המחווה</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (חדות מקסימלית)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (מומלץ)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (בינוני)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (קל)</string>
+    <string name="dlg_codec_h264">H.264 (תאימות מקסימלית)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (קבצים קטנים יותר)</string>
+    <string name="dlg_fps_30">30 FPS (מקסימלי)</string>
+    <string name="dlg_fps_24">24 FPS (מומלץ, חלק ויציב)</string>
+    <string name="dlg_fps_20">20 FPS (חסכוני בסוללה)</string>
+    <string name="dlg_fps_15">15 FPS (קל מאוד)</string>
+    <string name="dlg_fmt_png">PNG (איכות מקסימלית, מומלץ)</string>
+    <string name="dlg_fmt_jpg">JPG (קובץ קטן יותר)</string>
+    <string name="dlg_side_right">צד ימין (ברירת מחדל)</string>
+    <string name="dlg_side_left">צד שמאל</string>
+</resources>

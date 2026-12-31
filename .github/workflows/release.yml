@@ -1,0 +1,98 @@
+name: Build & Release APK (Private)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v3.4.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-release:
+    # Security guard: ONLY the repository owner can ever run a build or publish a release
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK & build tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;37.0.0 platforms;android-37.2'
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Optional Release Keystore Signing
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ -n "$SIGNING_KEYSTORE_B64" ]; then
+            echo "$SIGNING_KEYSTORE_B64" | base64 --decode > release.jks
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+              --ks release.jks \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out app-release-signed.apk \
+              "$APK"
+            mv app-release-signed.apk "$APK"
+            rm -f release.jks
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK"
+            echo "Signed and verified with permanent Y8765 release keystore"
+          else
+            echo "No SIGNING_KEYSTORE_B64 secret configured — using default Gradle signing"
+          fi
+
+      - name: Resolve version tag & SHA-256 checksum
+        id: meta
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v3.4.0-build.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          OUT_APK="ShizuShot-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT_APK"
+          sha256sum "$OUT_APK" > "${OUT_APK}.sha256"
+
+      - name: Publish Private GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ShizuShot ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            ShizuShot-${{ steps.meta.outputs.tag }}.apk
+            ShizuShot-${{ steps.meta.outputs.tag }}.apk.sha256

@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">Screenshot</string>
+    <string name="shortcut_partial">Partial Screenshot</string>
+    <string name="shortcut_record">Screen Record</string>
+    <string name="shortcut_area_record">Partial Screen Record</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Home</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">Ready to capture</string>
+    <string name="status_shizuku_off">Start Shizuku first</string>
+    <string name="status_missing_perms">Permissions needed</string>
+    <string name="btn_permissions">Permissions</string>
+    <string name="btn_fix">Fix</string>
+    <string name="btn_grant">Grant</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">Screenshot</string>
+    <string name="card_shot_sub">Full screen</string>
+    <string name="card_partial_title">Partial Screenshot</string>
+    <string name="card_partial_sub">Select area</string>
+    <string name="card_record_title">Screen Record</string>
+    <string name="card_record_stop">Stop Recording</string>
+    <string name="card_area_record_title">Partial Screen Record</string>
+    <string name="card_area_record_sub">Select area</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">Quick Access</string>
+    <string name="quick_bar_title">Floating Quick Bar</string>
+    <string name="quick_bar_sub">Floating side button for instant capture &amp; recording</string>
+    <string name="quick_gesture_title">Quick Gesture</string>
+    <string name="btn_change">Change</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">System + Mic</string>
+    <string name="audio_sys">With audio</string>
+    <string name="audio_mic">Mic only</string>
+    <string name="audio_none">Muted</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">ShizuShot Gallery</string>
+    <string name="gallery_loading">Loading…</string>
+    <string name="gallery_open_folder">Open Folder</string>
+    <string name="gallery_filter_all">All</string>
+    <string name="gallery_filter_images">Photos</string>
+    <string name="gallery_filter_videos">Videos</string>
+    <string name="gallery_empty">No items yet</string>
+    <string name="gallery_items_count">%1$d items · %2$s</string>
+    <string name="action_open">Open</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="toast_deleted">Deleted from gallery</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">Settings</string>
+    <string name="sec_video_audio">Screen Recording &amp; Audio</string>
+    <string name="sec_screenshot">Screenshot</string>
+    <string name="sec_gestures">Custom Gestures</string>
+    <string name="sec_storage_system">Storage &amp; System</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">Recording Quality</string>
+    <string name="set_fps">Frame Rate (FPS)</string>
+    <string name="set_codec">Video Format</string>
+    <string name="set_sys_audio">Record System Audio</string>
+    <string name="set_sys_audio_sub">Captures phone audio (videos &amp; apps)</string>
+    <string name="set_mic">Record Microphone</string>
+    <string name="set_mic_sub">Also records your voice (optional)</string>
+    <string name="set_touches">Show Screen Touches</string>
+    <string name="set_touches_sub">Displays a white dot where you touch</string>
+    <string name="set_pre_dialog">Audio Prompt Before Recording</string>
+    <string name="set_pre_dialog_sub">Quick toggle for system audio &amp; mic before starting</string>
+    <string name="set_screen_off">Stop Recording on Screen Off</string>
+
+    <string name="set_format">Image Format</string>
+    <string name="set_preview_side">Preview Card Side</string>
+    <string name="set_floating_preview">Floating Preview Card</string>
+    <string name="set_floating_preview_sub">Quick card to edit, share or delete</string>
+    <string name="set_hide_bars">Hide Status &amp; Navigation Bars</string>
+    <string name="set_hide_bars_sub">Automatically crops top &amp; bottom system bars</string>
+    <string name="set_shutter_sound">Screenshot Shutter Sound</string>
+
+    <string name="set_gesture_type">Choose Gesture</string>
+    <string name="set_gesture_action">Gesture Action</string>
+
+    <string name="set_language">Language</string>
+    <string name="lang_system">System Default</string>
+    <string name="set_save_folder">Save Folder</string>
+    <string name="set_setup">Permissions &amp; Shizuku Setup</string>
+    <string name="set_setup_sub">Check Shizuku, overlay, audio &amp; battery</string>
+    <string name="set_reset_capture">Reset Capture Defaults</string>
+    <string name="set_reset_capture_sub">Restores quality, audio, format &amp; gestures to defaults</string>
+    <string name="set_reset_app">Full App Reset</string>
+    <string name="set_reset_app_sub">Resets all preferences and restarts the welcome tour</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, Max compatibility</string>
+    <string name="val_codec_hevc">H.265 (HEVC), Smaller files</string>
+    <string name="val_fmt_png">PNG, Lossless quality</string>
+    <string name="val_fmt_jpg">JPG, Smaller file size</string>
+    <string name="val_side_right">Right side</string>
+    <string name="val_side_left">Left side</string>
+    <string name="val_off">Off</string>
+    <string name="val_off_tap">Off, tap to enable</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">Off</string>
+    <string name="g_3f_down">3-Finger Swipe Down</string>
+    <string name="g_3f_right">3-Finger Swipe Right</string>
+    <string name="g_3f_right_rec">3-Finger Swipe Right (Recommended)</string>
+    <string name="g_3f_left">3-Finger Swipe Left</string>
+    <string name="g_3f_up">3-Finger Swipe Up</string>
+    <string name="g_3f_hold">3-Finger Long Press</string>
+    <string name="g_4f_down">4-Finger Swipe Down</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_reset">Reset</string>
+    <string name="btn_reset_all">Reset All</string>
+    <string name="msg_reset_capture">Restore video, audio, image format, and gesture settings to defaults?</string>
+    <string name="msg_reset_app">This will reset all preferences, save folder, and the welcome tour (saved photos and videos will NOT be deleted). Continue?</string>
+    <string name="toast_reset_capture">Capture settings restored to defaults</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">Start screen recording?</string>
+    <string name="pre_rec_desc">Records everything displayed on your screen, including protected apps.</string>
+    <string name="pre_rec_audio_header">Audio Sources</string>
+    <string name="pre_rec_start">Start Recording</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">Capture &amp; Record Any Screen</string>
+    <string name="tour1_desc">Full or partial screenshots and screen recording with system audio, even on protected &amp; incognito screens, no root needed.</string>
+    <string name="tour2_title">Quick Control From Anywhere</string>
+    <string name="tour2_desc">Use custom multi-finger gestures, the Floating Quick Bar, or 4 direct Quick Settings tiles.</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_continue_perms">Continue to Permissions</string>
+    <string name="btn_skip_perms">Skip to permissions</string>
+    <string name="setup_title">Permissions Setup</string>
+    <string name="setup_sub">Grant the permissions below for full functionality:</string>
+    <string name="setup_1_title">1. Shizuku Connection</string>
+    <string name="setup_1_desc">Required for protected screen capture &amp; custom gestures</string>
+    <string name="setup_1_not_running">Shizuku is not running, tap to open and start it</string>
+    <string name="setup_2_title">2. Display Over Other Apps</string>
+    <string name="setup_2_desc">For recording capsule, preview card &amp; Floating Quick Bar</string>
+    <string name="setup_3_title">3. Audio Permission</string>
+    <string name="setup_3_desc">For system audio and optional microphone recording</string>
+    <string name="setup_4_title">4. Notifications</string>
+    <string name="setup_4_desc">For active recording controls &amp; quick share/delete</string>
+    <string name="setup_5_title">5. Battery Exemption (Recommended)</string>
+    <string name="setup_5_desc">Prevents Android from stopping long recordings</string>
+    <string name="btn_exempt">Allow</string>
+    <string name="btn_granted">✓ Granted</string>
+    <string name="btn_start_app">Start Using ShizuShot</string>
+    <string name="btn_replay_tour">Replay quick tour</string>
+
+    <!-- Widget -->
+    <string name="w_shot">Shot</string>
+    <string name="w_partial">Partial</string>
+    <string name="w_record">Record</string>
+    <string name="w_area">Area</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Blocked by Android? Tap for 5-second unlock guide</string>
+    <string name="restricted_title">Android Restricted Settings</string>
+    <string name="restricted_desc">Because this APK was installed directly from a browser or files app, Android 13+ temporarily blocks "Display over other apps". Unlock it once in 5 seconds:\n\n1. Tap "Open App Info" below\n2. Tap the 3 dots (⋮) at the top corner\n3. Tap "Allow restricted settings", then return and enable the switch.\n\nTip: Installing via Obtainium or a Shizuku installer avoids this block and enables auto-updates.</string>
+    <string name="restricted_btn_app_info">Open App Info (⋮)</string>
+    <string name="restricted_btn_overlay">Overlay Settings</string>
+    <string name="restricted_anim_app_info">App info</string>
+    <string name="restricted_anim_allow">Allow restricted settings</string>
+    <string name="restricted_anim_overlay">Display over other apps</string>
+    <string name="hover_close">Hide</string>
+    <string name="hover_pos_title">Floating Bar Position</string>
+    <string name="hover_pos_right">Right</string>
+    <string name="hover_pos_left">Left</string>
+    <string name="hover_pos_top">Top</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Take screenshots and record your screen in apps that block capture using Shizuku, without root.</string>
+    <string name="set_check_updates">Check for Updates</string>
+    <string name="set_check_updates_sub">Auto-checks GitHub Releases for newer versions</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s is up to date</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_repo_private_or_unavailable">Updates will auto-detect once the GitHub repo is public</string>
+    <string name="update_available_title">Update Available (%1$s)</string>
+    <string name="update_available_msg">Installed: %1$s  →  New: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">Bug fixes and improvements.</string>
+    <string name="update_btn_now">Update Now</string>
+    <string name="update_btn_skip">Skip Version</string>
+    <string name="update_btn_later">Later</string>
+    <string name="update_downloading_title">Downloading Update</string>
+    <string name="update_downloading">Preparing download…</string>
+    <string name="update_download_failed">Download failed. Try again later.</string>
+    <string name="update_grant_install_perm">Allow ShizuShot to install updates, then tap Update again</string>
+
+    <!-- About section -->
+    <string name="sec_about">About · Y8765</string>
+    <string name="about_github_title">GitHub Repository (Y8765)</string>
+    <string name="about_github_sub">Source code, releases &amp; documentation · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">Report a Bug / Suggest Feature</string>
+    <string name="about_issues_sub">Open an issue on GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">Custom Drawn Gesture</string>
+    <string name="btn_draw_gesture">Draw Gesture</string>
+    <string name="custom_gesture_title">Record Custom Gesture</string>
+    <string name="custom_gesture_sub">Pick finger count and draw a shape on screen (circle, diagonal, V, L, etc.)</string>
+    <string name="custom_gesture_fingers_label">Number of fingers</string>
+    <string name="custom_gesture_clear">Clear</string>
+    <string name="custom_gesture_save">Save Gesture</string>
+    <string name="custom_gesture_too_short">Draw a clearer shape on the screen</string>
+    <string name="custom_gesture_saved">Custom gesture saved and enabled!</string>
+    <string name="custom_gesture_hint">Draw your desired shape here</string>
+    <string name="shape_rect">Rectangle</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_ellipse">Ellipse</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_free">Freehand</string>
+    <string name="crop_too_small">Select a larger area</string>
+    <string name="action_open_with">Open With</string>
+    <string name="err_no_app_open">No app found to open this file</string>
+    <string name="sel_select_all">Select All</string>
+    <string name="action_select">Select</string>
+    <string name="sel_unselect_all">Deselect All</string>
+    <string name="sel_delete_confirm">Delete %1$d selected items?</string>
+    <string name="sel_deleted_count">Deleted %1$d items</string>
+    <string name="dlg_reset_capture_title">Reset Capture &amp; Recording Settings</string>
+    <string name="dlg_reset_capture_msg">Restore video, audio, image format, and gesture settings to defaults?</string>
+    <string name="dlg_reset_capture_done">Capture &amp; recording settings reset to defaults</string>
+    <string name="dlg_reset_btn">Reset</string>
+    <string name="dlg_reset_all_title">Full App Reset</string>
+    <string name="dlg_reset_all_msg">This resets all settings, save folder, and welcome tour (saved photos and videos will not be deleted). Continue?</string>
+    <string name="dlg_reset_all_btn">Reset All</string>
+    <string name="dlg_custom_folder_title">Custom Folder Name</string>
+    <string name="toast_need_overlay">Display over other apps permission is required</string>
+    <string name="toast_start_shizuku_first">Start Shizuku first</string>
+    <string name="act_off">Off</string>
+    <string name="act_full_shot">Full Screenshot</string>
+    <string name="act_partial_shot">Partial Screenshot</string>
+    <string name="act_full_rec">Screen Recording</string>
+    <string name="act_partial_rec">Partial Screen Recording</string>
+    <string name="dlg_gesture_action_title">Gesture Action</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (Max sharpness)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (Recommended)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (Medium)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (Light)</string>
+    <string name="dlg_codec_h264">H.264 (Max compatibility)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (Smaller files)</string>
+    <string name="dlg_fps_30">30 FPS (Maximum)</string>
+    <string name="dlg_fps_24">24 FPS (Recommended, smooth &amp; stable)</string>
+    <string name="dlg_fps_20">20 FPS (Battery saver)</string>
+    <string name="dlg_fps_15">15 FPS (Very light)</string>
+    <string name="dlg_fmt_png">PNG (Lossless, recommended)</string>
+    <string name="dlg_fmt_jpg">JPG (Smaller file size)</string>
+    <string name="dlg_side_right">Right side (Default)</string>
+    <string name="dlg_side_left">Left side</string>
+</resources>

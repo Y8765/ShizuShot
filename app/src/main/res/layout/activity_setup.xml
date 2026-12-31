@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oplus_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- ==================== SHORT 2-SLIDE WELCOME TOUR ==================== -->
+    <LinearLayout
+        android:id="@+id/tour_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.4" />
+
+        <!-- Animated visual preview -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/bg_oplus_card"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/tour_icon"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_app_launcher" />
+
+            <com.secureshot.shizuku.GesturePreviewView
+                android:id="@+id/tour_gesture_preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tour_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/tour1_title"
+            android:textColor="@color/oplus_text_primary"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/tour_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/tour1_desc"
+            android:textColor="@color/oplus_text_secondary"
+            android:textSize="14.5sp" />
+
+        <!-- Step indicator dots -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/tour_dot_1"
+                android:layout_width="22dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/dot_green" />
+
+            <View
+                android:id="@+id/tour_dot_2"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_oplus_card" />
+
+            <View
+                android:id="@+id/tour_dot_3"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_oplus_card" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btn_tour_next"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="@string/btn_next"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/btn_tour_skip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:padding="8dp"
+            android:text="@string/btn_skip_perms"
+            android:textColor="@color/oplus_text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- ==================== STEP 3: PERMISSIONS SETUP ==================== -->
+    <ScrollView
+        android:id="@+id/permissions_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="52dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/setup_title"
+                android:textColor="@color/oplus_text_primary"
+                android:textSize="26sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="18dp"
+                android:text="@string/setup_sub"
+                android:textColor="@color/oplus_text_secondary"
+                android:textSize="14sp" />
+
+            <!-- Step 1: Shizuku+ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_oplus_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/setup_1_title"
+                        android:textColor="@color/oplus_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/setup_shizuku_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/setup_1_desc"
+                        android:textColor="@color/oplus_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_setup_shizuku"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="86dp"
+                    android:text="@string/btn_grant"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Step 2: Overlay -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_oplus_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/setup_2_title"
+                        android:textColor="@color/oplus_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/setup_2_desc"
+                        android:textColor="@color/oplus_text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_restricted_help"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/setup_restricted_help_link"
+                        android:textColor="@color/oplus_accent"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_setup_overlay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="86dp"
+                    android:text="@string/btn_grant"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Step 3: Audio -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_oplus_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/setup_3_title"
+                        android:textColor="@color/oplus_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/setup_3_desc"
+                        android:textColor="@color/oplus_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_setup_audio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="86dp"
+                    android:text="@string/btn_grant"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Step 4: Notifications -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_oplus_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/setup_4_title"
+                        android:textColor="@color/oplus_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/setup_4_desc"
+                        android:textColor="@color/oplus_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_setup_notif"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="86dp"
+                    android:text="@string/btn_grant"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Step 5: Battery optimization -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_oplus_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/setup_5_title"
+                        android:textColor="@color/oplus_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/setup_5_desc"
+                        android:textColor="@color/oplus_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_setup_battery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="86dp"
+                    android:text="@string/btn_exempt"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_setup_done"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="@string/btn_start_app"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btn_setup_skip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:padding="8dp"
+                android:text="@string/btn_replay_tour"
+                android:textColor="@color/oplus_text_secondary"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

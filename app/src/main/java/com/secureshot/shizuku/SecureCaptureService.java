@@ -1,0 +1,1389 @@
+package com.secureshot.shizuku;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaFormat;
+import android.media.MediaMuxer;
+import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Surface;
+
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class SecureCaptureService extends ISecureCaptureService.Stub {
+    private static final String TAG = "SecureCaptureSvc";
+
+    private final AtomicBoolean recording = new AtomicBoolean(false);
+    private final AtomicBoolean paused = new AtomicBoolean(false);
+
+    private Thread recordThread;
+    private volatile String lastRecordError = null;
+    private volatile int recordedFrames = 0;
+    private volatile long activeElapsedMs = 0L;
+
+    // Pause PTS drift compensation (microseconds)
+    private volatile long pauseStartedUs = 0L;
+    private volatile long accumulatedPauseUs = 0L;
+
+    private IBinder linkedClient;
+    private IBinder.DeathRecipient deathRecipient;
+
+    // Multi-gesture detector via /dev/input (UID 2000 group input, 0% CPU when idle)
+    // 0=Off, 1=3F Down, 2=3F Right, 3=3F Left, 4=3F Up, 5=3F Long-Press, 6=4F Down
+    private final AtomicBoolean gestureEnabled = new AtomicBoolean(false);
+    private volatile int activeGestureType = 0;
+    private volatile int customGestureFingers = 3;
+    private volatile float[] customGesturePattern = null;
+    private volatile IGestureCallback gestureCallback;
+    private Thread gestureThread;
+    private volatile Process gestureProcess;
+    private final java.util.concurrent.ScheduledExecutorService holdTimer =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+    private volatile java.util.concurrent.ScheduledFuture<?> pendingHoldFuture;
+
+    private interface CaptureStrategy {
+        RawCapture capture() throws Exception;
+    }
+
+    private volatile CaptureStrategy cachedStrategy;
+
+    @Override
+    public void destroy() {
+        setGestureMode(0, null);
+        stopRecording();
+        System.exit(0);
+    }
+
+    @Override
+    public synchronized void setCustomGesturePattern(int fingers, String pointsCsv) {
+        customGestureFingers = Math.max(1, Math.min(4, fingers));
+        customGesturePattern = GestureShapeUtil.deserialize(pointsCsv);
+        Log.i(TAG, "Updated custom gesture pattern: fingers=" + customGestureFingers + " valid=" + (customGesturePattern != null));
+    }
+
+    @Override
+    public synchronized void setGestureMode(int gestureType, IGestureCallback callback) {
+        gestureCallback = callback;
+        activeGestureType = gestureType;
+        if (gestureType <= 0 || callback == null) {
+            gestureEnabled.set(false);
+            Process p = gestureProcess;
+            gestureProcess = null;
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+            return;
+        }
+        if (gestureEnabled.compareAndSet(false, true)) {
+            gestureThread = new Thread(this::runGestureDetector, "SecureGestureLoop");
+            gestureThread.start();
+        }
+    }
+
+    private void runGestureDetector() {
+        try {
+            String[] touchInfo = findTouchscreenDevice();
+            if (touchInfo == null) {
+                Log.w(TAG, "No multitouch input device found for custom gesture");
+                gestureEnabled.set(false);
+                return;
+            }
+            String devPath = touchInfo[0];
+            int maxX = Integer.parseInt(touchInfo[1]);
+            int maxY = Integer.parseInt(touchInfo[2]);
+            int threshX = Math.max(100, (int) (maxX * 0.10f));
+            int threshY = Math.max(120, (int) (maxY * 0.08f));
+            int holdMaxMove = Math.max(60, (int) (Math.min(maxX, maxY) * 0.04f));
+            Log.i(TAG, "Gesture detector listening on " + devPath + " maxX=" + maxX + " maxY=" + maxY + " type=" + activeGestureType);
+
+            Process p = Runtime.getRuntime().exec(new String[]{"getevent", devPath});
+            gestureProcess = p;
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                int currentSlot = 0;
+                boolean[] slotActive = new boolean[10];
+                int[] slotStartX = new int[10];
+                int[] slotCurX = new int[10];
+                int[] slotStartY = new int[10];
+                int[] slotCurY = new int[10];
+                boolean[] slotHasX = new boolean[10];
+                boolean[] slotHasY = new boolean[10];
+                long holdStartMs = 0L;
+                long lastTriggerMs = 0L;
+                float[] strokeX = new float[256];
+                float[] strokeY = new float[256];
+                int strokeCount = 0;
+                boolean recordingCustomStroke = false;
+
+                String line;
+                while (gestureEnabled.get() && (line = br.readLine()) != null) {
+                    String[] parts = line.trim().split("\\s+");
+                    if (parts.length < 3) continue;
+                    int type = parseHex(parts[0]);
+                    int code = parseHex(parts[1]);
+                    long val = parseHexLong(parts[2]);
+
+                    if (type == 3) { // EV_ABS
+                        if (code == 0x2f) { // ABS_MT_SLOT
+                            currentSlot = (int) Math.max(0, Math.min(9, val));
+                        } else if (code == 0x39) { // ABS_MT_TRACKING_ID
+                            if (val == 0xffffffffL) {
+                                slotActive[currentSlot] = false;
+                                slotHasX[currentSlot] = false;
+                                slotHasY[currentSlot] = false;
+                            } else {
+                                slotActive[currentSlot] = true;
+                                slotHasX[currentSlot] = false;
+                                slotHasY[currentSlot] = false;
+                            }
+                        } else if (code == 0x35) { // ABS_MT_POSITION_X
+                            int x = (int) val;
+                            slotCurX[currentSlot] = x;
+                            if (slotActive[currentSlot] && !slotHasX[currentSlot]) {
+                                slotStartX[currentSlot] = x;
+                                slotHasX[currentSlot] = true;
+                            }
+                        } else if (code == 0x36) { // ABS_MT_POSITION_Y
+                            int y = (int) val;
+                            slotCurY[currentSlot] = y;
+                            if (slotActive[currentSlot] && !slotHasY[currentSlot]) {
+                                slotStartY[currentSlot] = y;
+                                slotHasY[currentSlot] = true;
+                            }
+                        }
+                    } else if (type == 0 && code == 0) { // EV_SYN SYN_REPORT
+                        int mode = activeGestureType;
+                        if (mode <= 0) continue;
+
+                        int activeCount = 0;
+                        int downCnt = 0, upCnt = 0, rightCnt = 0, leftCnt = 0, stillCnt = 0;
+                        for (int s = 0; s < 10; s++) {
+                            if (!slotActive[s]) continue;
+                            activeCount++;
+                            int dx = slotHasX[s] ? (slotCurX[s] - slotStartX[s]) : 0;
+                            int dy = slotHasY[s] ? (slotCurY[s] - slotStartY[s]) : 0;
+                            if (dy > threshY && Math.abs(dy) > Math.abs(dx)) downCnt++;
+                            if (dy < -threshY && Math.abs(dy) > Math.abs(dx)) upCnt++;
+                            if (dx > threshX && Math.abs(dx) > Math.abs(dy)) rightCnt++;
+                            if (dx < -threshX && Math.abs(dx) > Math.abs(dy)) leftCnt++;
+                            if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
+                        }
+
+                        boolean triggered = false;
+                        long now = SystemClock.elapsedRealtime();
+
+                        if (mode == 1 && activeCount >= 3 && downCnt >= 3) triggered = true;
+                        else if (mode == 2 && activeCount >= 3 && rightCnt >= 3) triggered = true;
+                        else if (mode == 3 && activeCount >= 3 && leftCnt >= 3) triggered = true;
+                        else if (mode == 4 && activeCount >= 3 && upCnt >= 3) triggered = true;
+                        else if (mode == 6 && activeCount >= 4 && downCnt >= 4) triggered = true;
+                        else if (mode == 7) {
+                            float[] pat = customGesturePattern;
+                            int reqFingers = customGestureFingers;
+                            if (pat != null) {
+                                if (activeCount >= reqFingers) {
+                                    float sumX = 0f, sumY = 0f;
+                                    int cnt = 0;
+                                    for (int s = 0; s < 10; s++) {
+                                        if (slotActive[s] && slotHasX[s] && slotHasY[s]) {
+                                            sumX += slotCurX[s];
+                                            sumY += slotCurY[s];
+                                            cnt++;
+                                        }
+                                    }
+                                    if (cnt >= reqFingers) {
+                                        recordingCustomStroke = true;
+                                        float ax = sumX / cnt;
+                                        float ay = sumY / cnt;
+                                        if (strokeCount < strokeX.length && (strokeCount == 0
+                                                || Math.hypot(ax - strokeX[strokeCount - 1], ay - strokeY[strokeCount - 1]) > holdMaxMove * 0.4f)) {
+                                            strokeX[strokeCount] = ax;
+                                            strokeY[strokeCount] = ay;
+                                            strokeCount++;
+                                        }
+                                    }
+                                } else if (activeCount == 0 && recordingCustomStroke) {
+                                    recordingCustomStroke = false;
+                                    int minPts = (reqFingers == 1) ? 12 : 6;
+                                    float minSim = (reqFingers == 1) ? 0.88f : 0.80f;
+                                    if (strokeCount >= minPts) {
+                                        float[] drawn = GestureShapeUtil.normalize(strokeX, strokeY, strokeCount);
+                                        float sim = GestureShapeUtil.similarity(drawn, pat);
+                                        if (sim >= minSim) {
+                                            triggered = true;
+                                        }
+                                    }
+                                    strokeCount = 0;
+                                }
+                            }
+                        }
+                        else if (mode == 5) {
+                            if (activeCount >= 3 && stillCnt >= 3) {
+                                if (holdStartMs == 0L) {
+                                    holdStartMs = now;
+                                    java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
+                                    if (oldF != null) oldF.cancel(false);
+                                    final long expectedStart = now;
+                                    pendingHoldFuture = holdTimer.schedule(() -> {
+                                        if (gestureEnabled.get() && activeGestureType == 5) {
+                                            IGestureCallback cb = gestureCallback;
+                                            if (cb != null) {
+                                                try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
+                                            }
+                                        }
+                                    }, 420L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                                }
+                            } else {
+                                holdStartMs = 0L;
+                                java.util.concurrent.ScheduledFuture<?> oldF = pendingHoldFuture;
+                                if (oldF != null) { oldF.cancel(false); pendingHoldFuture = null; }
+                            }
+                        }
+
+                        if (triggered && (now - lastTriggerMs > 1500L)) {
+                            lastTriggerMs = now;
+                            for (int s = 0; s < 10; s++) {
+                                slotHasX[s] = false;
+                                slotHasY[s] = false;
+                            }
+                            IGestureCallback cb = gestureCallback;
+                            if (cb != null) {
+                                try { cb.onThreeFingerSwipe(); } catch (Throwable ignored) {}
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Gesture detector stopped: " + t.getMessage());
+        } finally {
+            gestureEnabled.set(false);
+            Process p = gestureProcess;
+            gestureProcess = null;
+            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+        }
+    }
+
+    private static String[] findTouchscreenDevice() {
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{"getevent", "-p"});
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String currentDev = null;
+                int maxX = 0;
+                int maxY = 0;
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (line.startsWith("add device")) {
+                        if (currentDev != null && maxX > 0 && maxY > 0) {
+                            p.destroy();
+                            return new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY)};
+                        }
+                        int idx = line.indexOf("/dev/input/");
+                        currentDev = idx >= 0 ? line.substring(idx).trim() : null;
+                        maxX = 0;
+                        maxY = 0;
+                    } else if (line.contains("0035") && line.contains("max ")) {
+                        maxX = extractMaxVal(line);
+                    } else if (line.contains("0036") && line.contains("max ")) {
+                        maxY = extractMaxVal(line);
+                    }
+                }
+                if (currentDev != null && maxX > 0 && maxY > 0) {
+                    return new String[]{currentDev, String.valueOf(maxX), String.valueOf(maxY)};
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static int extractMaxVal(String line) {
+        int mIdx = line.indexOf("max ");
+        if (mIdx < 0) return 0;
+        String rest = line.substring(mIdx + 4).trim();
+        int comma = rest.indexOf(',');
+        if (comma > 0) rest = rest.substring(0, comma).trim();
+        try { return Integer.parseInt(rest); } catch (Throwable ignored) { return 0; }
+    }
+
+    private static int parseHex(String s) {
+        try { return Integer.parseInt(s, 16); } catch (Throwable e) { return -1; }
+    }
+
+    private static long parseHexLong(String s) {
+        try { return Long.parseLong(s, 16); } catch (Throwable e) { return -1L; }
+    }
+
+    @Override
+    public boolean isRecording() {
+        return recording.get();
+    }
+
+    @Override
+    public void setPaused(boolean p) {
+        boolean prev = paused.getAndSet(p);
+        if (!prev && p) {
+            pauseStartedUs = System.nanoTime() / 1000L;
+        } else if (prev && !p && pauseStartedUs > 0L) {
+            long delta = (System.nanoTime() / 1000L) - pauseStartedUs;
+            if (delta > 0L) {
+                accumulatedPauseUs += delta;
+            }
+            pauseStartedUs = 0L;
+        }
+    }
+
+    @Override
+    public boolean isPaused() {
+        return paused.get();
+    }
+
+    @Override
+    public long getElapsedMs() {
+        return activeElapsedMs;
+    }
+
+    @Override
+    public IBinder createSilentProjection(int appUid, String packageName) {
+        try {
+            IBinder binder = (IBinder) Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String.class)
+                    .invoke(null, "media_projection");
+            if (binder == null) return null;
+            Object mpm = Class.forName("android.media.projection.IMediaProjectionManager$Stub")
+                    .getMethod("asInterface", IBinder.class)
+                    .invoke(null, binder);
+            if (mpm == null) return null;
+
+            Object proj = null;
+            // Android 14-17: createProjection(int uid, String packageName, int type, boolean permanentGrant, int displayId)
+            try {
+                Method m5 = mpm.getClass().getMethod("createProjection",
+                        int.class, String.class, int.class, boolean.class, int.class);
+                proj = m5.invoke(mpm, appUid, packageName, 0, false, 0);
+            } catch (NoSuchMethodException ignored) {
+                // Android 11-13: createProjection(int uid, String packageName, int type, boolean permanentGrant)
+                Method m4 = mpm.getClass().getMethod("createProjection",
+                        int.class, String.class, int.class, boolean.class);
+                proj = m4.invoke(mpm, appUid, packageName, 0, false);
+            }
+
+            if (proj instanceof android.os.IInterface) {
+                IBinder token = ((android.os.IInterface) proj).asBinder();
+                Log.i(TAG, "Created silent MediaProjection token for " + packageName + " uid=" + appUid);
+                return token;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "createSilentProjection failed: " + rootMessage(t));
+        }
+        return null;
+    }
+
+    @Override
+    public String captureToFd(ParcelFileDescriptor pfd, boolean asJpeg,
+                              int cropLeft, int cropTop, int cropRight, int cropBottom) {
+        if (pfd == null) {
+            return "ERR:null fd";
+        }
+        try (ParcelFileDescriptor autoClose = pfd;
+             FileOutputStream fos = new FileOutputStream(autoClose.getFileDescriptor())) {
+            RawCapture raw = captureRaw();
+            if (raw == null || raw.bitmap == null) {
+                return "ERR:capture returned null on all API paths";
+            }
+            Bitmap swBmp = null;
+            Bitmap outBmp = null;
+            try {
+                swBmp = raw.bitmap.getConfig() == Bitmap.Config.HARDWARE
+                        ? raw.bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        : raw.bitmap;
+                if (swBmp == null) {
+                    return "ERR:bitmap copy failed";
+                }
+                outBmp = swBmp;
+                if (cropRight > cropLeft && cropBottom > cropTop) {
+                    int cl = Math.max(0, Math.min(swBmp.getWidth() - 1, cropLeft));
+                    int ct = Math.max(0, Math.min(swBmp.getHeight() - 1, cropTop));
+                    int cr = Math.max(cl + 1, Math.min(swBmp.getWidth(), cropRight));
+                    int cb = Math.max(ct + 1, Math.min(swBmp.getHeight(), cropBottom));
+                    outBmp = Bitmap.createBitmap(swBmp, cl, ct, cr - cl, cb - ct);
+                }
+
+                Bitmap.CompressFormat fmt = asJpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG;
+                int quality = asJpeg ? 95 : 100;
+                boolean ok = outBmp.compress(fmt, quality, fos);
+                fos.flush();
+                if (!ok) {
+                    return "ERR:compress failed";
+                }
+                return "OK:" + outBmp.getWidth() + "x" + outBmp.getHeight() + ":" + raw.containsSecure;
+            } finally {
+                if (outBmp != null && outBmp != swBmp && !outBmp.isRecycled()) outBmp.recycle();
+                if (swBmp != null && swBmp != raw.bitmap && !swBmp.isRecycled()) swBmp.recycle();
+                raw.close();
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "captureToFd failed", t);
+            return "ERR:" + rootMessage(t);
+        }
+    }
+
+    @Override
+    public String startRecording(ParcelFileDescriptor pfd, ParcelFileDescriptor audioPcmInFd,
+                                 int fps, int maxWidth, int bitrateMbps,
+                                 boolean useHevc, boolean showTouches,
+                                 int cropLeft, int cropTop, int cropRight, int cropBottom,
+                                 IBinder clientToken) {
+        if (pfd == null) {
+            closeQuietly(audioPcmInFd);
+            return "ERR:null fd";
+        }
+        if (!recording.compareAndSet(false, true)) {
+            closeQuietly(pfd);
+            closeQuietly(audioPcmInFd);
+            return "ERR:already recording";
+        }
+        paused.set(false);
+        activeElapsedMs = 0L;
+        pauseStartedUs = 0L;
+        accumulatedPauseUs = 0L;
+        lastRecordError = null;
+        recordedFrames = 0;
+
+        unlinkClientDeath();
+        if (clientToken != null) {
+            deathRecipient = () -> {
+                Log.w(TAG, "Client process died during recording — auto-stopping cleanly");
+                stopRecording();
+            };
+            try {
+                clientToken.linkToDeath(deathRecipient, 0);
+                linkedClient = clientToken;
+            } catch (Throwable t) {
+                Log.w(TAG, "linkToDeath failed: " + t.getMessage());
+            }
+        }
+
+        final int targetFps = Math.max(10, Math.min(30, fps));
+        final int targetMaxWidth = Math.max(480, Math.min(1440, maxWidth));
+        final int bitrate = Math.max(2, Math.min(32, bitrateMbps)) * 1_000_000;
+
+        RawCapture first;
+        try {
+            first = captureRaw();
+        } catch (Throwable t) {
+            recording.set(false);
+            unlinkClientDeath();
+            closeQuietly(pfd);
+            closeQuietly(audioPcmInFd);
+            return "ERR:" + rootMessage(t);
+        }
+        if (first == null || first.bitmap == null) {
+            recording.set(false);
+            unlinkClientDeath();
+            closeQuietly(pfd);
+            closeQuietly(audioPcmInFd);
+            return "ERR:initial capture failed";
+        }
+
+        final int fullW = first.bitmap.getWidth();
+        final int fullH = first.bitmap.getHeight();
+        Rect srcCrop = null;
+        int srcW = fullW;
+        int srcH = fullH;
+        if (cropRight > cropLeft && cropBottom > cropTop) {
+            int cl = Math.max(0, Math.min(fullW - 16, cropLeft));
+            int ct = Math.max(0, Math.min(fullH - 16, cropTop));
+            int cr = Math.max(cl + 16, Math.min(fullW, cropRight));
+            int cb = Math.max(ct + 16, Math.min(fullH, cropBottom));
+            srcCrop = new Rect(cl, ct, cr, cb);
+            srcW = cr - cl;
+            srcH = cb - ct;
+        }
+        float scale = srcW > targetMaxWidth ? ((float) targetMaxWidth / (float) srcW) : 1.0f;
+        final int encW = Math.max(16, ((int) (srcW * scale)) & ~15);
+        final int encH = Math.max(16, ((int) (srcH * scale)) & ~15);
+
+        final RawCapture firstCapture = first;
+        final Rect finalCrop = srcCrop;
+        recordThread = new Thread(
+                () -> runRecordLoop(pfd, audioPcmInFd, firstCapture, finalCrop, encW, encH, targetFps, bitrate, useHevc, showTouches),
+                "SecureRecLoop");
+        recordThread.start();
+        return "OK:" + encW + "x" + encH + "@" + targetFps + (useHevc ? ":HEVC" : ":AVC");
+    }
+
+    @Override
+    public String stopRecording() {
+        boolean wasRecording = recording.getAndSet(false);
+        paused.set(false);
+        Thread t = recordThread;
+        recordThread = null;
+        if (t != null) {
+            try {
+                t.join(6000);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        unlinkClientDeath();
+        if (!wasRecording && lastRecordError == null) {
+            return "OK:idle";
+        }
+        if (lastRecordError != null) {
+            return "ERR:" + lastRecordError;
+        }
+        return "OK:frames=" + recordedFrames + ":ms=" + activeElapsedMs;
+    }
+
+    private synchronized void unlinkClientDeath() {
+        if (linkedClient != null && deathRecipient != null) {
+            try {
+                linkedClient.unlinkToDeath(deathRecipient, 0);
+            } catch (Throwable ignored) {}
+        }
+        linkedClient = null;
+        deathRecipient = null;
+    }
+
+    // Coordinates MediaMuxer start across Video + optional Audio tracks cleanly
+    private static final class MuxerState {
+        final MediaMuxer muxer;
+        final int expectedTracks;
+        int addedTracks = 0;
+        boolean started = false;
+
+        MuxerState(MediaMuxer muxer, int expectedTracks) {
+            this.muxer = muxer;
+            this.expectedTracks = expectedTracks;
+        }
+
+        synchronized int addTrackAndMaybeStart(MediaFormat fmt) {
+            if (started) return -1;
+            int idx = muxer.addTrack(fmt);
+            addedTracks++;
+            if (addedTracks >= expectedTracks && !started) {
+                muxer.start();
+                started = true;
+                notifyAll();
+            }
+            return idx;
+        }
+
+        synchronized void waitUntilStarted(long timeoutMs) {
+            long deadline = SystemClock.elapsedRealtime() + timeoutMs;
+            while (!started) {
+                long rem = deadline - SystemClock.elapsedRealtime();
+                if (rem <= 0) {
+                    // Failsafe: if audio track never arrived, start muxer with video track so recording NEVER stalls!
+                    if (addedTracks > 0 && !started) {
+                        muxer.start();
+                        started = true;
+                        notifyAll();
+                    }
+                    break;
+                }
+                try { wait(rem); } catch (InterruptedException ignored) { break; }
+            }
+        }
+
+        synchronized void writeSample(int trackIndex, ByteBuffer data, MediaCodec.BufferInfo info) {
+            if (started && trackIndex >= 0) {
+                muxer.writeSampleData(trackIndex, data, info);
+            }
+        }
+    }
+
+    private void runRecordLoop(ParcelFileDescriptor pfd, ParcelFileDescriptor audioPcmInFd,
+                               RawCapture firstCapture, Rect srcCrop,
+                               int encW, int encH, int fps, int bitrate, boolean useHevc, boolean showTouches) {
+        MediaCodec videoCodec = null;
+        Surface inputSurface = null;
+        MediaMuxer muxer = null;
+        MuxerState muxerState = null;
+        Thread audioThread = null;
+        MediaCodec audioCodec = null;
+
+        int prevShowTouches = -1;
+        if (showTouches) {
+            prevShowTouches = readShowTouches();
+            setShowTouches(1);
+        }
+
+        int videoTrackIndex = -1;
+        MediaCodec.BufferInfo videoInfo = new MediaCodec.BufferInfo();
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        long framePeriodMs = 1000L / fps;
+        boolean useHardwareCanvas = true;
+        long[] lastVideoPtsUs = new long[]{-1L, -1L}; // [0]=lastAdjustedPts, [1]=firstRawPts
+
+        try {
+            String mime = useHevc ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
+            try {
+                videoCodec = createVideoEncoder(mime, encW, encH, bitrate, fps);
+            } catch (Throwable t) {
+                if (useHevc) {
+                    Log.w(TAG, "HEVC unavailable, falling back to AVC: " + t.getMessage());
+                    videoCodec = createVideoEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, encW, encH, bitrate, fps);
+                } else {
+                    throw t;
+                }
+            }
+            inputSurface = videoCodec.createInputSurface();
+            videoCodec.start();
+
+            boolean hasAudio = false;
+            if (audioPcmInFd != null) {
+                try {
+                    MediaFormat aFmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, 44100, 1);
+                    aFmt.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+                    aFmt.setInteger(MediaFormat.KEY_BIT_RATE, 128_000);
+                    aFmt.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
+                    audioCodec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
+                    audioCodec.configure(aFmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+                    audioCodec.start();
+                    hasAudio = true;
+                } catch (Throwable audioErr) {
+                    Log.w(TAG, "AAC encoder init failed, continuing video-only: " + audioErr.getMessage());
+                    if (audioCodec != null) { try { audioCodec.release(); } catch (Throwable ignored) {} audioCodec = null; }
+                    closeQuietly(audioPcmInFd);
+                    audioPcmInFd = null;
+                }
+            }
+
+            muxer = new MediaMuxer(pfd.getFileDescriptor(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            muxerState = new MuxerState(muxer, hasAudio ? 2 : 1);
+
+            if (hasAudio) {
+                final ParcelFileDescriptor fAudioIn = audioPcmInFd;
+                final MediaCodec acFinal = audioCodec;
+                final MuxerState msFinal = muxerState;
+                audioPcmInFd = null; // owned by audioThread
+                audioThread = new Thread(() -> runAudioPipeEncodeLoop(fAudioIn, acFinal, msFinal), "SecureAudioEncLoop");
+                audioThread.start();
+            }
+
+            useHardwareCanvas = drawFrameAspectFit(inputSurface, firstCapture.bitmap, srcCrop, encW, encH, paint, true);
+            firstCapture.close();
+            firstCapture = null;
+            recordedFrames++;
+
+            long lastTickMs = SystemClock.elapsedRealtime();
+
+            while (recording.get()) {
+                long now = SystemClock.elapsedRealtime();
+                if (paused.get()) {
+                    lastTickMs = now;
+                    try { Thread.sleep(80); } catch (InterruptedException ignored) { break; }
+                    continue;
+                }
+                activeElapsedMs += Math.max(0L, now - lastTickMs);
+                lastTickMs = now;
+
+                videoTrackIndex = drainVideoEncoder(videoCodec, muxerState, videoInfo, videoTrackIndex, lastVideoPtsUs, false);
+
+                long frameStart = SystemClock.elapsedRealtime();
+                RawCapture raw = captureRaw();
+                if (raw != null && raw.bitmap != null) {
+                    try {
+                        useHardwareCanvas = drawFrameAspectFit(inputSurface, raw.bitmap, srcCrop, encW, encH, paint, useHardwareCanvas);
+                        recordedFrames++;
+                    } finally {
+                        raw.close();
+                    }
+                }
+
+                // Always yield at least 26ms so WindowManagerService & touch input NEVER lag or freeze!
+                long elapsed = SystemClock.elapsedRealtime() - frameStart;
+                long sleepMs = Math.max(26L, framePeriodMs - elapsed);
+                try {
+                    Thread.sleep(sleepMs);
+                } catch (InterruptedException ignored) {
+                    break;
+                }
+            }
+
+            if (audioThread != null) {
+                try { audioThread.join(2500); } catch (InterruptedException ignored) {}
+            }
+
+            videoCodec.signalEndOfInputStream();
+            drainVideoEncoder(videoCodec, muxerState, videoInfo, videoTrackIndex, lastVideoPtsUs, true);
+            Log.i(TAG, "Recording done: frames=" + recordedFrames + " ms=" + activeElapsedMs + " audio=" + hasAudio + " hw=" + useHardwareCanvas);
+        } catch (Throwable t) {
+            Log.e(TAG, "record loop failed", t);
+            lastRecordError = rootMessage(t);
+        } finally {
+            recording.set(false);
+            paused.set(false);
+            if (showTouches && prevShowTouches >= 0) {
+                setShowTouches(prevShowTouches);
+            }
+            if (firstCapture != null) {
+                firstCapture.close();
+            }
+            closeQuietly(audioPcmInFd);
+            if (audioCodec != null) {
+                try { audioCodec.stop(); } catch (Throwable ignored) {}
+                try { audioCodec.release(); } catch (Throwable ignored) {}
+            }
+            if (videoCodec != null) {
+                try { videoCodec.stop(); } catch (Throwable ignored) {}
+                try { videoCodec.release(); } catch (Throwable ignored) {}
+            }
+            if (inputSurface != null) {
+                try { inputSurface.release(); } catch (Throwable ignored) {}
+            }
+            if (muxer != null) {
+                if (muxerState != null && muxerState.started) {
+                    try { muxer.stop(); } catch (Throwable ignored) {}
+                }
+                try { muxer.release(); } catch (Throwable ignored) {}
+            }
+            closeQuietly(pfd);
+        }
+    }
+
+    private void runAudioPipeEncodeLoop(ParcelFileDescriptor audioInFd, MediaCodec ac, MuxerState ms) {
+        byte[] pcm = new byte[4096];
+        MediaCodec.BufferInfo aInfo = new MediaCodec.BufferInfo();
+        int audioTrackIndex = -1;
+        long totalSamples = 0L;
+        final long sampleRate = 44100L;
+
+        try (ParcelFileDescriptor autoClose = audioInFd;
+             FileInputStream fis = new FileInputStream(autoClose.getFileDescriptor())) {
+            while (recording.get()) {
+                int read = fis.read(pcm, 0, pcm.length);
+                if (read <= 0) break;
+
+                int offset = 0;
+                while (offset < read && recording.get()) {
+                    int inIdx = ac.dequeueInputBuffer(10_000L);
+                    if (inIdx >= 0) {
+                        ByteBuffer inBuf = ac.getInputBuffer(inIdx);
+                        if (inBuf != null) {
+                            inBuf.clear();
+                            int chunk = Math.min(read - offset, inBuf.remaining());
+                            inBuf.put(pcm, offset, chunk);
+                            long ptsUs = (totalSamples * 1_000_000L) / sampleRate;
+                            totalSamples += (chunk / 2);
+                            ac.queueInputBuffer(inIdx, 0, chunk, ptsUs, 0);
+                            offset += chunk;
+                        }
+                    }
+                    audioTrackIndex = drainAudioEncoder(ac, ms, aInfo, audioTrackIndex, false);
+                }
+            }
+
+            int eosIdx = ac.dequeueInputBuffer(10_000L);
+            if (eosIdx >= 0) {
+                long ptsUs = (totalSamples * 1_000_000L) / sampleRate;
+                ac.queueInputBuffer(eosIdx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+            }
+            drainAudioEncoder(ac, ms, aInfo, audioTrackIndex, true);
+            Log.i(TAG, "Audio pipe encoded cleanly: totalSamples=" + totalSamples + " trackIdx=" + audioTrackIndex);
+        } catch (Throwable t) {
+            Log.w(TAG, "Audio pipe encode ended: " + t.getMessage());
+        }
+    }
+
+    private static int drainAudioEncoder(MediaCodec codec, MuxerState ms, MediaCodec.BufferInfo info,
+                                         int trackIndex, boolean endOfStream) {
+        final long timeoutUs = endOfStream ? 10_000L : 0L;
+        int spins = 0;
+        while (true) {
+            int outIdx = codec.dequeueOutputBuffer(info, timeoutUs);
+            if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) {
+                if (!endOfStream || ++spins > 30) break;
+            } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                if (trackIndex < 0) {
+                    trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat());
+                }
+            } else if (outIdx >= 0) {
+                ByteBuffer data = codec.getOutputBuffer(outIdx);
+                if (data != null && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
+                    ms.waitUntilStarted(500);
+                    data.position(info.offset);
+                    data.limit(info.offset + info.size);
+                    ms.writeSample(trackIndex, data, info);
+                }
+                codec.releaseOutputBuffer(outIdx, false);
+                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+            }
+        }
+        return trackIndex;
+    }
+
+    private static MediaCodec createVideoEncoder(String mime, int encW, int encH, int bitrate, int fps) throws Exception {
+        MediaFormat format = MediaFormat.createVideoFormat(mime, encW, encH);
+        format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+        format.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
+        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+        MediaCodec codec = MediaCodec.createEncoderByType(mime);
+        codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        return codec;
+    }
+
+    /**
+     * Aspect-fit centered drawing: preserves proper proportions with clean black letterboxing
+     * if screen rotates mid-recording, while staying GPU-to-GPU via lockHardwareCanvas().
+     */
+    private static boolean drawFrameAspectFit(Surface surface, Bitmap bmp, Rect srcCrop, int encW, int encH, Paint paint, boolean tryHw) {
+        int bw = (srcCrop != null) ? srcCrop.width() : bmp.getWidth();
+        int bh = (srcCrop != null) ? srcCrop.height() : bmp.getHeight();
+        RectF dst = computeAspectFitRect(bw, bh, encW, encH);
+        boolean needsLetterbox = (Math.abs(dst.width() - encW) > 2f || Math.abs(dst.height() - encH) > 2f);
+
+        if (tryHw) {
+            try {
+                Canvas canvas = surface.lockHardwareCanvas();
+                try {
+                    if (needsLetterbox) canvas.drawColor(Color.BLACK);
+                    canvas.drawBitmap(bmp, srcCrop, dst, paint);
+                } finally {
+                    surface.unlockCanvasAndPost(canvas);
+                }
+                return true;
+            } catch (Throwable t) {
+                Log.w(TAG, "Hardware canvas unavailable, switching to software: " + t.getMessage());
+            }
+        }
+        Bitmap swBmp = bmp.getConfig() == Bitmap.Config.HARDWARE
+                ? bmp.copy(Bitmap.Config.ARGB_8888, false)
+                : bmp;
+        if (swBmp != null) {
+            try {
+                Canvas canvas = surface.lockCanvas(null);
+                try {
+                    if (needsLetterbox) canvas.drawColor(Color.BLACK);
+                    canvas.drawBitmap(swBmp, srcCrop, dst, paint);
+                } finally {
+                    surface.unlockCanvasAndPost(canvas);
+                }
+            } finally {
+                if (swBmp != bmp) swBmp.recycle();
+            }
+        }
+        return false;
+    }
+
+    private static RectF computeAspectFitRect(int srcW, int srcH, int dstW, int dstH) {
+        if (srcW <= 0 || srcH <= 0) return new RectF(0, 0, dstW, dstH);
+        float scale = Math.min((float) dstW / srcW, (float) dstH / srcH);
+        float w = srcW * scale;
+        float h = srcH * scale;
+        float left = (dstW - w) * 0.5f;
+        float top = (dstH - h) * 0.5f;
+        return new RectF(left, top, left + w, top + h);
+    }
+
+    private int drainVideoEncoder(MediaCodec codec, MuxerState ms, MediaCodec.BufferInfo info,
+                                  int trackIndex, long[] lastPtsUs, boolean endOfStream) {
+        final long timeoutUs = endOfStream ? 10_000L : 0L;
+        int eosSpins = 0;
+        while (true) {
+            int outIndex = codec.dequeueOutputBuffer(info, timeoutUs);
+            if (outIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
+                if (!endOfStream || ++eosSpins > 60) {
+                    break;
+                }
+            } else if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                if (trackIndex < 0) {
+                    trackIndex = ms.addTrackAndMaybeStart(codec.getOutputFormat());
+                }
+            } else if (outIndex >= 0) {
+                ByteBuffer encodedData = codec.getOutputBuffer(outIndex);
+                if (encodedData != null) {
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+                        info.size = 0;
+                    }
+                    if (info.size != 0) {
+                        ms.waitUntilStarted(500);
+                        // Rebase Surface uptime PTS to 00:00:00 so Video & Audio share the exact same timeline!
+                        if (lastPtsUs[1] < 0L) {
+                            lastPtsUs[1] = info.presentationTimeUs;
+                        }
+                        // Subtract first frame uptime AND paused duration
+                        long adjustedPts = Math.max(0L, (info.presentationTimeUs - lastPtsUs[1]) - accumulatedPauseUs);
+                        if (lastPtsUs[0] >= 0L && adjustedPts <= lastPtsUs[0]) {
+                            adjustedPts = lastPtsUs[0] + 1000L;
+                        }
+                        lastPtsUs[0] = adjustedPts;
+                        info.presentationTimeUs = adjustedPts;
+
+                        encodedData.position(info.offset);
+                        encodedData.limit(info.offset + info.size);
+                        ms.writeSample(trackIndex, encodedData, info);
+                    }
+                }
+                codec.releaseOutputBuffer(outIndex, false);
+                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                    break;
+                }
+            }
+        }
+        return trackIndex;
+    }
+
+    private static int readShowTouches() {
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{"settings", "get", "system", "show_touches"});
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line = br.readLine();
+                p.waitFor();
+                if (line != null && line.trim().equals("1")) return 1;
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private static void setShowTouches(int val) {
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{"settings", "put", "system", "show_touches", String.valueOf(val)});
+            p.waitFor();
+        } catch (Throwable ignored) {}
+    }
+
+    private static final class RawCapture {
+        final Bitmap bitmap;
+        final AutoCloseable hardwareBuffer;
+        final boolean containsSecure;
+
+        RawCapture(Bitmap bitmap, AutoCloseable hardwareBuffer, boolean containsSecure) {
+            this.bitmap = bitmap;
+            this.hardwareBuffer = hardwareBuffer;
+            this.containsSecure = containsSecure;
+        }
+
+        void close() {
+            if (bitmap != null && !bitmap.isRecycled()) {
+                try { bitmap.recycle(); } catch (Throwable ignored) {}
+            }
+            if (hardwareBuffer != null) {
+                try { hardwareBuffer.close(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static volatile boolean hiddenApisExempted = false;
+
+    private static void exemptHiddenApis() {
+        if (hiddenApisExempted) return;
+        hiddenApisExempted = true;
+        try {
+            Class<?> vmRuntime = Class.forName("dalvik.system.VMRuntime");
+            Object runtime = vmRuntime.getDeclaredMethod("getRuntime").invoke(null);
+            vmRuntime.getDeclaredMethod("setHiddenApiExemptions", String[].class)
+                    .invoke(runtime, (Object) new String[]{"Landroid/window/", "Landroid/view/", "Landroid/hardware/"});
+        } catch (Throwable ignored) {}
+    }
+
+    private synchronized RawCapture captureRaw() throws Exception {
+        exemptHiddenApis();
+        CaptureStrategy s = cachedStrategy;
+        if (s != null) {
+            RawCapture r = s.capture();
+            if (r != null && r.bitmap != null) {
+                return r;
+            }
+            cachedStrategy = null;
+        }
+
+        CaptureStrategy[] candidates = new CaptureStrategy[]{
+                buildWindowManagerStrategy("android.window.ScreenCaptureInternal", true),
+                buildWindowManagerStrategy("android.window.ScreenCapture", false),
+                buildDisplayArgsStrategy("android.window.ScreenCaptureInternal", true),
+                buildDisplayArgsStrategy("android.window.ScreenCapture", false),
+                buildDisplayArgsStrategy("android.view.SurfaceControl", false),
+                buildLegacySurfaceControlStrategy(),
+                buildVirtualDisplayStrategy(true),
+                buildVirtualDisplayStrategy(false),
+                buildScreencapFallbackStrategy()
+        };
+
+        String[] names = {
+                "WM:ScreenCaptureInternal", "WM:ScreenCapture",
+                "DisplayArgs:ScreenCaptureInternal", "DisplayArgs:ScreenCapture",
+                "DisplayArgs:SurfaceControl", "Legacy:SurfaceControl",
+                "VirtualDisplay:secure", "VirtualDisplay:standard",
+                "Fallback:screencap"
+        };
+        for (int i = 0; i < candidates.length; i++) {
+            CaptureStrategy candidate = candidates[i];
+            if (candidate == null) {
+                Log.w(TAG, "Strategy[" + names[i] + "] not built (null)");
+                continue;
+            }
+            try {
+                RawCapture res = candidate.capture();
+                if (res != null && res.bitmap != null) {
+                    Log.i(TAG, "Strategy[" + names[i] + "] SUCCEEDED: " + res.bitmap.getWidth() + "x" + res.bitmap.getHeight() + " cfg=" + res.bitmap.getConfig());
+                    cachedStrategy = candidate;
+                    return res;
+                }
+                Log.w(TAG, "Strategy[" + names[i] + "] returned null bitmap");
+            } catch (Throwable t) {
+                Log.w(TAG, "Strategy[" + names[i] + "] threw: " + rootMessage(t));
+            }
+        }
+        return null;
+    }
+
+    private static CaptureStrategy buildWindowManagerStrategy(String screenCaptureClassName, boolean policyIntApi) {
+        try {
+            Class<?> sc = Class.forName(screenCaptureClassName);
+            Class<?> caCls = Class.forName(screenCaptureClassName + "$CaptureArgs");
+            Class<?> cabCls = Class.forName(screenCaptureClassName + "$CaptureArgs$Builder");
+            Class<?> lisCls = Class.forName(screenCaptureClassName + "$ScreenCaptureListener");
+
+            IBinder binder = (IBinder) Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String.class)
+                    .invoke(null, "window");
+            Object wm = Class.forName("android.view.IWindowManager$Stub")
+                    .getMethod("asInterface", IBinder.class)
+                    .invoke(null, binder);
+
+            Object builder = cabCls.getDeclaredConstructor().newInstance();
+            if (policyIntApi) {
+                invokeOptional(builder, "setSecureContentPolicy", new Class[]{int.class}, 1);
+                invokeOptional(builder, "setProtectedContentPolicy", new Class[]{int.class}, 1);
+            } else {
+                invokeOptional(builder, "setCaptureSecureLayers", new Class[]{boolean.class}, true);
+                invokeOptional(builder, "setAllowProtected", new Class[]{boolean.class}, true);
+            }
+            final Object captureArgs = cabCls.getMethod("build").invoke(builder);
+            final Method createListener = sc.getMethod("createSyncCaptureListener");
+            final Method capMethod = wm.getClass().getMethod("captureDisplay", int.class, caCls, lisCls);
+
+            return () -> {
+                Object listener = createListener.invoke(null);
+                capMethod.invoke(wm, 0, captureArgs, listener);
+                Object shb = readBufferWithTimeout(listener, 3500L);
+                return bufferToRawCapture(shb);
+            };
+        } catch (Throwable t) {
+            Log.w(TAG, "Strategy init err: " + rootMessage(t));
+            return null;
+        }
+    }
+
+    /** Prevents 8s binder hang on OEMs like Xiaomi HyperOS when a protected window is refused. */
+    private static Object readBufferWithTimeout(Object listener, long timeoutMs) {
+        final java.util.concurrent.atomic.AtomicReference<Object> ref = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicBoolean abandoned = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        Thread t = new Thread(() -> {
+            try {
+                Object buf = listener.getClass().getMethod("getBuffer").invoke(listener);
+                if (abandoned.get()) {
+                    try {
+                        Object hb = buf.getClass().getMethod("getHardwareBuffer").invoke(buf);
+                        if (hb instanceof AutoCloseable) ((AutoCloseable) hb).close();
+                    } catch (Throwable ignored) {}
+                } else {
+                    ref.set(buf);
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                latch.countDown();
+            }
+        }, "CaptureWait");
+        t.setDaemon(true);
+        t.start();
+        try {
+            if (!latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                abandoned.set(true);
+                Log.w(TAG, "Capture listener timed out after " + timeoutMs + "ms");
+                return null;
+            }
+        } catch (InterruptedException ignored) {
+            abandoned.set(true);
+            return null;
+        }
+        return ref.get();
+    }
+
+    private static CaptureStrategy buildDisplayArgsStrategy(String hostClassName, boolean policyIntApi) {
+        try {
+            Class<?> hostCls = Class.forName(hostClassName);
+            Class<?> argsCls = Class.forName(hostClassName + "$DisplayCaptureArgs");
+            Class<?> builderCls = Class.forName(hostClassName + "$DisplayCaptureArgs$Builder");
+            IBinder token = getInternalDisplayToken();
+            if (token == null) return null;
+
+            Constructor<?> ctor = builderCls.getDeclaredConstructor(IBinder.class);
+            ctor.setAccessible(true);
+            Object builder = ctor.newInstance(token);
+            if (policyIntApi) {
+                invokeOptional(builder, "setSecureContentPolicy", new Class[]{int.class}, 1);
+                invokeOptional(builder, "setProtectedContentPolicy", new Class[]{int.class}, 1);
+            } else {
+                invokeOptional(builder, "setCaptureSecureLayers", new Class[]{boolean.class}, true);
+                invokeOptional(builder, "setAllowProtected", new Class[]{boolean.class}, true);
+            }
+            int[] sz = getDefaultDisplaySize();
+            if (sz != null && sz[0] > 0 && sz[1] > 0) {
+                invokeOptional(builder, "setSize", new Class[]{int.class, int.class}, sz[0], sz[1]);
+                invokeOptional(builder, "setSourceCrop", new Class[]{Rect.class}, new Rect(0, 0, sz[0], sz[1]));
+            }
+            final Object displayArgs = builderCls.getMethod("build").invoke(builder);
+            final Method capDisplay = hostCls.getMethod("captureDisplay", argsCls);
+
+            return () -> {
+                Object shb = capDisplay.invoke(null, displayArgs);
+                return bufferToRawCapture(shb);
+            };
+        } catch (Throwable t) {
+            Log.w(TAG, "Strategy init err: " + rootMessage(t));
+            return null;
+        }
+    }
+
+    private static CaptureStrategy buildLegacySurfaceControlStrategy() {
+        try {
+            Class<?> sc = Class.forName("android.view.SurfaceControl");
+            IBinder token = getInternalDisplayToken();
+            if (token == null) return null;
+
+            int[] sz = getDefaultDisplaySize();
+            final int dw = (sz != null && sz[0] > 0) ? sz[0] : 0;
+            final int dh = (sz != null && sz[1] > 0) ? sz[1] : 0;
+            final Rect crop = (dw > 0 && dh > 0) ? new Rect(0, 0, dw, dh) : new Rect();
+
+            // Android 11 (API 30): explicit secure-layers capture API
+            try {
+                Method m = sc.getDeclaredMethod("screenshotToBufferWithSecureLayersUnsafe",
+                        IBinder.class, Rect.class, int.class, int.class, boolean.class, int.class);
+                m.setAccessible(true);
+                return () -> bufferToRawCapture(m.invoke(null, token, crop, dw, dh, false, 0));
+            } catch (NoSuchMethodException ignored) {}
+
+            try {
+                Method m = sc.getDeclaredMethod("screenshotToBuffer", IBinder.class, Rect.class, int.class, int.class, boolean.class, int.class);
+                m.setAccessible(true);
+                return () -> bufferToRawCapture(m.invoke(null, token, crop, dw, dh, false, 0));
+            } catch (NoSuchMethodException ignored) {}
+
+            try {
+                Method m = sc.getDeclaredMethod("screenshot", Rect.class, int.class, int.class, int.class);
+                m.setAccessible(true);
+                return () -> {
+                    Bitmap b = (Bitmap) m.invoke(null, new Rect(), 0, 0, 0);
+                    return b != null ? new RawCapture(b, null, false) : null;
+                };
+            } catch (NoSuchMethodException ignored) {}
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /**
+     * Android 11-13 Virtual Display capture via SurfaceControl.createDisplay("ShizuShot", secure)
+     * piped into an RGBA_8888 ImageReader (canonical scrcpy technique for API 30-33).
+     */
+    private static CaptureStrategy buildVirtualDisplayStrategy(boolean secure) {
+        try {
+            Class<?> sc = Class.forName("android.view.SurfaceControl");
+            Method createDisplay = sc.getDeclaredMethod("createDisplay", String.class, boolean.class);
+            Method openTx = sc.getDeclaredMethod("openTransaction");
+            Method closeTx = sc.getDeclaredMethod("closeTransaction");
+            Method setSurface = sc.getDeclaredMethod("setDisplaySurface", IBinder.class, android.view.Surface.class);
+            Method setProj = sc.getDeclaredMethod("setDisplayProjection", IBinder.class, int.class, Rect.class, Rect.class);
+            Method setStack = sc.getDeclaredMethod("setDisplayLayerStack", IBinder.class, int.class);
+            Method destroyDisplay = sc.getDeclaredMethod("destroyDisplay", IBinder.class);
+            createDisplay.setAccessible(true);
+            openTx.setAccessible(true);
+            closeTx.setAccessible(true);
+            setSurface.setAccessible(true);
+            setProj.setAccessible(true);
+            setStack.setAccessible(true);
+            destroyDisplay.setAccessible(true);
+
+            return () -> {
+                int[] sz = getDefaultDisplaySize();
+                int w = (sz != null && sz[0] > 0) ? sz[0] : 1080;
+                int h = (sz != null && sz[1] > 0) ? sz[1] : 2280;
+                Rect rect = new Rect(0, 0, w, h);
+                android.media.ImageReader reader = android.media.ImageReader.newInstance(
+                        w, h, android.graphics.PixelFormat.RGBA_8888, 2);
+                IBinder display = null;
+                try {
+                    display = (IBinder) createDisplay.invoke(null, "ShizuShotVD", secure);
+                    if (display == null) return null;
+                    openTx.invoke(null);
+                    try {
+                        setSurface.invoke(null, display, reader.getSurface());
+                        setProj.invoke(null, display, 0, rect, rect);
+                        setStack.invoke(null, display, 0);
+                    } finally {
+                        closeTx.invoke(null);
+                    }
+                    android.media.Image img = null;
+                    for (int attempt = 0; attempt < 25; attempt++) {
+                        img = reader.acquireLatestImage();
+                        if (img != null) break;
+                        Thread.sleep(40);
+                    }
+                    if (img == null) return null;
+                    try {
+                        android.media.Image.Plane plane = img.getPlanes()[0];
+                        java.nio.ByteBuffer buf = plane.getBuffer();
+                        int pixelStride = plane.getPixelStride();
+                        int rowStride = plane.getRowStride();
+                        int rowPadding = rowStride - pixelStride * w;
+                        Bitmap padded = Bitmap.createBitmap(w + rowPadding / pixelStride, h, Bitmap.Config.ARGB_8888);
+                        padded.copyPixelsFromBuffer(buf);
+                        Bitmap cropped = (rowPadding == 0) ? padded : Bitmap.createBitmap(padded, 0, 0, w, h);
+                        if (cropped != padded) padded.recycle();
+                        return new RawCapture(cropped, null, secure);
+                    } finally {
+                        img.close();
+                    }
+                } finally {
+                    if (display != null) {
+                        try { destroyDisplay.invoke(null, display); } catch (Throwable ignored) {}
+                    }
+                    try { reader.close(); } catch (Throwable ignored) {}
+                }
+            };
+        } catch (Throwable t) {
+            Log.w(TAG, "buildVirtualDisplayStrategy(" + secure + ") init err: " + rootMessage(t));
+            return null;
+        }
+    }
+
+    private static CaptureStrategy buildScreencapFallbackStrategy() {
+        return () -> {
+            Process p = new ProcessBuilder("/system/bin/screencap", "-p").start();
+            try (java.io.InputStream is = p.getInputStream()) {
+                Bitmap bmp = android.graphics.BitmapFactory.decodeStream(is);
+                p.waitFor();
+                return bmp != null ? new RawCapture(bmp, null, false) : null;
+            } finally {
+                p.destroy();
+            }
+        };
+    }
+
+    private static int[] getDefaultDisplaySize() {
+        try {
+            Class<?> dmgCls = Class.forName("android.hardware.display.DisplayManagerGlobal");
+            Object dmg = dmgCls.getMethod("getInstance").invoke(null);
+            Object info = dmgCls.getMethod("getDisplayInfo", int.class).invoke(dmg, 0);
+            if (info != null) {
+                int w = info.getClass().getField("logicalWidth").getInt(info);
+                int h = info.getClass().getField("logicalHeight").getInt(info);
+                if (w > 0 && h > 0) return new int[]{w, h};
+            }
+        } catch (Throwable ignored) {}
+        try {
+            IBinder binder = (IBinder) Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String.class).invoke(null, "window");
+            Object wm = Class.forName("android.view.IWindowManager$Stub")
+                    .getMethod("asInterface", IBinder.class).invoke(null, binder);
+            android.graphics.Point pt = new android.graphics.Point();
+            wm.getClass().getMethod("getBaseDisplaySize", int.class, android.graphics.Point.class).invoke(wm, 0, pt);
+            if (pt.x > 0 && pt.y > 0) return new int[]{pt.x, pt.y};
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static IBinder getInternalDisplayToken() {
+        try {
+            Class<?> sc = Class.forName("android.view.SurfaceControl");
+            try {
+                Method getIds = sc.getDeclaredMethod("getPhysicalDisplayIds");
+                getIds.setAccessible(true);
+                long[] ids = (long[]) getIds.invoke(null);
+                if (ids != null && ids.length > 0) {
+                    Method getTok = sc.getDeclaredMethod("getPhysicalDisplayToken", long.class);
+                    getTok.setAccessible(true);
+                    return (IBinder) getTok.invoke(null, ids[0]);
+                }
+            } catch (Throwable ignored) {}
+            Method getInt = sc.getDeclaredMethod("getInternalDisplayToken");
+            getInt.setAccessible(true);
+            return (IBinder) getInt.invoke(null);
+        } catch (Throwable t) {
+            Log.w(TAG, "Strategy init err: " + rootMessage(t));
+            return null;
+        }
+    }
+
+    private static RawCapture bufferToRawCapture(Object shb) throws Exception {
+        if (shb == null) return null;
+        boolean containsSecure = false;
+        try {
+            containsSecure = (boolean) shb.getClass().getMethod("containsSecureLayers").invoke(shb);
+        } catch (Throwable ignored) {}
+        AutoCloseable hwBuf = null;
+        try {
+            Object hb = shb.getClass().getMethod("getHardwareBuffer").invoke(shb);
+            if (hb instanceof AutoCloseable) {
+                hwBuf = (AutoCloseable) hb;
+            }
+        } catch (Throwable ignored) {}
+        Bitmap bmp = null;
+        try {
+            bmp = (Bitmap) shb.getClass().getMethod("asBitmap").invoke(shb);
+        } catch (NoSuchMethodException ignored) {
+            // Android 11 (API 30): ScreenshotGraphicBuffer has getGraphicBuffer() + Bitmap.createHardwareBitmap(...)
+            try {
+                Object gb = shb.getClass().getMethod("getGraphicBuffer").invoke(shb);
+                if (gb != null) {
+                    Method createHw = Bitmap.class.getMethod("createHardwareBitmap", gb.getClass());
+                    bmp = (Bitmap) createHw.invoke(null, gb);
+                }
+            } catch (Throwable t2) {
+                Log.w(TAG, "ScreenshotGraphicBuffer conversion failed: " + rootMessage(t2));
+            }
+        }
+        if (bmp == null && android.os.Build.VERSION.SDK_INT >= 29 && hwBuf instanceof android.hardware.HardwareBuffer) {
+            try {
+                bmp = Bitmap.wrapHardwareBuffer((android.hardware.HardwareBuffer) hwBuf, null);
+            } catch (Throwable ignored) {}
+        }
+        if (bmp == null) {
+            if (hwBuf != null) { try { hwBuf.close(); } catch (Throwable ignored) {} }
+            return null;
+        }
+        return new RawCapture(bmp, hwBuf, containsSecure);
+    }
+
+    private static void invokeOptional(Object target, String name, Class<?>[] types, Object... args) {
+        try {
+            Method m = target.getClass().getMethod(name, types);
+            m.setAccessible(true);
+            m.invoke(target, args);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void closeQuietly(ParcelFileDescriptor pfd) {
+        if (pfd != null) {
+            try { pfd.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static String rootMessage(Throwable t) {
+        Throwable cur = t;
+        while (cur instanceof InvocationTargetException && cur.getCause() != null) {
+            cur = cur.getCause();
+        }
+        return cur.getClass().getSimpleName() + ": " + cur.getMessage();
+    }
+}

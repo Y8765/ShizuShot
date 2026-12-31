@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_shot"
+        android:enabled="true"
+        android:icon="@drawable/ic_quick_shot"
+        android:shortcutShortLabel="@string/shortcut_shot">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.shizushot.app"
+            android:targetClass="com.secureshot.shizuku.QuickShotActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_partial"
+        android:enabled="true"
+        android:icon="@drawable/ic_quick_shot"
+        android:shortcutShortLabel="@string/shortcut_partial">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.shizushot.app"
+            android:targetClass="com.secureshot.shizuku.QuickPartialActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_record"
+        android:enabled="true"
+        android:icon="@drawable/ic_quick_record"
+        android:shortcutShortLabel="@string/shortcut_record">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.shizushot.app"
+            android:targetClass="com.secureshot.shizuku.QuickRecordActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_area_record"
+        android:enabled="true"
+        android:icon="@drawable/ic_quick_record"
+        android:shortcutShortLabel="@string/shortcut_area_record">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.shizushot.app"
+            android:targetClass="com.secureshot.shizuku.QuickAreaRecordActivity" />
+    </shortcut>
+</shortcuts>

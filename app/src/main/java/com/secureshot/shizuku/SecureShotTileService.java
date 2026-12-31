@@ -1,0 +1,35 @@
+package com.secureshot.shizuku;
+
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.os.Build;
+import android.service.quicksettings.Tile;
+import android.service.quicksettings.TileService;
+
+public class SecureShotTileService extends TileService {
+
+    @Override
+    public void onStartListening() {
+        Tile t = getQsTile();
+        if (t != null) {
+            t.setState(Tile.STATE_INACTIVE);
+            t.setLabel("צילום מאובטח");
+            t.updateTile();
+        }
+        CaptureController.get().prewarm(this);
+    }
+
+    @Override
+    public void onClick() {
+        Intent i = new Intent(this, QuickShotActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.putExtra(QuickShotActivity.EXTRA_DELAY_MS, Math.max(420L, (long) Prefs.getDelayMs(this)));
+        if (Build.VERSION.SDK_INT >= 34) {
+            PendingIntent pi = PendingIntent.getActivity(
+                    this, 101, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            startActivityAndCollapse(pi);
+        } else {
+            startActivityAndCollapse(i);
+        }
+    }
+}

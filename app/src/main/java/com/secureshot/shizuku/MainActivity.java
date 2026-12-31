@@ -1,0 +1,1115 @@
+package com.secureshot.shizuku;
+
+import android.Manifest;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.util.Size;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
+
+public class MainActivity extends AppCompatActivity implements Shizuku.OnRequestPermissionResultListener {
+
+    private static final class MediaItem {
+        final Uri uri;
+        final String name;
+        final String mime;
+        final boolean isVideo;
+        final long dateAdded;
+        final long durationMs;
+        Bitmap thumb;
+
+        MediaItem(Uri uri, String name, String mime, boolean isVideo, long dateAdded, long durationMs) {
+            this.uri = uri;
+            this.name = name;
+            this.mime = mime;
+            this.isVideo = isVideo;
+            this.dateAdded = dateAdded;
+            this.durationMs = durationMs;
+        }
+    }
+
+    private View tabHome, tabGallery, tabSettings;
+    private ImageView navHomeIcon, navGalleryIcon, navSettingsIcon;
+    private TextView navHomeLabel, navGalleryLabel, navSettingsLabel;
+
+    private View dotHero;
+    private TextView txtHeroTitle, txtHeroSub, btnHeroAction;
+    private TextView recordActionLabel, subShotCard, subRecordCard, valQuickGestureSummary;
+    private TextView resValue, codecValue, fpsValue, formatValue, previewSideValue, gestureTypeValue, gestureValue, saveFolderValue, languageValue;
+    private MaterialSwitch swHover, swSysAudio, swMic;
+
+    private GridView galleryGrid;
+    private View gallerySelectionBar;
+    private TextView gallerySubtitle, galleryEmpty, txtSelCount, btnSelAll;
+    private TextView chipAll, chipImages, chipVideos;
+    private int galleryFilter = 0; // 0=all, 1=images, 2=videos
+    private boolean selectionMode = false;
+    private final java.util.HashSet<Uri> selectedUris = new java.util.HashSet<>();
+
+    private final List<MediaItem> allMedia = new ArrayList<>();
+    private final List<MediaItem> filteredMedia = new ArrayList<>();
+    private final ExecutorService mediaLoader = Executors.newFixedThreadPool(2);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private GalleryGridAdapter galleryAdapter;
+    private int currentTab = 0;
+    private final android.database.ContentObserver mediaObserver = new android.database.ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange) {
+            refreshMedia();
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (!Prefs.isSetupCompleted(this)) {
+            startActivity(new Intent(this, SetupActivity.class));
+            finish();
+            return;
+        }
+        setContentView(R.layout.activity_main);
+        Shizuku.addRequestPermissionResultListener(this);
+
+        bindViews();
+        wireNavigation();
+        wireHomeActions();
+        wireGalleryTab();
+        wireSettingsTab();
+        updateOptionLabels();
+        selectTab(0);
+        AppUpdater.checkSilentlyIfDue(this);
+    }
+
+    private void bindViews() {
+        tabHome = findViewById(R.id.tab_home);
+        tabGallery = findViewById(R.id.tab_gallery);
+        tabSettings = findViewById(R.id.tab_settings);
+
+        navHomeIcon = findViewById(R.id.nav_home_icon);
+        navGalleryIcon = findViewById(R.id.nav_gallery_icon);
+        navSettingsIcon = findViewById(R.id.nav_settings_icon);
+        navHomeLabel = findViewById(R.id.nav_home_label);
+        navGalleryLabel = findViewById(R.id.nav_gallery_label);
+        navSettingsLabel = findViewById(R.id.nav_settings_label);
+
+        dotHero = findViewById(R.id.dot_hero);
+        txtHeroTitle = findViewById(R.id.txt_hero_title);
+        txtHeroSub = findViewById(R.id.txt_hero_sub);
+        btnHeroAction = findViewById(R.id.btn_hero_action);
+
+        recordActionLabel = findViewById(R.id.lbl_record_action);
+        subShotCard = findViewById(R.id.sub_shot_card);
+        subRecordCard = findViewById(R.id.sub_record_card);
+        valQuickGestureSummary = findViewById(R.id.val_quick_gesture_summary);
+
+        galleryGrid = findViewById(R.id.main_gallery_grid);
+        gallerySelectionBar = findViewById(R.id.gallery_selection_bar);
+        txtSelCount = findViewById(R.id.txt_sel_count);
+        btnSelAll = findViewById(R.id.btn_sel_all);
+        gallerySubtitle = findViewById(R.id.main_gallery_subtitle);
+        galleryEmpty = findViewById(R.id.main_gallery_empty);
+        chipAll = findViewById(R.id.chip_all);
+        chipImages = findViewById(R.id.chip_images);
+        chipVideos = findViewById(R.id.chip_videos);
+
+        resValue = findViewById(R.id.val_res);
+        codecValue = findViewById(R.id.val_codec);
+        fpsValue = findViewById(R.id.val_fps);
+        formatValue = findViewById(R.id.val_format);
+        previewSideValue = findViewById(R.id.val_preview_side);
+        gestureTypeValue = findViewById(R.id.val_gesture_type);
+        gestureValue = findViewById(R.id.val_gesture);
+        saveFolderValue = findViewById(R.id.val_save_folder);
+        languageValue = findViewById(R.id.val_language);
+
+        swHover = findViewById(R.id.sw_hover);
+        swSysAudio = findViewById(R.id.sw_sys_audio);
+        swMic = findViewById(R.id.sw_mic);
+    }
+
+    private void wireNavigation() {
+        findViewById(R.id.nav_home).setOnClickListener(v -> selectTab(0));
+        findViewById(R.id.nav_gallery).setOnClickListener(v -> selectTab(1));
+        findViewById(R.id.nav_settings).setOnClickListener(v -> selectTab(2));
+    }
+
+    private void selectTab(int tab) {
+        currentTab = tab;
+        tabHome.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        tabGallery.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        tabSettings.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
+
+        int active = 0xFF1A8CFF;
+        int inactive = 0xFF8E939E;
+
+        navHomeIcon.setColorFilter(tab == 0 ? active : inactive);
+        navHomeLabel.setTextColor(tab == 0 ? active : inactive);
+        navGalleryIcon.setColorFilter(tab == 1 ? active : inactive);
+        navGalleryLabel.setTextColor(tab == 1 ? active : inactive);
+        navSettingsIcon.setColorFilter(tab == 2 ? active : inactive);
+        navSettingsLabel.setTextColor(tab == 2 ? active : inactive);
+
+        if (tab == 1) {
+            requestMediaPermissionsIfNeeded();
+            refreshMedia();
+        }
+    }
+
+    private void wireHomeActions() {
+        findViewById(R.id.card_status_hero).setOnClickListener(v -> {
+            Intent i = new Intent(this, SetupActivity.class);
+            i.putExtra("from_settings", true);
+            startActivity(i);
+        });
+
+        findViewById(R.id.card_take_shot).setOnClickListener(v -> {
+            if (!checkReady()) return;
+            moveTaskToBack(true);
+            CaptureForegroundService.requestScreenshot(this, Prefs.getDelayMs(this));
+        });
+
+        findViewById(R.id.card_partial_shot).setOnClickListener(v -> {
+            if (!checkReady()) return;
+            moveTaskToBack(true);
+            CaptureForegroundService.requestPartialScreenshot(this, Prefs.getDelayMs(this));
+        });
+
+        findViewById(R.id.card_area_record).setOnClickListener(v -> {
+            if (!checkReady()) return;
+            moveTaskToBack(true);
+            CaptureForegroundService.requestPartialRecordPicker(this, Prefs.getDelayMs(this));
+        });
+
+        findViewById(R.id.card_toggle_record).setOnClickListener(v -> {
+            if (!checkReady()) return;
+            if (CaptureController.get().isRecording()) {
+                CaptureForegroundService.requestStopRecording(this);
+                recordActionLabel.postDelayed(this::updateStatus, 350);
+            } else if (Prefs.isPreRecordDialogEnabled(this) || Prefs.isRecordSysAudio(this)) {
+                moveTaskToBack(true);
+                Intent dlg = new Intent(this, PreRecordDialogActivity.class);
+                dlg.putExtra(PreRecordDialogActivity.EXTRA_AUTO_START, !Prefs.isPreRecordDialogEnabled(this));
+                startActivity(dlg);
+            } else {
+                moveTaskToBack(true);
+                CaptureForegroundService.requestToggleRecording(this, Prefs.getDelayMs(this));
+            }
+        });
+
+        findViewById(R.id.row_quick_gesture).setOnClickListener(v -> showGestureTypePicker());
+        findViewById(R.id.row_hover_position).setOnClickListener(v -> showHoverPositionPicker());
+        refreshHoverPositionLabel();
+
+        bindSwitch(R.id.sw_hover, Prefs.isHoverButtonEnabled(this), v -> {
+            if (v && !OverlayHelper.canDrawOverlays(this)) {
+                Toast.makeText(this, R.string.toast_need_overlay, Toast.LENGTH_SHORT).show();
+                swHover.setChecked(false);
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+                return;
+            }
+            Prefs.setHoverButtonEnabled(this, v);
+            HoverButtonManager.syncVisibility(this);
+        });
+    }
+
+    private void wireGalleryTab() {
+        galleryAdapter = new GalleryGridAdapter();
+        galleryGrid.setAdapter(galleryAdapter);
+
+        galleryGrid.setOnItemClickListener((p, v, pos, id) -> {
+            if (pos >= 0 && pos < filteredMedia.size()) {
+                MediaItem it = filteredMedia.get(pos);
+                if (selectionMode) {
+                    toggleSelection(it.uri);
+                } else {
+                    openBuiltInViewer(it);
+                }
+            }
+        });
+
+        galleryGrid.setOnItemLongClickListener((p, v, pos, id) -> {
+            if (pos >= 0 && pos < filteredMedia.size()) {
+                MediaItem it = filteredMedia.get(pos);
+                if (!selectionMode) {
+                    enterSelectionMode();
+                }
+                toggleSelection(it.uri);
+                return true;
+            }
+            return false;
+        });
+
+        findViewById(R.id.btn_main_select_mode).setOnClickListener(v -> {
+            if (selectionMode) exitSelectionMode();
+            else enterSelectionMode();
+        });
+        btnSelAll.setOnClickListener(v -> {
+            if (selectedUris.size() >= filteredMedia.size() && !filteredMedia.isEmpty()) {
+                selectedUris.clear();
+            } else {
+                for (MediaItem m : filteredMedia) selectedUris.add(m.uri);
+            }
+            updateSelectionUi();
+        });
+        findViewById(R.id.btn_sel_cancel).setOnClickListener(v -> exitSelectionMode());
+        findViewById(R.id.btn_sel_share).setOnClickListener(v -> shareSelectedItems());
+        findViewById(R.id.btn_sel_delete).setOnClickListener(v -> confirmDeleteSelected());
+
+        chipAll.setOnClickListener(v -> setGalleryFilter(0));
+        chipImages.setOnClickListener(v -> setGalleryFilter(1));
+        chipVideos.setOnClickListener(v -> setGalleryFilter(2));
+        styleFilterChips();
+
+        findViewById(R.id.btn_main_open_folder).setOnClickListener(v -> openSaveFolder());
+    }
+
+    private void openBuiltInViewer(MediaItem it) {
+        Intent i = new Intent(this, MediaViewerActivity.class);
+        i.putExtra(MediaViewerActivity.EXTRA_URI, it.uri.toString());
+        i.putExtra(MediaViewerActivity.EXTRA_MIME, it.mime);
+        i.putExtra(MediaViewerActivity.EXTRA_NAME, it.name);
+        i.putExtra(MediaViewerActivity.EXTRA_IS_VIDEO, it.isVideo);
+        startActivity(i);
+    }
+
+    private void enterSelectionMode() {
+        selectionMode = true;
+        selectedUris.clear();
+        updateSelectionUi();
+    }
+
+    private void exitSelectionMode() {
+        selectionMode = false;
+        selectedUris.clear();
+        updateSelectionUi();
+    }
+
+    private void toggleSelection(Uri uri) {
+        if (selectedUris.contains(uri)) selectedUris.remove(uri);
+        else selectedUris.add(uri);
+        updateSelectionUi();
+    }
+
+    private void updateSelectionUi() {
+        if (gallerySelectionBar != null) {
+            gallerySelectionBar.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+        }
+        if (txtSelCount != null) {
+            txtSelCount.setText(selectedUris.size() + " / " + filteredMedia.size());
+        }
+        if (btnSelAll != null) {
+            boolean allSel = !filteredMedia.isEmpty() && selectedUris.size() >= filteredMedia.size();
+            btnSelAll.setText(allSel ? R.string.sel_unselect_all : R.string.sel_select_all);
+        }
+        if (galleryAdapter != null) galleryAdapter.notifyDataSetChanged();
+    }
+
+    private void shareSelectedItems() {
+        if (selectedUris.isEmpty()) return;
+        try {
+            ArrayList<Uri> list = new ArrayList<>(selectedUris);
+            Intent send = new Intent(list.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
+            send.setType("*/*");
+            if (list.size() == 1) send.putExtra(Intent.EXTRA_STREAM, list.get(0));
+            else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, list);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send, getString(R.string.action_share)));
+            exitSelectionMode();
+        } catch (Throwable ignored) {}
+    }
+
+    private void confirmDeleteSelected() {
+        if (selectedUris.isEmpty()) return;
+        int count = selectedUris.size();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.action_delete)
+                .setMessage(getString(R.string.sel_delete_confirm, count))
+                .setPositiveButton(R.string.action_delete, (d, w) -> {
+                    int deleted = 0;
+                    for (Uri u : new ArrayList<>(selectedUris)) {
+                        try {
+                            if (getContentResolver().delete(u, null, null) > 0) deleted++;
+                        } catch (Throwable ignored) {}
+                    }
+                    exitSelectionMode();
+                    Toast.makeText(this, getString(R.string.sel_deleted_count, deleted), Toast.LENGTH_SHORT).show();
+                    refreshMedia();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void setGalleryFilter(int f) {
+        galleryFilter = f;
+        styleFilterChips();
+        applyGalleryFilter();
+    }
+
+    private void styleFilterChips() {
+        styleChip(chipAll, galleryFilter == 0);
+        styleChip(chipImages, galleryFilter == 1);
+        styleChip(chipVideos, galleryFilter == 2);
+    }
+
+    private void styleChip(TextView tv, boolean active) {
+        tv.setTextColor(active ? Color.WHITE : 0xFF8E939E);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(active ? 0xFF1A8CFF : 0xFF1C1F26);
+        bg.setCornerRadius(dp(18));
+        tv.setBackground(bg);
+    }
+
+    private void applyGalleryFilter() {
+        filteredMedia.clear();
+        for (MediaItem m : allMedia) {
+            if (galleryFilter == 0 || (galleryFilter == 1 && !m.isVideo) || (galleryFilter == 2 && m.isVideo)) {
+                filteredMedia.add(m);
+            }
+        }
+        galleryAdapter.notifyDataSetChanged();
+        gallerySubtitle.setText(getString(R.string.gallery_items_count, filteredMedia.size(), Prefs.getImageRelativePath(this)));
+        galleryEmpty.setVisibility(filteredMedia.isEmpty() ? View.VISIBLE : View.GONE);
+        galleryGrid.setVisibility(filteredMedia.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void showMediaActions(MediaItem it) {
+        String[] actions = {getString(R.string.action_open), getString(R.string.action_share), getString(R.string.action_delete)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(it.name)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) OverlayHelper.openMedia(this, it.uri, it.mime);
+                    else if (which == 1) OverlayHelper.shareMedia(this, it.uri, it.mime);
+                    else if (which == 2) {
+                        try {
+                            getContentResolver().delete(it.uri, null, null);
+                            Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
+                            refreshMedia();
+                        } catch (Throwable ignored) {}
+                    }
+                }).show();
+    }
+
+    private void openSaveFolder() {
+        try {
+            String rel = Prefs.getImageRelativePath(this);
+            Uri docUri = DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents", "primary:" + rel);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        } catch (Throwable t) {
+            Toast.makeText(this, "תיקיית השמירה: " + Prefs.getImageRelativePath(this), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void wireSettingsTab() {
+        findViewById(R.id.row_res).setOnClickListener(v -> {
+            String[] items = {
+                    getString(R.string.dlg_res_2k),
+                    getString(R.string.dlg_res_1080p),
+                    getString(R.string.dlg_res_720p),
+                    getString(R.string.dlg_res_480p)
+            };
+            int[] widths = {1440, 1080, 720, 480};
+            int[] rates = {32, 16, 8, 4};
+            int curW = Prefs.getRecordMaxWidth(this);
+            int cur = curW >= 1200 ? 0 : (curW >= 900 ? 1 : (curW >= 600 ? 2 : 3));
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.set_quality)
+                    .setSingleChoiceItems(items, cur, (d, which) -> {
+                        Prefs.setRecordMaxWidth(this, widths[which]);
+                        Prefs.setRecordBitrateMbps(this, rates[which]);
+                        updateOptionLabels();
+                        d.dismiss();
+                    }).show();
+        });
+
+        findViewById(R.id.row_codec).setOnClickListener(v -> {
+            String[] items = {getString(R.string.dlg_codec_h264), getString(R.string.dlg_codec_h265)};
+            int cur = Prefs.isUseHevc(this) ? 1 : 0;
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.set_codec)
+                    .setSingleChoiceItems(items, cur, (d, which) -> {
+                        Prefs.setUseHevc(this, which == 1);
+                        updateOptionLabels();
+                        d.dismiss();
+                    }).show();
+        });
+
+        findViewById(R.id.row_fps).setOnClickListener(v -> {
+            String[] items = {
+                    getString(R.string.dlg_fps_30),
+                    getString(R.string.dlg_fps_24),
+                    getString(R.string.dlg_fps_20),
+                    getString(R.string.dlg_fps_15)
+            };
+            int[] vals = {30, 24, 20, 15};
+            int f = Prefs.getRecordFps(this);
+            int cur = f >= 28 ? 0 : (f >= 22 ? 1 : (f >= 18 ? 2 : 3));
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.set_fps)
+                    .setSingleChoiceItems(items, cur, (d, which) -> {
+                        Prefs.setRecordFps(this, vals[which]);
+                        updateOptionLabels();
+                        d.dismiss();
+                    }).show();
+        });
+
+        findViewById(R.id.row_gesture_type).setOnClickListener(v -> showGestureTypePicker());
+
+        findViewById(R.id.row_gesture).setOnClickListener(v -> {
+            String[] items = {
+                    getString(R.string.act_off),
+                    getString(R.string.act_full_shot),
+                    getString(R.string.act_partial_shot),
+                    getString(R.string.act_full_rec),
+                    getString(R.string.act_partial_rec)
+            };
+            int cur = Prefs.getThreeFingerAction(this);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.dlg_gesture_action_title)
+                    .setSingleChoiceItems(items, cur, (d, which) -> {
+                        Prefs.setThreeFingerAction(this, which);
+                        updateOptionLabels();
+                        CaptureController.get().syncThreeFingerGesture(this);
+                        d.dismiss();
+                    }).show();
+        });
+
+        findViewById(R.id.row_format).setOnClickListener(v -> {
+            String[] items = {getString(R.string.dlg_fmt_png), getString(R.string.dlg_fmt_jpg)};
+            int cur = Prefs.isJpegFormat(this) ? 1 : 0;
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.set_format)
+                    .setSingleChoiceItems(items, cur, (d, which) -> {
+                        Prefs.setJpegFormat(this, which == 1);
+                        updateOptionLabels();
+                        d.dismiss();
+                    }).show();
+        });
+
+        findViewById(R.id.row_preview_side).setOnClickListener(v -> {
+            String[] items = {getString(R.string.dlg_side_right), getString(R.string.dlg_side_left)};
+            int cur = Prefs.isPreviewOnRight(this) ? 0 : 1;
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.set_preview_side)
+                    .setSingleChoiceItems(items, cur, (d, which) -> {
+                        Prefs.setPreviewOnRight(this, which == 0);
+                        updateOptionLabels();
+                        d.dismiss();
+                    }).show();
+        });
+
+        findViewById(R.id.row_language).setOnClickListener(v -> {
+            String[] labels = {
+                    getString(R.string.lang_system),
+                    "English",
+                    "עברית (Hebrew)",
+                    "العربية (Arabic)",
+                    "Español (Spanish)",
+                    "Português (Portuguese)",
+                    "Français (French)",
+                    "Deutsch (German)",
+                    "Italiano (Italian)",
+                    "Русский (Russian)",
+                    "Українська (Ukrainian)",
+                    "Polski (Polish)",
+                    "Nederlands (Dutch)",
+                    "Türkçe (Turkish)",
+                    "简体中文 (Chinese Simplified)",
+                    "繁體中文 (Chinese Traditional)",
+                    "日本語 (Japanese)",
+                    "한국어 (Korean)",
+                    "हिन्दी (Hindi)",
+                    "Tiếng Việt (Vietnamese)",
+                    "ไทย (Thai)"
+            };
+            String[] tags = {"", "en", "iw", "ar", "es", "pt", "fr", "de", "it", "ru", "uk", "pl", "nl", "tr", "zh-CN", "zh-TW", "ja", "ko", "hi", "vi", "th"};
+            LocaleListCompat cur = AppCompatDelegate.getApplicationLocales();
+            String curTag = cur.isEmpty() ? "" : cur.toLanguageTags();
+            int checked = 0;
+            for (int i = 1; i < tags.length; i++) {
+                if (curTag.startsWith(tags[i]) || (tags[i].equals("iw") && curTag.startsWith("he"))) {
+                    checked = i;
+                    break;
+                }
+            }
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.set_language)
+                    .setSingleChoiceItems(labels, checked, (d, which) -> {
+                        d.dismiss();
+                        LocaleListCompat next = tags[which].isEmpty()
+                                ? LocaleListCompat.getEmptyLocaleList()
+                                : LocaleListCompat.forLanguageTags(tags[which]);
+                        AppCompatDelegate.setApplicationLocales(next);
+                    }).show();
+        });
+
+        findViewById(R.id.row_save_folder).setOnClickListener(v -> {
+            String[] presets = {"Screenshots (ברירת מחדל)", "SecureShot (תיקייה ייעודית)", "DCIM/SecureShot", "תיקייה מותאמת אישית..."};
+            String[] vals = {"Screenshots", "SecureShot", "DCIM/SecureShot", ""};
+            String cur = Prefs.getSaveFolder(this);
+            int checked = cur.equals("Screenshots") ? 0 : (cur.equals("SecureShot") ? 1 : (cur.equals("DCIM/SecureShot") ? 2 : 3));
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("תיקיית יעד לשמירה")
+                    .setSingleChoiceItems(presets, checked, (d, which) -> {
+                        d.dismiss();
+                        if (which < 3) {
+                            Prefs.setSaveFolder(this, vals[which]);
+                            updateOptionLabels();
+                        } else {
+                            android.widget.EditText et = new android.widget.EditText(this);
+                            et.setText(cur);
+                            et.setHint("לדוגמה: MySecureCaptures");
+                            int pad = dp(20);
+                            et.setPadding(pad, pad, pad, pad);
+                            new MaterialAlertDialogBuilder(this)
+                                    .setTitle(R.string.dlg_custom_folder_title)
+                                    .setView(et)
+                                    .setPositiveButton(R.string.btn_save, (d2, w2) -> {
+                                        Prefs.setSaveFolder(this, et.getText().toString());
+                                        updateOptionLabels();
+                                    })
+                                    .setNegativeButton(R.string.btn_cancel, null)
+                                    .show();
+                        }
+                    }).show();
+        });
+
+        TextView tvFooter = findViewById(R.id.tv_version_footer);
+        if (tvFooter != null) {
+            tvFooter.setText("ShizuShot · v" + AppUpdater.getInstalledVersionName(this) + " · by Y8765 · MIT");
+        }
+
+        View rowUpdates = findViewById(R.id.row_check_updates);
+        if (rowUpdates != null) {
+            rowUpdates.setOnClickListener(v -> AppUpdater.checkForUpdate(this, true));
+        }
+
+        View rowGithub = findViewById(R.id.row_about_github);
+        if (rowGithub != null) {
+            rowGithub.setOnClickListener(v ->
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Y8765/ShizuShot"))));
+        }
+
+        View rowIssues = findViewById(R.id.row_about_issues);
+        if (rowIssues != null) {
+            rowIssues.setOnClickListener(v ->
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Y8765/ShizuShot/issues"))));
+        }
+
+        findViewById(R.id.row_setup).setOnClickListener(v -> {
+            Intent i = new Intent(this, SetupActivity.class);
+            i.putExtra("from_settings", true);
+            startActivity(i);
+        });
+
+        findViewById(R.id.row_reset_capture).setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.dlg_reset_capture_title)
+                        .setMessage(R.string.dlg_reset_capture_msg)
+                        .setPositiveButton(R.string.dlg_reset_btn, (d, w) -> {
+                            Prefs.resetCaptureDefaults(this);
+                            syncAllSwitchesFromPrefs();
+                            updateOptionLabels();
+                            HoverButtonManager.syncVisibility(this);
+                            CaptureController.get().syncThreeFingerGesture(this);
+                            Toast.makeText(this, R.string.dlg_reset_capture_done, Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton(R.string.btn_cancel, null)
+                        .show());
+
+        findViewById(R.id.row_reset_app).setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.dlg_reset_all_title)
+                        .setMessage(R.string.dlg_reset_all_msg)
+                        .setPositiveButton(R.string.dlg_reset_all_btn, (d, w) -> {
+                            Prefs.resetAll(this);
+                            HoverButtonManager.syncVisibility(this);
+                            CaptureController.get().syncThreeFingerGesture(this);
+                            Intent restart = new Intent(this, SetupActivity.class);
+                            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(restart);
+                            finish();
+                        })
+                        .setNegativeButton(R.string.btn_cancel, null)
+                        .show());
+
+        bindSwitch(R.id.sw_sys_audio, Prefs.isRecordSysAudio(this), v -> {
+            Prefs.setRecordSysAudio(this, v);
+            updateOptionLabels();
+        });
+        bindSwitch(R.id.sw_mic, Prefs.isRecordMic(this), v -> {
+            Prefs.setRecordMic(this, v);
+            updateOptionLabels();
+        });
+        bindSwitch(R.id.sw_touches, Prefs.isShowTouches(this), v -> Prefs.setShowTouches(this, v));
+        bindSwitch(R.id.sw_hide_bars, Prefs.isHideSystemBars(this), v -> Prefs.setHideSystemBars(this, v));
+        bindSwitch(R.id.sw_screen_off, Prefs.isStopOnScreenOff(this), v -> Prefs.setStopOnScreenOff(this, v));
+        bindSwitch(R.id.sw_pre_dialog, Prefs.isPreRecordDialogEnabled(this), v -> Prefs.setPreRecordDialogEnabled(this, v));
+        bindSwitch(R.id.sw_sound, Prefs.isShutterSoundEnabled(this), v -> Prefs.setShutterSoundEnabled(this, v));
+        bindSwitch(R.id.sw_floating_preview, Prefs.isFloatingPreviewEnabled(this), v -> Prefs.setFloatingPreviewEnabled(this, v));
+    }
+
+    private void showGestureTypePicker() {
+        String[] items = {
+                getString(R.string.g_off),
+                getString(R.string.g_3f_down),
+                getString(R.string.g_3f_right_rec),
+                getString(R.string.g_3f_left),
+                getString(R.string.g_3f_up),
+                getString(R.string.g_3f_hold),
+                getString(R.string.g_4f_down),
+                getString(R.string.g_custom_drawn)
+        };
+        final int[] selected = {Math.max(0, Math.min(items.length - 1, Prefs.getGestureType(this)))};
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(18), dp(12), dp(18), dp(4));
+
+        // Live animated gesture preview on top
+        GesturePreviewView preview = new GesturePreviewView(this);
+        preview.setGestureType(selected[0]);
+        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(165));
+        pLp.bottomMargin = dp(10);
+        container.addView(preview, pLp);
+
+        android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+        rg.setOrientation(android.widget.RadioGroup.VERTICAL);
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setText(items[i]);
+            rb.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
+            rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            rb.setPadding(dp(8), dp(8), dp(8), dp(8));
+            rb.setChecked(i == selected[0]);
+            rb.setOnClickListener(v -> {
+                selected[0] = idx;
+                preview.setGestureType(idx);
+            });
+            rg.addView(rb);
+        }
+        container.addView(rg);
+
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(container);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.set_gesture_type)
+                .setView(sv)
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
+                    if (selected[0] == 7 && Prefs.getCustomGesturePoints(this).isEmpty()) {
+                        startActivity(new Intent(this, CustomGestureActivity.class));
+                        return;
+                    }
+                    Prefs.setGestureType(this, selected[0]);
+                    updateOptionLabels();
+                    CaptureController.get().syncThreeFingerGesture(this);
+                })
+                .setNeutralButton(R.string.btn_draw_gesture, (d, w) ->
+                        startActivity(new Intent(this, CustomGestureActivity.class)))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void syncAllSwitchesFromPrefs() {
+        setSwitchChecked(R.id.sw_hover, Prefs.isHoverButtonEnabled(this));
+        refreshHoverPositionLabel();
+        setSwitchChecked(R.id.sw_sys_audio, Prefs.isRecordSysAudio(this));
+        setSwitchChecked(R.id.sw_mic, Prefs.isRecordMic(this));
+        setSwitchChecked(R.id.sw_touches, Prefs.isShowTouches(this));
+        setSwitchChecked(R.id.sw_hide_bars, Prefs.isHideSystemBars(this));
+        setSwitchChecked(R.id.sw_screen_off, Prefs.isStopOnScreenOff(this));
+        setSwitchChecked(R.id.sw_pre_dialog, Prefs.isPreRecordDialogEnabled(this));
+        setSwitchChecked(R.id.sw_sound, Prefs.isShutterSoundEnabled(this));
+        setSwitchChecked(R.id.sw_floating_preview, Prefs.isFloatingPreviewEnabled(this));
+    }
+
+    private void setSwitchChecked(int id, boolean checked) {
+        MaterialSwitch sw = findViewById(id);
+        if (sw != null) sw.setChecked(checked);
+    }
+
+    private void refreshHoverPositionLabel() {
+        TextView tv = findViewById(R.id.val_hover_position);
+        if (tv == null) return;
+        int pos = Prefs.getHoverPosition(this);
+        int resId = (pos == Prefs.HOVER_POS_LEFT) ? R.string.hover_pos_left
+                : (pos == Prefs.HOVER_POS_TOP) ? R.string.hover_pos_top
+                : R.string.hover_pos_right;
+        tv.setText(resId);
+    }
+
+    private void showHoverPositionPicker() {
+        String[] labels = {
+                getString(R.string.hover_pos_right),
+                getString(R.string.hover_pos_left),
+                getString(R.string.hover_pos_top)
+        };
+        int cur = Prefs.getHoverPosition(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.hover_pos_title)
+                .setSingleChoiceItems(labels, cur, (d, which) -> {
+                    Prefs.setHoverPosition(this, which);
+                    refreshHoverPositionLabel();
+                    HoverButtonManager.refreshDock(this);
+                    d.dismiss();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private interface BoolConsumer { void accept(boolean v); }
+
+    private void bindSwitch(int id, boolean initial, BoolConsumer onChanged) {
+        MaterialSwitch sw = findViewById(id);
+        sw.setChecked(initial);
+        sw.setOnCheckedChangeListener((b, c) -> onChanged.accept(c));
+    }
+
+    private boolean checkReady() {
+        if (!Shizuku.pingBinder()) {
+            Toast.makeText(this, R.string.toast_start_shizuku_first, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            Shizuku.requestPermission(1001);
+            return false;
+        }
+        return true;
+    }
+
+    private void updateOptionLabels() {
+        int w = Prefs.getRecordMaxWidth(this);
+        int mbps = Prefs.getRecordBitrateMbps(this);
+        String resLabel = w >= 1200 ? "2K" : (w >= 900 ? "1080p" : (w >= 600 ? "720p" : "480p"));
+        resValue.setText(resLabel + " · " + mbps + " Mbps");
+        codecValue.setText(getString(Prefs.isUseHevc(this) ? R.string.val_codec_hevc : R.string.val_codec_avc));
+        fpsValue.setText(Prefs.getRecordFps(this) + " FPS");
+        formatValue.setText(getString(Prefs.isJpegFormat(this) ? R.string.val_fmt_jpg : R.string.val_fmt_png));
+        previewSideValue.setText(getString(Prefs.isPreviewOnRight(this) ? R.string.val_side_right : R.string.val_side_left));
+
+        String[] gTypes = {
+                getString(R.string.g_off),
+                getString(R.string.g_3f_down),
+                getString(R.string.g_3f_right),
+                getString(R.string.g_3f_left),
+                getString(R.string.g_3f_up),
+                getString(R.string.g_3f_hold),
+                getString(R.string.g_4f_down),
+                "Custom (" + Prefs.getCustomGestureFingers(this) + "F)"
+        };
+        int gt = Math.max(0, Math.min(gTypes.length - 1, Prefs.getGestureType(this)));
+        gestureTypeValue.setText(gTypes[gt]);
+
+        String[] gLabels = {
+                getString(R.string.val_off),
+                getString(R.string.card_shot_title),
+                getString(R.string.card_partial_title),
+                getString(R.string.card_record_title),
+                getString(R.string.card_area_record_title)
+        };
+        int ga = Math.max(0, Math.min(gLabels.length - 1, Prefs.getThreeFingerAction(this)));
+        gestureValue.setText(gLabels[ga]);
+
+        saveFolderValue.setText(Prefs.getImageRelativePath(this));
+        if (languageValue != null) {
+            LocaleListCompat loc = AppCompatDelegate.getApplicationLocales();
+            languageValue.setText(loc.isEmpty() ? getString(R.string.lang_system) : loc.get(0).getDisplayLanguage(loc.get(0)));
+        }
+
+        subShotCard.setText(getString(R.string.card_shot_sub));
+        String audioTxt = Prefs.isRecordSysAudio(this)
+                ? getString(Prefs.isRecordMic(this) ? R.string.audio_both : R.string.audio_sys)
+                : getString(Prefs.isRecordMic(this) ? R.string.audio_mic : R.string.audio_none);
+        subRecordCard.setText(audioTxt + " · " + resLabel);
+        valQuickGestureSummary.setText(gt == 0 || ga == 0
+                ? getString(R.string.val_off_tap)
+                : (gTypes[gt] + " → " + gLabels[ga]));
+    }
+
+    private void refreshMedia() {
+        mediaLoader.execute(() -> {
+            List<MediaItem> found = new ArrayList<>();
+            ContentResolver cr = getContentResolver();
+            queryStore(cr, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, found);
+            queryStore(cr, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, found);
+            Collections.sort(found, (a, b) -> Long.compare(b.dateAdded, a.dateAdded));
+            if (found.size() > 100) found = new ArrayList<>(found.subList(0, 100));
+
+            final List<MediaItem> list = found;
+            mainHandler.post(() -> {
+                allMedia.clear();
+                allMedia.addAll(list);
+                applyGalleryFilter();
+            });
+        });
+    }
+
+    private void queryStore(ContentResolver cr, Uri contentUri, boolean isVideo, List<MediaItem> out) {
+        String[] proj = isVideo
+                ? new String[]{MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.MIME_TYPE, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.DURATION}
+                : new String[]{MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME,
+                MediaStore.Images.Media.MIME_TYPE, MediaStore.Images.Media.DATE_ADDED};
+        String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+        String[] args = new String[]{isVideo ? "ShizuRec_%" : "ShizuShot_%"};
+
+        try (Cursor c = cr.query(contentUri, proj, sel, args, MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
+            if (c == null) return;
+            while (c.moveToNext()) {
+                long id = c.getLong(0);
+                String name = c.getString(1);
+                String mime = c.getString(2);
+                long date = c.getLong(3);
+                long dur = isVideo ? c.getLong(4) : 0L;
+                Uri uri = ContentUris.withAppendedId(contentUri, id);
+                out.add(new MediaItem(uri, name, mime != null ? mime : (isVideo ? "video/mp4" : "image/png"),
+                        isVideo, date, dur));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void requestMediaPermissionsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            boolean imgOk = checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+            boolean vidOk = checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
+            if (!imgOk || !vidOk) {
+                requestPermissions(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES,
+                        Manifest.permission.READ_MEDIA_VIDEO
+                }, 2050);
+            }
+        } else if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 2050);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateStatus();
+        updateOptionLabels();
+        CaptureController.get().prewarm(this);
+        CaptureController.get().setOnMediaChangedListener(this::refreshMedia);
+        try {
+            getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, mediaObserver);
+            getContentResolver().registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, mediaObserver);
+        } catch (Throwable ignored) {}
+        refreshMedia();
+    }
+
+    @Override
+    protected void onPause() {
+        CaptureController.get().setOnMediaChangedListener(null);
+        try { getContentResolver().unregisterContentObserver(mediaObserver); } catch (Throwable ignored) {}
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        mediaLoader.shutdownNow();
+        Shizuku.removeRequestPermissionResultListener(this);
+        super.onDestroy();
+    }
+
+    @Override
+    public void onRequestPermissionResult(int requestCode, int grantResult) {
+        updateStatus();
+        if (grantResult == PackageManager.PERMISSION_GRANTED) {
+            CaptureController.get().prewarm(this);
+        }
+    }
+
+    private void updateStatus() {
+        boolean binderOk = Shizuku.pingBinder();
+        boolean permOk = binderOk && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+        boolean overlayOk = OverlayHelper.canDrawOverlays(this);
+        boolean audioOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        boolean allOk = permOk && overlayOk && audioOk;
+
+        dotHero.setBackgroundResource(allOk ? R.drawable.dot_green : R.drawable.dot_red);
+        if (allOk) {
+            txtHeroTitle.setText(R.string.status_ready);
+            txtHeroSub.setVisibility(View.GONE);
+            btnHeroAction.setText(R.string.btn_permissions);
+        } else if (!binderOk) {
+            txtHeroTitle.setText(R.string.status_shizuku_off);
+            txtHeroSub.setVisibility(View.GONE);
+            btnHeroAction.setText(R.string.btn_fix);
+        } else {
+            txtHeroTitle.setText(R.string.status_missing_perms);
+            txtHeroSub.setVisibility(View.GONE);
+            btnHeroAction.setText(R.string.btn_grant);
+        }
+
+        recordActionLabel.setText(CaptureController.get().isRecording() ? R.string.card_record_stop : R.string.card_record_title);
+        if (swHover != null) swHover.setChecked(Prefs.isHoverButtonEnabled(this));
+        if (swSysAudio != null) swSysAudio.setChecked(Prefs.isRecordSysAudio(this));
+        if (swMic != null) swMic.setChecked(Prefs.isRecordMic(this));
+    }
+
+    private final class GalleryGridAdapter extends BaseAdapter {
+        @Override public int getCount() { return filteredMedia.size(); }
+        @Override public Object getItem(int pos) { return filteredMedia.get(pos); }
+        @Override public long getItemId(int pos) { return pos; }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            FrameLayout cell;
+            ImageView iv;
+            TextView badge;
+            TextView checkBadge;
+            int cellSize = (getResources().getDisplayMetrics().widthPixels - dp(28)) / 3;
+
+            if (convertView == null) {
+                cell = new FrameLayout(MainActivity.this);
+                cell.setLayoutParams(new GridView.LayoutParams(cellSize, cellSize));
+                cell.setBackgroundColor(0xFF1A1D24);
+                cell.setClipToOutline(true);
+                cell.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(10));
+                    }
+                });
+
+                iv = new ImageView(MainActivity.this);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                cell.addView(iv, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+                badge = new TextView(MainActivity.this);
+                badge.setTextColor(Color.WHITE);
+                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                badge.setPadding(dp(6), dp(2), dp(6), dp(2));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xBB000000);
+                bg.setCornerRadius(dp(8));
+                badge.setBackground(bg);
+                FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                bLp.gravity = Gravity.BOTTOM | Gravity.START;
+                bLp.setMargins(dp(5), 0, 0, dp(5));
+                cell.addView(badge, bLp);
+
+                checkBadge = new TextView(MainActivity.this);
+                checkBadge.setTextColor(Color.WHITE);
+                checkBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                checkBadge.setGravity(Gravity.CENTER);
+                FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(dp(24), dp(24));
+                cLp.gravity = Gravity.TOP | Gravity.END;
+                cLp.setMargins(0, dp(6), dp(6), 0);
+                cell.addView(checkBadge, cLp);
+
+                cell.setTag(new Object[]{iv, badge, checkBadge});
+            } else {
+                cell = (FrameLayout) convertView;
+                Object[] holder = (Object[]) cell.getTag();
+                iv = (ImageView) holder[0];
+                badge = (TextView) holder[1];
+                checkBadge = (TextView) holder[2];
+            }
+
+            MediaItem it = filteredMedia.get(position);
+            if (selectionMode) {
+                boolean sel = selectedUris.contains(it.uri);
+                checkBadge.setVisibility(View.VISIBLE);
+                checkBadge.setText(sel ? "✓" : "");
+                GradientDrawable cBg = new GradientDrawable();
+                cBg.setShape(GradientDrawable.OVAL);
+                cBg.setColor(sel ? 0xFF1A8CFF : 0x88000000);
+                cBg.setStroke(dp(1), Color.WHITE);
+                checkBadge.setBackground(cBg);
+                iv.setAlpha(sel ? 0.65f : 1f);
+            } else {
+                checkBadge.setVisibility(View.GONE);
+                iv.setAlpha(1f);
+            }
+            iv.setTag(it.uri);
+            if (it.thumb != null) {
+                iv.setImageBitmap(it.thumb);
+            } else {
+                iv.setImageBitmap(null);
+                mediaLoader.execute(() -> {
+                    try {
+                        Bitmap bmp;
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            bmp = getContentResolver().loadThumbnail(it.uri, new Size(320, 320), null);
+                        } else {
+                            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                            opts.inSampleSize = 4;
+                            try (java.io.InputStream is = getContentResolver().openInputStream(it.uri)) {
+                                bmp = is != null ? android.graphics.BitmapFactory.decodeStream(is, null, opts) : null;
+                            }
+                        }
+                        it.thumb = bmp;
+                        mainHandler.post(() -> {
+                            if (it.uri.equals(iv.getTag())) iv.setImageBitmap(bmp);
+                        });
+                    } catch (Throwable ignored) {}
+                });
+            }
+
+            if (it.isVideo) {
+                long sec = Math.max(0L, it.durationMs / 1000L);
+                badge.setText(String.format(Locale.US, "▶ %02d:%02d", sec / 60L, sec % 60L));
+                badge.setVisibility(View.VISIBLE);
+            } else {
+                badge.setVisibility(View.GONE);
+            }
+            return cell;
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+    }
+}

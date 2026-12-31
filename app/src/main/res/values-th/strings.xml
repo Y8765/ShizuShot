@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">ภาพหน้าจอ</string>
+    <string name="shortcut_partial">ภาพหน้าจอบางส่วน</string>
+    <string name="shortcut_record">บันทึกหน้าจอ</string>
+    <string name="shortcut_area_record">บันทึกหน้าจอบางส่วน</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">หน้าหลัก</string>
+    <string name="nav_gallery">แกลเลอรี</string>
+    <string name="nav_settings">การตั้งค่า</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">พร้อมจับภาพ</string>
+    <string name="status_shizuku_off">โปรดเริ่ม Shizuku ก่อน</string>
+    <string name="status_missing_perms">ต้องการสิทธิ์</string>
+    <string name="btn_permissions">สิทธิ์</string>
+    <string name="btn_fix">แก้ไข</string>
+    <string name="btn_grant">อนุญาต</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">ภาพหน้าจอ</string>
+    <string name="card_shot_sub">เต็มหน้าจอ</string>
+    <string name="card_partial_title">ภาพหน้าจอบางส่วน</string>
+    <string name="card_partial_sub">เลือกพื้นที่</string>
+    <string name="card_record_title">บันทึกหน้าจอ</string>
+    <string name="card_record_stop">หยุดการบันทึก</string>
+    <string name="card_area_record_title">บันทึกหน้าจอบางส่วน</string>
+    <string name="card_area_record_sub">เลือกพื้นที่</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">เข้าถึงด่วน</string>
+    <string name="quick_bar_title">แถบด่วนลอยตัว</string>
+    <string name="quick_bar_sub">ปุ่มลอยด้านข้างเพื่อจับภาพและบันทึกทันที</string>
+    <string name="quick_gesture_title">ท่าทางด่วน</string>
+    <string name="btn_change">เปลี่ยน</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">เสียงระบบ + ไมค์</string>
+    <string name="audio_sys">มีเสียง</string>
+    <string name="audio_mic">เฉพาะไมค์</string>
+    <string name="audio_none">ปิดเสียง</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">แกลเลอรี ShizuShot</string>
+    <string name="gallery_loading">กำลังโหลด…</string>
+    <string name="gallery_open_folder">เปิดโฟลเดอร์</string>
+    <string name="gallery_filter_all">ทั้งหมด</string>
+    <string name="gallery_filter_images">รูปภาพ</string>
+    <string name="gallery_filter_videos">วิดีโอ</string>
+    <string name="gallery_empty">ยังไม่มีรายการ</string>
+    <string name="gallery_items_count">%1$d รายการ · %2$s</string>
+    <string name="action_open">เปิด</string>
+    <string name="action_share">แชร์</string>
+    <string name="action_delete">ลบ</string>
+    <string name="toast_deleted">ลบออกจากแกลเลอรีแล้ว</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">การตั้งค่า</string>
+    <string name="sec_video_audio">การบันทึกหน้าจอและเสียง</string>
+    <string name="sec_screenshot">ภาพหน้าจอ</string>
+    <string name="sec_gestures">ท่าทางแบบกำหนดเอง</string>
+    <string name="sec_storage_system">พื้นที่เก็บข้อมูลและระบบ</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">คุณภาพการบันทึก</string>
+    <string name="set_fps">อัตราเฟรม (FPS)</string>
+    <string name="set_codec">รูปแบบวิดีโอ</string>
+    <string name="set_sys_audio">บันทึกเสียงระบบ</string>
+    <string name="set_sys_audio_sub">บันทึกเสียงจากโทรศัพท์ (วิดีโอและแอป)</string>
+    <string name="set_mic">บันทึกเสียงไมโครโฟน</string>
+    <string name="set_mic_sub">บันทึกเสียงพูดของคุณร่วมด้วย (ไม่บังคับ)</string>
+    <string name="set_touches">แสดงการแตะหน้าจอ</string>
+    <string name="set_touches_sub">แสดงจุดสีขาวในตำแหน่งที่คุณแตะ</string>
+    <string name="set_pre_dialog">ถามเรื่องเสียงก่อนบันทึก</string>
+    <string name="set_pre_dialog_sub">สลับเสียงระบบและไมค์อย่างรวดเร็วก่อนเริ่ม</string>
+    <string name="set_screen_off">หยุดบันทึกเมื่อปิดหน้าจอ</string>
+
+    <string name="set_format">รูปแบบรูปภาพ</string>
+    <string name="set_preview_side">ตำแหน่งการ์ดแสดงตัวอย่าง</string>
+    <string name="set_floating_preview">การ์ดแสดงตัวอย่างลอยตัว</string>
+    <string name="set_floating_preview_sub">การ์ดด่วนสำหรับแก้ไข แชร์ หรือลบ</string>
+    <string name="set_hide_bars">ซ่อนแถบสถานะและแถบนำทาง</string>
+    <string name="set_hide_bars_sub">ครอบตัดแถบระบบด้านบนและด้านล่างอัตโนมัติ</string>
+    <string name="set_shutter_sound">เสียงชัตเตอร์ภาพหน้าจอ</string>
+
+    <string name="set_gesture_type">เลือกท่าทาง</string>
+    <string name="set_gesture_action">การทำงานของท่าทาง</string>
+
+    <string name="set_language">ภาษา</string>
+    <string name="lang_system">ค่าเริ่มต้นของระบบ</string>
+    <string name="set_save_folder">โฟลเดอร์ที่บันทึก</string>
+    <string name="set_setup">การตั้งค่าสิทธิ์และ Shizuku</string>
+    <string name="set_setup_sub">ตรวจสอบ Shizuku การแสดงทับแอป เสียง และแบตเตอรี่</string>
+    <string name="set_reset_capture">รีเซ็ตค่าเริ่มต้นการจับภาพ</string>
+    <string name="set_reset_capture_sub">คืนค่าคุณภาพ เสียง รูปแบบ และท่าทางเป็นค่าเริ่มต้น</string>
+    <string name="set_reset_app">รีเซ็ตแอปทั้งหมด</string>
+    <string name="set_reset_app_sub">รีเซ็ตการตั้งค่าทั้งหมดและเริ่มคำแนะนำต้อนรับใหม่</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, รองรับมากที่สุด</string>
+    <string name="val_codec_hevc">H.265 (HEVC), ไฟล์ขนาดเล็กลง</string>
+    <string name="val_fmt_png">PNG, คุณภาพไม่สูญเสียรายละเอียด</string>
+    <string name="val_fmt_jpg">JPG, ขนาดไฟล์เล็กลง</string>
+    <string name="val_side_right">ด้านขวา</string>
+    <string name="val_side_left">ด้านซ้าย</string>
+    <string name="val_off">ปิด</string>
+    <string name="val_off_tap">ปิดอยู่, แตะเพื่อเปิดใช้งาน</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">ปิด</string>
+    <string name="g_3f_down">ปัดลงด้วย 3 นิ้ว</string>
+    <string name="g_3f_right">ปัดขวาด้วย 3 นิ้ว</string>
+    <string name="g_3f_right_rec">ปัดขวาด้วย 3 นิ้ว (แนะนำ)</string>
+    <string name="g_3f_left">ปัดซ้ายด้วย 3 นิ้ว</string>
+    <string name="g_3f_up">ปัดขึ้นด้วย 3 นิ้ว</string>
+    <string name="g_3f_hold">กดค้างด้วย 3 นิ้ว</string>
+    <string name="g_4f_down">ปัดลงด้วย 4 นิ้ว</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">บันทึก</string>
+    <string name="btn_cancel">ยกเลิก</string>
+    <string name="btn_reset">รีเซ็ต</string>
+    <string name="btn_reset_all">รีเซ็ตทั้งหมด</string>
+    <string name="msg_reset_capture">ต้องการคืนค่าการตั้งค่าวิดีโอ เสียง รูปแบบรูปภาพ และท่าทางเป็นค่าเริ่มต้นหรือไม่?</string>
+    <string name="msg_reset_app">การดำเนินการนี้จะรีเซ็ตการตั้งค่าทั้งหมด โฟลเดอร์ที่บันทึก และคำแนะนำต้อนรับ (รูปภาพและวิดีโอที่บันทึกไว้จะไม่ถูกลบ) ดำเนินการต่อหรือไม่?</string>
+    <string name="toast_reset_capture">คืนค่าการตั้งค่าการจับภาพเป็นค่าเริ่มต้นแล้ว</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">เริ่มบันทึกหน้าจอหรือไม่?</string>
+    <string name="pre_rec_desc">บันทึกทุกอย่างที่แสดงบนหน้าจอของคุณ รวมถึงแอปที่มีการป้องกัน</string>
+    <string name="pre_rec_audio_header">แหล่งเสียง</string>
+    <string name="pre_rec_start">เริ่มบันทึก</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">จับภาพและบันทึกได้ทุกหน้าจอ</string>
+    <string name="tour1_desc">จับภาพหน้าจอแบบเต็มหรือบางส่วน และบันทึกหน้าจอพร้อมเสียงระบบ, แม้ในหน้าจอที่ป้องกันหรือโหมดไม่ระบุตัวตน โดยไม่ต้องรูท</string>
+    <string name="tour2_title">ควบคุมด่วนได้จากทุกที่</string>
+    <string name="tour2_desc">ใช้ท่าทางหลายนิ้วแบบกำหนดเอง แถบด่วนลอยตัว หรือไทล์การตั้งค่าด่วนโดยตรงทั้ง 4 รายการ</string>
+    <string name="btn_next">ถัดไป</string>
+    <string name="btn_continue_perms">ดำเนินการต่อเพื่อตั้งค่าสิทธิ์</string>
+    <string name="btn_skip_perms">ข้ามไปยังการตั้งค่าสิทธิ์</string>
+    <string name="setup_title">การตั้งค่าสิทธิ์</string>
+    <string name="setup_sub">โปรดให้สิทธิ์ด้านล่างเพื่อใช้งานได้เต็มรูปแบบ:</string>
+    <string name="setup_1_title">1. การเชื่อมต่อ Shizuku</string>
+    <string name="setup_1_desc">จำเป็นสำหรับการจับภาพหน้าจอที่ป้องกันและท่าทางแบบกำหนดเอง</string>
+    <string name="setup_1_not_running">Shizuku ยังไม่ทำงาน, แตะเพื่อเปิดและเริ่มต้น</string>
+    <string name="setup_2_title">2. แสดงทับแอปอื่น</string>
+    <string name="setup_2_desc">สำหรับแถบแคปซูลบันทึก การ์ดแสดงตัวอย่าง และแถบด่วนลอยตัว</string>
+    <string name="setup_3_title">3. สิทธิ์เสียง</string>
+    <string name="setup_3_desc">สำหรับการบันทึกเสียงระบบและไมโครโฟนเพิ่มเติม</string>
+    <string name="setup_4_title">4. การแจ้งเตือน</string>
+    <string name="setup_4_desc">สำหรับการควบคุมระหว่างบันทึกและการแชร์/ลบด่วน</string>
+    <string name="setup_5_title">5. การยกเว้นการประหยัดแบตเตอรี่ (แนะนำ)</string>
+    <string name="setup_5_desc">ป้องกันไม่ให้ Android หยุดการบันทึกที่ใช้เวลานาน</string>
+    <string name="btn_exempt">อนุญาต</string>
+    <string name="btn_granted">✓ อนุญาตแล้ว</string>
+    <string name="btn_start_app">เริ่มใช้งาน ShizuShot</string>
+    <string name="btn_replay_tour">ดูคำแนะนำด่วนอีกครั้ง</string>
+
+    <!-- Widget -->
+    <string name="w_shot">จับภาพ</string>
+    <string name="w_partial">บางส่วน</string>
+    <string name="w_record">บันทึก</string>
+    <string name="w_area">พื้นที่</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">ถูก Android บล็อกใช่ไหม? แตะเพื่อดูวิธีปลดล็อกใน 5 วินาที</string>
+    <string name="restricted_title">การตั้งค่าที่จำกัดของ Android</string>
+    <string name="restricted_desc">เนื่องจาก APK นี้ถูกติดตั้งโดยตรงจากเบราว์เซอร์หรือแอปจัดการไฟล์ Android 13+ จึงบล็อก “แสดงทับแอปอื่น” ไว้ชั่วคราว ปลดล็อกได้ใน 5 วินาที:\n\n1. แตะ “เปิดข้อมูลแอป” ด้านล่าง\n2. แตะจุด 3 จุด (⋮) ที่มุมขวาบน\n3. แตะ “อนุญาตการตั้งค่าที่จำกัด” จากนั้นย้อนกลับและเปิดสวิตช์\n\nเคล็ดลับ: การติดตั้งผ่าน Obtainium หรือตัวติดตั้ง Shizuku จะหลีกเลี่ยงการบล็อกนี้และอัปเดตอัตโนมัติได้</string>
+    <string name="restricted_btn_app_info">เปิดข้อมูลแอป (⋮)</string>
+    <string name="restricted_btn_overlay">การตั้งค่าการแสดงทับแอป</string>
+    <string name="restricted_anim_app_info">ข้อมูลแอป</string>
+    <string name="restricted_anim_allow">อนุญาตการตั้งค่าที่จำกัด</string>
+    <string name="restricted_anim_overlay">แสดงทับแอปอื่น</string>
+    <string name="hover_close">ซ่อน</string>
+    <string name="hover_pos_title">ตำแหน่งแถบลอยตัว</string>
+    <string name="hover_pos_right">ขวา</string>
+    <string name="hover_pos_left">ซ้าย</string>
+    <string name="hover_pos_top">บน</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">ถ่ายภาพหน้าจอและบันทึกหน้าจอในแอปที่บล็อกการจับภาพโดยใช้ Shizuku โดยไม่ต้องรูท</string>
+    <string name="set_check_updates">ตรวจสอบการอัปเดต</string>
+    <string name="set_check_updates_sub">ตรวจสอบเวอร์ชันใหม่บน GitHub Releases อัตโนมัติ</string>
+    <string name="update_checking">กำลังตรวจสอบการอัปเดต…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s เป็นเวอร์ชันล่าสุดแล้ว</string>
+    <string name="update_check_failed">ไม่สามารถตรวจสอบการอัปเดตได้</string>
+    <string name="update_repo_private_or_unavailable">ระบบจะตรวจหาการอัปเดตอัตโนมัติเมื่อที่เก็บ GitHub เปิดเป็นสาธารณะ</string>
+    <string name="update_available_title">มีอัปเดตพร้อมใช้งาน (%1$s)</string>
+    <string name="update_available_msg">ที่ติดตั้งอยู่: %1$s  →  ใหม่: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">แก้ไขข้อบกพร่องและปรับปรุงประสิทธิภาพ</string>
+    <string name="update_btn_now">อัปเดตเลย</string>
+    <string name="update_btn_skip">ข้ามเวอร์ชันนี้</string>
+    <string name="update_btn_later">ภายหลัง</string>
+    <string name="update_downloading_title">กำลังดาวน์โหลดอัปเดต</string>
+    <string name="update_downloading">กำลังเตรียมดาวน์โหลด…</string>
+    <string name="update_download_failed">ดาวน์โหลดล้มเหลว โปรดลองใหม่ภายหลัง</string>
+    <string name="update_grant_install_perm">อนุญาตให้ ShizuShot ติดตั้งการอัปเดต จากนั้นแตะอัปเดตอีกครั้ง</string>
+
+    <!-- About section -->
+    <string name="sec_about">เกี่ยวกับ · Y8765</string>
+    <string name="about_github_title">ที่เก็บ GitHub (Y8765)</string>
+    <string name="about_github_sub">ซอร์สโค้ด รีลีส และเอกสาร · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">รายงานบั๊ก / เสนอฟีเจอร์</string>
+    <string name="about_issues_sub">เปิด Issue บน GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">ท่าทางวาดเอง</string>
+    <string name="btn_draw_gesture">วาดท่าทาง</string>
+    <string name="custom_gesture_title">บันทึกท่าทางแบบกำหนดเอง</string>
+    <string name="custom_gesture_sub">เลือกจำนวนนิ้วและวาดรูปทรงบนหน้าจอ (วงกลม เส้นทแยงมุม ตัว V ตัว L ฯลฯ)</string>
+    <string name="custom_gesture_fingers_label">จำนวนนิ้ว</string>
+    <string name="custom_gesture_clear">ล้าง</string>
+    <string name="custom_gesture_save">บันทึกท่าทาง</string>
+    <string name="custom_gesture_too_short">โปรดวาดรูปทรงให้ชัดเจนขึ้นบนหน้าจอ</string>
+    <string name="custom_gesture_saved">บันทึกและเปิดใช้งานท่าทางแบบกำหนดเองแล้ว!</string>
+    <string name="custom_gesture_hint">วาดรูปทรงที่ต้องการที่นี่</string>
+    <string name="shape_rect">สี่เหลี่ยม</string>
+    <string name="shape_circle">วงกลม</string>
+    <string name="shape_ellipse">วงรี</string>
+    <string name="shape_rounded">มุมมน</string>
+    <string name="shape_free">วาดอิสระ</string>
+    <string name="crop_too_small">โปรดเลือกพื้นที่ที่ใหญ่ขึ้น</string>
+    <string name="action_open_with">เปิดด้วย</string>
+    <string name="err_no_app_open">ไม่พบแอปสำหรับเปิดไฟล์นี้</string>
+    <string name="sel_select_all">เลือกทั้งหมด</string>
+    <string name="sel_unselect_all">ยกเลิกการเลือกทั้งหมด</string>
+    <string name="sel_delete_confirm">ลบ %1$d รายการที่เลือกหรือไม่?</string>
+    <string name="sel_deleted_count">ลบแล้ว %1$d รายการ</string>
+    <string name="dlg_reset_capture_title">รีเซ็ตการตั้งค่าการจับภาพและบันทึก</string>
+    <string name="dlg_reset_capture_msg">ต้องการคืนค่าการตั้งค่าวิดีโอ เสียง รูปแบบรูปภาพ และท่าทางเป็นค่าเริ่มต้นหรือไม่?</string>
+    <string name="dlg_reset_capture_done">รีเซ็ตการตั้งค่าการจับภาพและบันทึกเป็นค่าเริ่มต้นแล้ว</string>
+    <string name="dlg_reset_btn">รีเซ็ต</string>
+    <string name="dlg_reset_all_title">รีเซ็ตแอปทั้งหมด</string>
+    <string name="dlg_reset_all_msg">การดำเนินการนี้จะรีเซ็ตการตั้งค่าทั้งหมด โฟลเดอร์ที่บันทึก และคำแนะนำต้อนรับ (รูปภาพและวิดีโอที่บันทึกไว้จะไม่ถูกลบ) ดำเนินการต่อหรือไม่?</string>
+    <string name="dlg_reset_all_btn">รีเซ็ตทั้งหมด</string>
+    <string name="dlg_custom_folder_title">ชื่อโฟลเดอร์แบบกำหนดเอง</string>
+    <string name="toast_need_overlay">ต้องการสิทธิ์แสดงทับแอปอื่น</string>
+    <string name="toast_start_shizuku_first">โปรดเริ่ม Shizuku ก่อน</string>
+    <string name="act_off">ปิด</string>
+    <string name="act_full_shot">ภาพหน้าจอเต็ม</string>
+    <string name="act_partial_shot">ภาพหน้าจอบางส่วน</string>
+    <string name="act_full_rec">บันทึกหน้าจอ</string>
+    <string name="act_partial_rec">บันทึกหน้าจอบางส่วน</string>
+    <string name="dlg_gesture_action_title">การทำงานของท่าทาง</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (คมชัดสูงสุด)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (แนะนำ)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (ปานกลาง)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (ประหยัดพื้นที่)</string>
+    <string name="dlg_codec_h264">H.264 (รองรับมากที่สุด)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (ไฟล์ขนาดเล็กลง)</string>
+    <string name="dlg_fps_30">30 FPS (สูงสุด)</string>
+    <string name="dlg_fps_24">24 FPS (แนะนำ ลื่นไหลและเสถียร)</string>
+    <string name="dlg_fps_20">20 FPS (ประหยัดแบตเตอรี่)</string>
+    <string name="dlg_fps_15">15 FPS (เบามาก)</string>
+    <string name="dlg_fmt_png">PNG (ไม่สูญเสียรายละเอียด แนะนำ)</string>
+    <string name="dlg_fmt_jpg">JPG (ขนาดไฟล์เล็กลง)</string>
+    <string name="dlg_side_right">ด้านขวา (ค่าเริ่มต้น)</string>
+    <string name="dlg_side_left">ด้านซ้าย</string>
+</resources>

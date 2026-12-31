@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">Chụp màn hình</string>
+    <string name="shortcut_partial">Chụp một phần</string>
+    <string name="shortcut_record">Quay màn hình</string>
+    <string name="shortcut_area_record">Quay một phần</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_gallery">Thư viện</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">Sẵn sàng chụp &amp; quay</string>
+    <string name="status_shizuku_off">Hãy khởi động Shizuku trước</string>
+    <string name="status_missing_perms">Cần cấp quyền</string>
+    <string name="btn_permissions">Quyền</string>
+    <string name="btn_fix">Khắc phục</string>
+    <string name="btn_grant">Cấp quyền</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">Chụp màn hình</string>
+    <string name="card_shot_sub">Toàn màn hình</string>
+    <string name="card_partial_title">Chụp một phần</string>
+    <string name="card_partial_sub">Chọn vùng</string>
+    <string name="card_record_title">Quay màn hình</string>
+    <string name="card_record_stop">Dừng quay</string>
+    <string name="card_area_record_title">Quay một phần</string>
+    <string name="card_area_record_sub">Chọn vùng</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">Truy cập nhanh</string>
+    <string name="quick_bar_title">Thanh nhanh nổi</string>
+    <string name="quick_bar_sub">Nút nổi bên cạnh màn hình để chụp &amp; quay tức thì</string>
+    <string name="quick_gesture_title">Cử chỉ nhanh</string>
+    <string name="btn_change">Thay đổi</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">Hệ thống + Mic</string>
+    <string name="audio_sys">Có âm thanh</string>
+    <string name="audio_mic">Chỉ mic</string>
+    <string name="audio_none">Tắt tiếng</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">Thư viện ShizuShot</string>
+    <string name="gallery_loading">Đang tải…</string>
+    <string name="gallery_open_folder">Mở thư mục</string>
+    <string name="gallery_filter_all">Tất cả</string>
+    <string name="gallery_filter_images">Ảnh</string>
+    <string name="gallery_filter_videos">Video</string>
+    <string name="gallery_empty">Chưa có mục nào</string>
+    <string name="gallery_items_count">%1$d mục · %2$s</string>
+    <string name="action_open">Mở</string>
+    <string name="action_share">Chia sẻ</string>
+    <string name="action_delete">Xóa</string>
+    <string name="toast_deleted">Đã xóa khỏi thư viện</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="sec_video_audio">Quay màn hình &amp; Âm thanh</string>
+    <string name="sec_screenshot">Chụp màn hình</string>
+    <string name="sec_gestures">Cử chỉ tùy chỉnh</string>
+    <string name="sec_storage_system">Lưu trữ &amp; Hệ thống</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">Chất lượng quay</string>
+    <string name="set_fps">Tốc độ khung hình (FPS)</string>
+    <string name="set_codec">Định dạng video</string>
+    <string name="set_sys_audio">Ghi âm thanh hệ thống</string>
+    <string name="set_sys_audio_sub">Thu âm thanh trên điện thoại (video &amp; ứng dụng)</string>
+    <string name="set_mic">Ghi âm micro</string>
+    <string name="set_mic_sub">Ghi thêm giọng nói của bạn (tùy chọn)</string>
+    <string name="set_touches">Hiển thị điểm chạm màn hình</string>
+    <string name="set_touches_sub">Hiển thị chấm trắng tại vị trí bạn chạm</string>
+    <string name="set_pre_dialog">Hỏi âm thanh trước khi quay</string>
+    <string name="set_pre_dialog_sub">Bật/tắt nhanh âm thanh hệ thống &amp; mic trước khi bắt đầu</string>
+    <string name="set_screen_off">Dừng quay khi tắt màn hình</string>
+
+    <string name="set_format">Định dạng ảnh</string>
+    <string name="set_preview_side">Vị trí thẻ xem trước</string>
+    <string name="set_floating_preview">Thẻ xem trước nổi</string>
+    <string name="set_floating_preview_sub">Thẻ nhanh để chỉnh sửa, chia sẻ hoặc xóa</string>
+    <string name="set_hide_bars">Ẩn thanh trạng thái &amp; điều hướng</string>
+    <string name="set_hide_bars_sub">Tự động cắt bỏ thanh hệ thống trên và dưới</string>
+    <string name="set_shutter_sound">Âm thanh chụp màn hình</string>
+
+    <string name="set_gesture_type">Chọn cử chỉ</string>
+    <string name="set_gesture_action">Hành động cử chỉ</string>
+
+    <string name="set_language">Ngôn ngữ</string>
+    <string name="lang_system">Mặc định hệ thống</string>
+    <string name="set_save_folder">Thư mục lưu</string>
+    <string name="set_setup">Thiết lập Quyền &amp; Shizuku</string>
+    <string name="set_setup_sub">Kiểm tra Shizuku, lớp phủ, âm thanh &amp; pin</string>
+    <string name="set_reset_capture">Khôi phục mặc định chụp/quay</string>
+    <string name="set_reset_capture_sub">Đưa chất lượng, âm thanh, định dạng &amp; cử chỉ về mặc định</string>
+    <string name="set_reset_app">Đặt lại toàn bộ ứng dụng</string>
+    <string name="set_reset_app_sub">Đặt lại mọi tùy chọn và khởi động lại hướng dẫn chào mừng</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, Tương thích tối đa</string>
+    <string name="val_codec_hevc">H.265 (HEVC), Tệp nhẹ hơn</string>
+    <string name="val_fmt_png">PNG, Chất lượng không mất dữ liệu</string>
+    <string name="val_fmt_jpg">JPG, Dung lượng tệp nhỏ hơn</string>
+    <string name="val_side_right">Bên phải</string>
+    <string name="val_side_left">Bên trái</string>
+    <string name="val_off">Tắt</string>
+    <string name="val_off_tap">Đang tắt, chạm để bật</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">Tắt</string>
+    <string name="g_3f_down">Vuốt xuống 3 ngón</string>
+    <string name="g_3f_right">Vuốt sang phải 3 ngón</string>
+    <string name="g_3f_right_rec">Vuốt sang phải 3 ngón (Khuyên dùng)</string>
+    <string name="g_3f_left">Vuốt sang trái 3 ngón</string>
+    <string name="g_3f_up">Vuốt lên 3 ngón</string>
+    <string name="g_3f_hold">Nhấn giữ 3 ngón</string>
+    <string name="g_4f_down">Vuốt xuống 4 ngón</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">Lưu</string>
+    <string name="btn_cancel">Hủy</string>
+    <string name="btn_reset">Đặt lại</string>
+    <string name="btn_reset_all">Đặt lại tất cả</string>
+    <string name="msg_reset_capture">Khôi phục cài đặt video, âm thanh, định dạng ảnh và cử chỉ về mặc định?</string>
+    <string name="msg_reset_app">Thao tác này sẽ đặt lại toàn bộ tùy chọn, thư mục lưu và hướng dẫn chào mừng (ảnh và video đã lưu sẽ KHÔNG bị xóa). Tiếp tục?</string>
+    <string name="toast_reset_capture">Đã khôi phục cài đặt chụp/quay về mặc định</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">Bắt đầu quay màn hình?</string>
+    <string name="pre_rec_desc">Ghi lại mọi thứ hiển thị trên màn hình, bao gồm cả các ứng dụng được bảo vệ.</string>
+    <string name="pre_rec_audio_header">Nguồn âm thanh</string>
+    <string name="pre_rec_start">Bắt đầu quay</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">Chụp &amp; Quay mọi màn hình</string>
+    <string name="tour1_desc">Chụp toàn bộ hoặc một phần màn hình và quay video kèm âm thanh hệ thống, ngay cả trên màn hình được bảo vệ &amp; ẩn danh, không cần root.</string>
+    <string name="tour2_title">Điều khiển nhanh mọi nơi</string>
+    <string name="tour2_desc">Sử dụng cử chỉ đa ngón tùy chỉnh, Thanh nhanh nổi hoặc 4 ô Cài đặt nhanh trực tiếp.</string>
+    <string name="btn_next">Tiếp theo</string>
+    <string name="btn_continue_perms">Tiếp tục cấp quyền</string>
+    <string name="btn_skip_perms">Chuyển đến cấp quyền</string>
+    <string name="setup_title">Thiết lập quyền</string>
+    <string name="setup_sub">Cấp các quyền bên dưới để sử dụng đầy đủ tính năng:</string>
+    <string name="setup_1_title">1. Kết nối Shizuku</string>
+    <string name="setup_1_desc">Cần thiết để chụp/quay màn hình được bảo vệ &amp; dùng cử chỉ tùy chỉnh</string>
+    <string name="setup_1_not_running">Shizuku chưa chạy, chạm để mở và khởi động</string>
+    <string name="setup_2_title">2. Hiển thị trên các ứng dụng khác</string>
+    <string name="setup_2_desc">Dành cho thanh nổi đang quay, thẻ xem trước &amp; Thanh nhanh nổi</string>
+    <string name="setup_3_title">3. Quyền âm thanh</string>
+    <string name="setup_3_desc">Dành cho ghi âm thanh hệ thống và micro tùy chọn</string>
+    <string name="setup_4_title">4. Thông báo</string>
+    <string name="setup_4_desc">Dành cho điều khiển khi đang quay &amp; chia sẻ/xóa nhanh</string>
+    <string name="setup_5_title">5. Miễn tối ưu hóa pin (Khuyên dùng)</string>
+    <string name="setup_5_desc">Ngăn Android dừng các bản quay thời lượng dài</string>
+    <string name="btn_exempt">Cho phép</string>
+    <string name="btn_granted">✓ Đã cấp</string>
+    <string name="btn_start_app">Bắt đầu dùng ShizuShot</string>
+    <string name="btn_replay_tour">Xem lại hướng dẫn nhanh</string>
+
+    <!-- Widget -->
+    <string name="w_shot">Chụp</string>
+    <string name="w_partial">Vùng</string>
+    <string name="w_record">Quay</string>
+    <string name="w_area">Quay vùng</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Bị Android chặn? Chạm để xem hướng dẫn mở khóa trong 5 giây</string>
+    <string name="restricted_title">Cài đặt bị hạn chế của Android</string>
+    <string name="restricted_desc">Vì tệp APK này được cài đặt trực tiếp từ trình duyệt hoặc ứng dụng tệp, Android 13+ tạm thời chặn “Hiển thị trên các ứng dụng khác”. Mở khóa một lần trong 5 giây:\n\n1. Chạm “Mở Thông tin ứng dụng” bên dưới\n2. Chạm biểu tượng 3 chấm (⋮) ở góc trên\n3. Chạm “Cho phép cài đặt bị hạn chế”, sau đó quay lại và bật công tắc.\n\nMẹo: Cài đặt qua Obtainium hoặc trình cài đặt Shizuku sẽ tránh bị chặn và hỗ trợ tự động cập nhật.</string>
+    <string name="restricted_btn_app_info">Mở Thông tin ứng dụng (⋮)</string>
+    <string name="restricted_btn_overlay">Cài đặt lớp phủ</string>
+    <string name="restricted_anim_app_info">Thông tin ứng dụng</string>
+    <string name="restricted_anim_allow">Cho phép cài đặt bị hạn chế</string>
+    <string name="restricted_anim_overlay">Hiển thị trên các ứng dụng khác</string>
+    <string name="hover_close">Ẩn</string>
+    <string name="hover_pos_title">Vị trí thanh nổi</string>
+    <string name="hover_pos_right">Phải</string>
+    <string name="hover_pos_left">Trái</string>
+    <string name="hover_pos_top">Trên</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Chụp ảnh và quay màn hình trong các ứng dụng chặn chụp/quay bằng Shizuku, không cần root.</string>
+    <string name="set_check_updates">Kiểm tra cập nhật</string>
+    <string name="set_check_updates_sub">Tự động kiểm tra phiên bản mới trên GitHub Releases</string>
+    <string name="update_checking">Đang kiểm tra cập nhật…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s đang là bản mới nhất</string>
+    <string name="update_check_failed">Không thể kiểm tra cập nhật</string>
+    <string name="update_repo_private_or_unavailable">Sẽ tự động phát hiện cập nhật khi kho lưu trữ GitHub được công khai</string>
+    <string name="update_available_title">Có bản cập nhật mới (%1$s)</string>
+    <string name="update_available_msg">Đã cài đặt: %1$s  →  Mới: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">Sửa lỗi và cải thiện hiệu năng.</string>
+    <string name="update_btn_now">Cập nhật ngay</string>
+    <string name="update_btn_skip">Bỏ qua phiên bản</string>
+    <string name="update_btn_later">Để sau</string>
+    <string name="update_downloading_title">Đang tải bản cập nhật</string>
+    <string name="update_downloading">Đang chuẩn bị tải xuống…</string>
+    <string name="update_download_failed">Tải xuống thất bại. Vui lòng thử lại sau.</string>
+    <string name="update_grant_install_perm">Cho phép ShizuShot cài đặt bản cập nhật, sau đó chạm lại vào Cập nhật</string>
+
+    <!-- About section -->
+    <string name="sec_about">Giới thiệu · Y8765</string>
+    <string name="about_github_title">Kho lưu trữ GitHub (Y8765)</string>
+    <string name="about_github_sub">Mã nguồn, bản phát hành &amp; tài liệu · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">Báo lỗi / Đề xuất tính năng</string>
+    <string name="about_issues_sub">Mở một Issue trên GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">Cử chỉ vẽ tùy chỉnh</string>
+    <string name="btn_draw_gesture">Vẽ cử chỉ</string>
+    <string name="custom_gesture_title">Ghi cử chỉ tùy chỉnh</string>
+    <string name="custom_gesture_sub">Chọn số ngón tay và vẽ một hình lên màn hình (hình tròn, đường chéo, chữ V, L, v.v.)</string>
+    <string name="custom_gesture_fingers_label">Số ngón tay</string>
+    <string name="custom_gesture_clear">Xóa</string>
+    <string name="custom_gesture_save">Lưu cử chỉ</string>
+    <string name="custom_gesture_too_short">Hãy vẽ hình rõ ràng hơn trên màn hình</string>
+    <string name="custom_gesture_saved">Đã lưu và bật cử chỉ tùy chỉnh!</string>
+    <string name="custom_gesture_hint">Vẽ hình bạn muốn tại đây</string>
+    <string name="shape_rect">Hình chữ nhật</string>
+    <string name="shape_circle">Hình tròn</string>
+    <string name="shape_ellipse">Hình elip</string>
+    <string name="shape_rounded">Bo góc</string>
+    <string name="shape_free">Vẽ tự do</string>
+    <string name="crop_too_small">Hãy chọn vùng lớn hơn</string>
+    <string name="action_open_with">Mở bằng</string>
+    <string name="err_no_app_open">Không tìm thấy ứng dụng để mở tệp này</string>
+    <string name="sel_select_all">Chọn tất cả</string>
+    <string name="sel_unselect_all">Bỏ chọn tất cả</string>
+    <string name="sel_delete_confirm">Xóa %1$d mục đã chọn?</string>
+    <string name="sel_deleted_count">Đã xóa %1$d mục</string>
+    <string name="dlg_reset_capture_title">Đặt lại cài đặt chụp &amp; quay</string>
+    <string name="dlg_reset_capture_msg">Khôi phục cài đặt video, âm thanh, định dạng ảnh và cử chỉ về mặc định?</string>
+    <string name="dlg_reset_capture_done">Đã đặt lại cài đặt chụp &amp; quay về mặc định</string>
+    <string name="dlg_reset_btn">Đặt lại</string>
+    <string name="dlg_reset_all_title">Đặt lại toàn bộ ứng dụng</string>
+    <string name="dlg_reset_all_msg">Thao tác này sẽ đặt lại mọi cài đặt, thư mục lưu và hướng dẫn chào mừng (ảnh và video đã lưu sẽ không bị xóa). Tiếp tục?</string>
+    <string name="dlg_reset_all_btn">Đặt lại tất cả</string>
+    <string name="dlg_custom_folder_title">Tên thư mục tùy chỉnh</string>
+    <string name="toast_need_overlay">Cần quyền hiển thị trên các ứng dụng khác</string>
+    <string name="toast_start_shizuku_first">Hãy khởi động Shizuku trước</string>
+    <string name="act_off">Tắt</string>
+    <string name="act_full_shot">Chụp toàn màn hình</string>
+    <string name="act_partial_shot">Chụp một phần màn hình</string>
+    <string name="act_full_rec">Quay màn hình</string>
+    <string name="act_partial_rec">Quay một phần màn hình</string>
+    <string name="dlg_gesture_action_title">Hành động cử chỉ</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (Sắc nét tối đa)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (Khuyên dùng)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (Trung bình)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (Nhẹ)</string>
+    <string name="dlg_codec_h264">H.264 (Tương thích tối đa)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (Tệp nhẹ hơn)</string>
+    <string name="dlg_fps_30">30 FPS (Tối đa)</string>
+    <string name="dlg_fps_24">24 FPS (Khuyên dùng, mượt &amp; ổn định)</string>
+    <string name="dlg_fps_20">20 FPS (Tiết kiệm pin)</string>
+    <string name="dlg_fps_15">15 FPS (Rất nhẹ)</string>
+    <string name="dlg_fmt_png">PNG (Không mất chất lượng, khuyên dùng)</string>
+    <string name="dlg_fmt_jpg">JPG (Dung lượng tệp nhỏ hơn)</string>
+    <string name="dlg_side_right">Bên phải (Mặc định)</string>
+    <string name="dlg_side_left">Bên trái</string>
+</resources>

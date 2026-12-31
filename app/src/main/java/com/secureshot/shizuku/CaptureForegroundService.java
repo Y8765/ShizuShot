@@ -1,0 +1,252 @@
+package com.secureshot.shizuku;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.os.Build;
+import android.os.IBinder;
+
+import androidx.core.app.ServiceCompat;
+import androidx.core.content.ContextCompat;
+
+public class CaptureForegroundService extends Service {
+    public static final String ACTION_SCREENSHOT = "com.secureshot.shizuku.ACTION_SCREENSHOT";
+    public static final String ACTION_PARTIAL_SCREENSHOT = "com.secureshot.shizuku.ACTION_PARTIAL_SCREENSHOT";
+    public static final String ACTION_PARTIAL_RECORD_PICKER = "com.secureshot.shizuku.ACTION_PARTIAL_RECORD_PICKER";
+    public static final String ACTION_AREA_RECORD = "com.secureshot.shizuku.ACTION_AREA_RECORD";
+    public static final String ACTION_TOGGLE_RECORD = "com.secureshot.shizuku.ACTION_TOGGLE_RECORD";
+    public static final String ACTION_STOP_RECORD = "com.secureshot.shizuku.ACTION_STOP_RECORD";
+    public static final String EXTRA_DELAY_MS = "delay_ms";
+    public static final String EXTRA_CROP_L = "crop_l";
+    public static final String EXTRA_CROP_T = "crop_t";
+    public static final String EXTRA_CROP_R = "crop_r";
+    public static final String EXTRA_CROP_B = "crop_b";
+    public static final String EXTRA_PROJ_CODE = "proj_code";
+    public static final String EXTRA_PROJ_DATA = "proj_data";
+
+    private BroadcastReceiver screenOffReceiver;
+
+    public static void requestScreenshot(Context ctx, long delayMs) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_SCREENSHOT);
+        i.putExtra(EXTRA_DELAY_MS, delayMs);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    public static void requestPartialScreenshot(Context ctx, long delayMs) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_PARTIAL_SCREENSHOT);
+        i.putExtra(EXTRA_DELAY_MS, delayMs);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    public static void requestPartialRecordPicker(Context ctx, long delayMs) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_PARTIAL_RECORD_PICKER);
+        i.putExtra(EXTRA_DELAY_MS, delayMs);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    public static void requestAreaRecording(Context ctx, int l, int t, int r, int b, int projCode, Intent projData) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_AREA_RECORD);
+        i.putExtra(EXTRA_CROP_L, l);
+        i.putExtra(EXTRA_CROP_T, t);
+        i.putExtra(EXTRA_CROP_R, r);
+        i.putExtra(EXTRA_CROP_B, b);
+        i.putExtra(EXTRA_PROJ_CODE, projCode);
+        if (projData != null) i.putExtra(EXTRA_PROJ_DATA, projData);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    public static void requestToggleRecording(Context ctx, long delayMs) {
+        requestToggleRecording(ctx, delayMs, 0, null);
+    }
+
+    public static void requestToggleRecording(Context ctx, long delayMs, int projCode, Intent projData) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_TOGGLE_RECORD);
+        i.putExtra(EXTRA_DELAY_MS, delayMs);
+        i.putExtra(EXTRA_PROJ_CODE, projCode);
+        if (projData != null) i.putExtra(EXTRA_PROJ_DATA, projData);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    public static void requestStopRecording(Context ctx) {
+        Intent i = new Intent(ctx, CaptureForegroundService.class);
+        i.setAction(ACTION_STOP_RECORD);
+        ContextCompat.startForegroundService(ctx, i);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent != null ? intent.getAction() : null;
+        CaptureController ctrl = CaptureController.get();
+
+        if (ACTION_STOP_RECORD.equals(action)) {
+            unregisterScreenOff();
+            startFgs(true, false);
+            ctrl.stopRecording(this, this::stopSelfSafely);
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_TOGGLE_RECORD.equals(action)) {
+            if (ctrl.isRecording()) {
+                unregisterScreenOff();
+                startFgs(true, false);
+                ctrl.stopRecording(this, this::stopSelfSafely);
+            } else {
+                long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
+                int projCode = intent.getIntExtra(EXTRA_PROJ_CODE, 0);
+                Intent projData = extractProjData(intent);
+                boolean hasProj = (projCode == Activity.RESULT_OK && projData != null);
+                registerScreenOff();
+                startFgs(true, hasProj);
+                MediaProjection mp = createProjection(projCode, projData);
+                ctrl.startRecording(this, delay, 0, 0, 0, 0, mp, this::stopSelfSafely);
+            }
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_AREA_RECORD.equals(action)) {
+            int cl = intent.getIntExtra(EXTRA_CROP_L, 0);
+            int ct = intent.getIntExtra(EXTRA_CROP_T, 0);
+            int cr = intent.getIntExtra(EXTRA_CROP_R, 0);
+            int cb = intent.getIntExtra(EXTRA_CROP_B, 0);
+            int projCode = intent.getIntExtra(EXTRA_PROJ_CODE, 0);
+            Intent projData = extractProjData(intent);
+            boolean hasProj = (projCode == Activity.RESULT_OK && projData != null);
+            registerScreenOff();
+            startFgs(true, hasProj);
+            MediaProjection mp = createProjection(projCode, projData);
+            ctrl.startRecording(this, 180, cl, ct, cr, cb, mp, this::stopSelfSafely);
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_SCREENSHOT.equals(action)) {
+            long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
+            startFgs(ctrl.isRecording(), false);
+            ctrl.takeScreenshot(this, delay, () -> {
+                if (!ctrl.isRecording()) stopSelfSafely();
+            });
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_PARTIAL_SCREENSHOT.equals(action)) {
+            long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
+            startFgs(ctrl.isRecording(), false);
+            ctrl.captureForPartial(this, delay, false, () -> {
+                if (!ctrl.isRecording()) stopSelfSafely();
+            });
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_PARTIAL_RECORD_PICKER.equals(action)) {
+            long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
+            startFgs(ctrl.isRecording(), false);
+            ctrl.captureForPartial(this, delay, true, () -> {
+                if (!ctrl.isRecording()) stopSelfSafely();
+            });
+            return START_NOT_STICKY;
+        }
+
+        if (!ctrl.isRecording()) {
+            stopSelfSafely();
+        }
+        return START_NOT_STICKY;
+    }
+
+    @SuppressWarnings("deprecation")
+    private Intent extractProjData(Intent intent) {
+        if (intent == null) return null;
+        if (Build.VERSION.SDK_INT >= 33) {
+            return intent.getParcelableExtra(EXTRA_PROJ_DATA, Intent.class);
+        }
+        return intent.getParcelableExtra(EXTRA_PROJ_DATA);
+    }
+
+    private MediaProjection createProjection(int projCode, Intent projData) {
+        if (projCode != Activity.RESULT_OK || projData == null) return null;
+        try {
+            MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
+            return mpm != null ? mpm.getMediaProjection(projCode, projData) : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private void registerScreenOff() {
+        unregisterScreenOff();
+        if (!Prefs.isStopOnScreenOff(this)) return;
+        screenOffReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction()) && CaptureController.get().isRecording()) {
+                    requestStopRecording(context);
+                }
+            }
+        };
+        ContextCompat.registerReceiver(
+                this,
+                screenOffReceiver,
+                new IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private void unregisterScreenOff() {
+        if (screenOffReceiver != null) {
+            try { unregisterReceiver(screenOffReceiver); } catch (Throwable ignored) {}
+            screenOffReceiver = null;
+        }
+    }
+
+    private void startFgs(boolean recording, boolean withProjection) {
+        int baseType = (Build.VERSION.SDK_INT >= 34)
+                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                : 0;
+        if (recording && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            baseType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+        }
+        int fullType = (recording && withProjection)
+                ? (baseType | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                : baseType;
+        try {
+            ServiceCompat.startForeground(
+                    this,
+                    CaptureController.NOTIF_ID_ONGOING,
+                    CaptureController.get().buildOngoingNotification(this, recording),
+                    fullType);
+        } catch (SecurityException se) {
+            ServiceCompat.startForeground(
+                    this,
+                    CaptureController.NOTIF_ID_ONGOING,
+                    CaptureController.get().buildOngoingNotification(this, recording),
+                    baseType);
+        }
+    }
+
+    private void stopSelfSafely() {
+        unregisterScreenOff();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        unregisterScreenOff();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}

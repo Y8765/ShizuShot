@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">Ekran Görüntüsü</string>
+    <string name="shortcut_partial">Kısmi Ekran Görüntüsü</string>
+    <string name="shortcut_record">Ekran Kaydı</string>
+    <string name="shortcut_area_record">Kısmi Ekran Kaydı</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_gallery">Galeri</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">Yakalamaya hazır</string>
+    <string name="status_shizuku_off">Önce Shizuku\&#39;yu başlatın</string>
+    <string name="status_missing_perms">İzinler gerekli</string>
+    <string name="btn_permissions">İzinler</string>
+    <string name="btn_fix">Düzelt</string>
+    <string name="btn_grant">İzin ver</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">Ekran Görüntüsü</string>
+    <string name="card_shot_sub">Tam ekran</string>
+    <string name="card_partial_title">Kısmi Ekran Görüntüsü</string>
+    <string name="card_partial_sub">Alan seç</string>
+    <string name="card_record_title">Ekran Kaydı</string>
+    <string name="card_record_stop">Kaydı Durdur</string>
+    <string name="card_area_record_title">Kısmi Ekran Kaydı</string>
+    <string name="card_area_record_sub">Alan seç</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">Hızlı Erişim</string>
+    <string name="quick_bar_title">Yüzen Hızlı Çubuk</string>
+    <string name="quick_bar_sub">Anlık yakalama ve kayıt için yüzen yan düğme</string>
+    <string name="quick_gesture_title">Hızlı Hareket</string>
+    <string name="btn_change">Değiştir</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">Sistem + Mikrofon</string>
+    <string name="audio_sys">Sesli</string>
+    <string name="audio_mic">Yalnızca mikrofon</string>
+    <string name="audio_none">Sessiz</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">ShizuShot Galerisi</string>
+    <string name="gallery_loading">Yükleniyor…</string>
+    <string name="gallery_open_folder">Klasörü Aç</string>
+    <string name="gallery_filter_all">Tümü</string>
+    <string name="gallery_filter_images">Fotoğraflar</string>
+    <string name="gallery_filter_videos">Videolar</string>
+    <string name="gallery_empty">Henüz öğe yok</string>
+    <string name="gallery_items_count">%1$d öğe · %2$s</string>
+    <string name="action_open">Aç</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_delete">Sil</string>
+    <string name="toast_deleted">Galeriden silindi</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="sec_video_audio">Ekran Kaydı ve Ses</string>
+    <string name="sec_screenshot">Ekran Görüntüsü</string>
+    <string name="sec_gestures">Özel Hareketler</string>
+    <string name="sec_storage_system">Depolama ve Sistem</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">Kayıt Kalitesi</string>
+    <string name="set_fps">Kare Hızı (FPS)</string>
+    <string name="set_codec">Video Biçimi</string>
+    <string name="set_sys_audio">Sistem Sesini Kaydet</string>
+    <string name="set_sys_audio_sub">Telefon sesini yakalar (videolar ve uygulamalar)</string>
+    <string name="set_mic">Mikrofonu Kaydet</string>
+    <string name="set_mic_sub">Sesinizi de kaydeder (isteğe bağlı)</string>
+    <string name="set_touches">Dokunuşları Göster</string>
+    <string name="set_touches_sub">Dokunduğunuz yerde beyaz bir nokta gösterir</string>
+    <string name="set_pre_dialog">Kayıt Öncesi Ses Sorusu</string>
+    <string name="set_pre_dialog_sub">Başlamadan önce sistem sesi ve mikrofon için hızlı geçiş</string>
+    <string name="set_screen_off">Ekran Kapanınca Kaydı Durdur</string>
+
+    <string name="set_format">Görüntü Biçimi</string>
+    <string name="set_preview_side">Önizleme Kartı Tarafı</string>
+    <string name="set_floating_preview">Yüzen Önizleme Kartı</string>
+    <string name="set_floating_preview_sub">Düzenlemek, paylaşmak veya silmek için hızlı kart</string>
+    <string name="set_hide_bars">Durum ve Gezinme Çubuklarını Gizle</string>
+    <string name="set_hide_bars_sub">Üst ve alt sistem çubuklarını otomatik olarak kırpar</string>
+    <string name="set_shutter_sound">Ekran Görüntüsü Deklanşör Sesi</string>
+
+    <string name="set_gesture_type">Hareket Seç</string>
+    <string name="set_gesture_action">Hareket İşlemi</string>
+
+    <string name="set_language">Dil</string>
+    <string name="lang_system">Sistem Varsayılanı</string>
+    <string name="set_save_folder">Kayıt Klasörü</string>
+    <string name="set_setup">İzinler ve Shizuku Kurulumu</string>
+    <string name="set_setup_sub">Shizuku, katman, ses ve pili kontrol edin</string>
+    <string name="set_reset_capture">Yakalama Varsayılanlarını Sıfırla</string>
+    <string name="set_reset_capture_sub">Kalite, ses, biçim ve hareketleri varsayılana döndürür</string>
+    <string name="set_reset_app">Uygulamayı Tamamen Sıfırla</string>
+    <string name="set_reset_app_sub">Tüm tercihleri sıfırlar ve tanıtımı yeniden başlatır</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, En yüksek uyumluluk</string>
+    <string name="val_codec_hevc">H.265 (HEVC), Daha küçük dosyalar</string>
+    <string name="val_fmt_png">PNG, Kayıpsız kalite</string>
+    <string name="val_fmt_jpg">JPG, Daha küçük dosya boyutu</string>
+    <string name="val_side_right">Sağ taraf</string>
+    <string name="val_side_left">Sol taraf</string>
+    <string name="val_off">Kapalı</string>
+    <string name="val_off_tap">Kapalı, açmak için dokunun</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">Kapalı</string>
+    <string name="g_3f_down">3 Parmakla Aşağı Kaydırma</string>
+    <string name="g_3f_right">3 Parmakla Sağa Kaydırma</string>
+    <string name="g_3f_right_rec">3 Parmakla Sağa Kaydırma (Önerilen)</string>
+    <string name="g_3f_left">3 Parmakla Sola Kaydırma</string>
+    <string name="g_3f_up">3 Parmakla Yukarı Kaydırma</string>
+    <string name="g_3f_hold">3 Parmakla Uzun Basma</string>
+    <string name="g_4f_down">4 Parmakla Aşağı Kaydırma</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">Kaydet</string>
+    <string name="btn_cancel">İptal</string>
+    <string name="btn_reset">Sıfırla</string>
+    <string name="btn_reset_all">Tümünü Sıfırla</string>
+    <string name="msg_reset_capture">Video, ses, görüntü biçimi ve hareket ayarları varsayılanlara döndürülsün mü?</string>
+    <string name="msg_reset_app">Bu işlem tüm tercihleri, kayıt klasörünü ve karşılama turunu sıfırlar (kayıtlı fotoğraf ve videolar SİLİNMEZ). Devam edilsin mi?</string>
+    <string name="toast_reset_capture">Yakalama ayarları varsayılana döndürüldü</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">Ekran kaydı başlatılsın mı?</string>
+    <string name="pre_rec_desc">Korumalı uygulamalar dahil ekranda görünen her şeyi kaydeder.</string>
+    <string name="pre_rec_audio_header">Ses Kaynakları</string>
+    <string name="pre_rec_start">Kaydı Başlat</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">Her Ekranı Yakalayın ve Kaydedin</string>
+    <string name="tour1_desc">Korumalı ve gizli ekranlarda bile sistem sesiyle tam veya kısmi ekran görüntüleri ve ekran kaydı, root gerekmez.</string>
+    <string name="tour2_title">Her Yerden Hızlı Kontrol</string>
+    <string name="tour2_desc">Özel çoklu parmak hareketlerini, Yüzen Hızlı Çubuğu veya 4 doğrudan Hızlı Ayarlar kutucuğunu kullanın.</string>
+    <string name="btn_next">İleri</string>
+    <string name="btn_continue_perms">İzinlere Devam Et</string>
+    <string name="btn_skip_perms">İzinlere atla</string>
+    <string name="setup_title">İzin Kurulumu</string>
+    <string name="setup_sub">Tam işlevsellik için aşağıdaki izinleri verin:</string>
+    <string name="setup_1_title">1. Shizuku Bağlantısı</string>
+    <string name="setup_1_desc">Korumalı ekran yakalama ve özel hareketler için gerekli</string>
+    <string name="setup_1_not_running">Shizuku çalışmıyor, açıp başlatmak için dokunun</string>
+    <string name="setup_2_title">2. Diğer Uygulamaların Üzerinde Göster</string>
+    <string name="setup_2_desc">Kayıt kapsülü, önizleme kartı ve Yüzen Hızlı Çubuk için</string>
+    <string name="setup_3_title">3. Ses İzni</string>
+    <string name="setup_3_desc">Sistem sesi ve isteğe bağlı mikrofon kaydı için</string>
+    <string name="setup_4_title">4. Bildirimler</string>
+    <string name="setup_4_desc">Etkin kayıt kontrolleri ve hızlı paylaşma/silme için</string>
+    <string name="setup_5_title">5. Pil Muafiyeti (Önerilen)</string>
+    <string name="setup_5_desc">Android\&#39;in uzun kayıtları durdurmasını önler</string>
+    <string name="btn_exempt">İzin Ver</string>
+    <string name="btn_granted">✓ Verildi</string>
+    <string name="btn_start_app">ShizuShot\&#39;ı Kullanmaya Başla</string>
+    <string name="btn_replay_tour">Hızlı turu tekrar oynat</string>
+
+    <!-- Widget -->
+    <string name="w_shot">Çek</string>
+    <string name="w_partial">Kısmi</string>
+    <string name="w_record">Kaydet</string>
+    <string name="w_area">Alan</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Android engelledi mi? 5 saniyelik kilit açma rehberi için dokunun</string>
+    <string name="restricted_title">Android Kısıtlı Ayarlar</string>
+    <string name="restricted_desc">Bu APK doğrudan tarayıcıdan veya dosya yöneticisinden yüklendiği için Android 13+ \"Diğer uygulamaların üzerinde göster\" seçeneğini geçici olarak engeller. 5 saniyede bir kez açın:\n\n1. Aşağıdaki \"Uygulama Bilgisini Aç\" düğmesine dokunun\n2. Üst köşedeki 3 noktaya (⋮) dokunun\n3. \"Kısıtlı ayarlara izin ver\" seçeneğine dokunun, geri dönün ve anahtarı açın.\n\nİpucu: Obtainium veya bir Shizuku yükleyicisiyle kurulum bu engeli önler ve otomatik güncellemeleri açar.</string>
+    <string name="restricted_btn_app_info">Uygulama Bilgisini Aç (⋮)</string>
+    <string name="restricted_btn_overlay">Katman Ayarları</string>
+    <string name="restricted_anim_app_info">Uygulama bilgisi</string>
+    <string name="restricted_anim_allow">Kısıtlı ayarlara izin ver</string>
+    <string name="restricted_anim_overlay">Diğer uygulamaların üzerinde göster</string>
+    <string name="hover_close">Gizle</string>
+    <string name="hover_pos_title">Yüzen Çubuk Konumu</string>
+    <string name="hover_pos_right">Sağ</string>
+    <string name="hover_pos_left">Sol</string>
+    <string name="hover_pos_top">Üst</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Root olmadan Shizuku kullanarak yakalamayı engelleyen uygulamalarda ekran görüntüsü alın ve ekranınızı kaydedin.</string>
+    <string name="set_check_updates">Güncellemeleri Denetle</string>
+    <string name="set_check_updates_sub">Daha yeni sürümler için GitHub Releases\&#39;ı otomatik kontrol eder</string>
+    <string name="update_checking">Güncellemeler denetleniyor…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s güncel</string>
+    <string name="update_check_failed">Güncellemeler denetlenemedi</string>
+    <string name="update_repo_private_or_unavailable">GitHub deposu herkese açık olduğunda güncellemeler otomatik algılanacaktır</string>
+    <string name="update_available_title">Güncelleme Mevcut (%1$s)</string>
+    <string name="update_available_msg">Yüklü: %1$s  →  Yeni: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">Hata düzeltmeleri ve iyileştirmeler.</string>
+    <string name="update_btn_now">Şimdi Güncelle</string>
+    <string name="update_btn_skip">Sürümü Atla</string>
+    <string name="update_btn_later">Sonra</string>
+    <string name="update_downloading_title">Güncelleme İndiriliyor</string>
+    <string name="update_downloading">İndirme hazırlanıyor…</string>
+    <string name="update_download_failed">İndirme başarısız. Daha sonra tekrar deneyin.</string>
+    <string name="update_grant_install_perm">ShizuShot\&#39;ın güncellemeleri yüklemesine izin verin, ardından Güncelle\&#39;ye tekrar dokunun</string>
+
+    <!-- About section -->
+    <string name="sec_about">Hakkında · Y8765</string>
+    <string name="about_github_title">GitHub Deposu (Y8765)</string>
+    <string name="about_github_sub">Kaynak kodu, sürümler ve belgeler · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">Hata Bildir / Özellik Öner</string>
+    <string name="about_issues_sub">GitHub üzerinde sorun kaydı açın</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">Özel Çizilmiş Hareket</string>
+    <string name="btn_draw_gesture">Hareket Çiz</string>
+    <string name="custom_gesture_title">Özel Hareket Kaydet</string>
+    <string name="custom_gesture_sub">Parmak sayısını seçin ve ekranda bir şekil çizin (daire, çapraz, V, L vb.)</string>
+    <string name="custom_gesture_fingers_label">Parmak sayısı</string>
+    <string name="custom_gesture_clear">Temizle</string>
+    <string name="custom_gesture_save">Hareketi Kaydet</string>
+    <string name="custom_gesture_too_short">Ekranda daha belirgin bir şekil çizin</string>
+    <string name="custom_gesture_saved">Özel hareket kaydedildi ve etkinleştirildi!</string>
+    <string name="custom_gesture_hint">İstediğiniz şekli buraya çizin</string>
+    <string name="shape_rect">Dikdörtgen</string>
+    <string name="shape_circle">Daire</string>
+    <string name="shape_ellipse">Elips</string>
+    <string name="shape_rounded">Yuvarlatılmış</string>
+    <string name="shape_free">Serbest</string>
+    <string name="crop_too_small">Daha büyük bir alan seçin</string>
+    <string name="action_open_with">Birlikte Aç</string>
+    <string name="err_no_app_open">Bu dosyayı açacak uygulama bulunamadı</string>
+    <string name="sel_select_all">Tümünü Seç</string>
+    <string name="sel_unselect_all">Seçimi Kaldır</string>
+    <string name="sel_delete_confirm">Seçili %1$d öğe silinsin mi?</string>
+    <string name="sel_deleted_count">%1$d öğe silindi</string>
+    <string name="dlg_reset_capture_title">Yakalama ve Kayıt Ayarlarını Sıfırla</string>
+    <string name="dlg_reset_capture_msg">Video, ses, görüntü biçimi ve hareket ayarları varsayılanlara döndürülsün mü?</string>
+    <string name="dlg_reset_capture_done">Yakalama ve kayıt ayarları varsayılana sıfırlandı</string>
+    <string name="dlg_reset_btn">Sıfırla</string>
+    <string name="dlg_reset_all_title">Uygulamayı Tamamen Sıfırla</string>
+    <string name="dlg_reset_all_msg">Tüm ayarları, kayıt klasörünü ve karşılama turunu sıfırlar (kayıtlı fotoğraf ve videolar silinmez). Devam edilsin mi?</string>
+    <string name="dlg_reset_all_btn">Tümünü Sıfırla</string>
+    <string name="dlg_custom_folder_title">Özel Klasör Adı</string>
+    <string name="toast_need_overlay">Diğer uygulamaların üzerinde gösterme izni gereklidir</string>
+    <string name="toast_start_shizuku_first">Önce Shizuku\&#39;yu başlatın</string>
+    <string name="act_off">Kapalı</string>
+    <string name="act_full_shot">Tam Ekran Görüntüsü</string>
+    <string name="act_partial_shot">Kısmi Ekran Görüntüsü</string>
+    <string name="act_full_rec">Ekran Kaydı</string>
+    <string name="act_partial_rec">Kısmi Ekran Kaydı</string>
+    <string name="dlg_gesture_action_title">Hareket İşlemi</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (En yüksek keskinlik)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (Önerilen)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (Orta)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (Hafif)</string>
+    <string name="dlg_codec_h264">H.264 (En yüksek uyumluluk)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (Daha küçük dosyalar)</string>
+    <string name="dlg_fps_30">30 FPS (Maksimum)</string>
+    <string name="dlg_fps_24">24 FPS (Önerilen, akıcı ve kararlı)</string>
+    <string name="dlg_fps_20">20 FPS (Pil tasarrufu)</string>
+    <string name="dlg_fps_15">15 FPS (Çok hafif)</string>
+    <string name="dlg_fmt_png">PNG (Kayıpsız, önerilen)</string>
+    <string name="dlg_fmt_jpg">JPG (Daha küçük dosya boyutu)</string>
+    <string name="dlg_side_right">Sağ taraf (Varsayılan)</string>
+    <string name="dlg_side_left">Sol taraf</string>
+</resources>

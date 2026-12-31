@@ -1,0 +1,40 @@
+# ShizuShot
+
+Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that blocks capture, including WhatsApp, Telegram, Incognito browsers, and many more. Even for regular apps, ShizuShot is built to be a fast, clean everyday screenshot and screen recording tool, powered by [Shizuku](https://shizuku.rikka.app/) (works with both Shizuku and Shizuku+) with no root required.
+
+## Screenshots
+
+| Home | Custom Gestures | Settings |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01_home.png" width="240" alt="Home" /> | <img src="docs/screenshots/02_gesture_picker.png" width="240" alt="Custom Gestures" /> | <img src="docs/screenshots/03_settings.png" width="240" alt="Settings" /> |
+
+## Android Compatibility
+
+| Android Version | Bypass `FLAG_SECURE` | Details |
+| :--- | :---: | :--- |
+| **Android 14, 15, 16, 17+** | **Works (No Root)** | Uses `IWindowManager` capture through `system_server`, which is allowed to capture protected layers without root. |
+| **Android 9, 10, 11** | **Works (No Root)** | Uses a secure virtual display through Shizuku, which Android 9 to 11 permits without root. |
+| **Android 12, 13** | **Requires Root Shizuku** | Regular apps still capture normally without root, while `FLAG_SECURE` bypass needs Shizuku in root mode because Google blocked shell (UID 2000) secure displays in Android 12 and 13 before adding `IWindowManager` capture in Android 14. |
+
+## Features
+* **Great everyday capture and recording tool:** Clean, fast interface with one app icon, Quick Settings tiles, home widget, and a freely draggable, rotatable floating quick bar.
+* **Private and offline by design:** Works completely offline with no internet needed, zero tracking, zero ads, and zero data collection (internet is only used optionally to check GitHub Releases for updates).
+* **Full and partial screenshots:** Save lossless PNG or JPG in 5 shapes (rectangle, circle, ellipse, rounded, or freehand).
+* **Screen recording with real audio:** Full screen or custom area (`Free`, `1:1`, `9:16`, `16:9`) with system audio, optional mic, pause/resume, and touch indicators.
+* **Custom gestures:** Multi-finger swipes, long press, or draw your own shape with 1 to 4 fingers.
+* **Built-in gallery and 20 languages:** View, filter, multi-select, share, or delete captures inside the app, choose any save folder, and switch between 20 fully translated languages.
+
+## Setup
+1. Install and start **Shizuku** (or **Shizuku+**).
+2. Download the latest APK from **Releases** and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
+3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
+
+## Security & Verification
+* **VirusTotal (`v3.6.3`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/81bf91ed52dff502e0f1aee5142b439ea98393604e3e2d06cf6009478dddc985)
+* Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
+
+## Disclaimer
+ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author takes no responsibility or liability for how you use this app, for any data loss, account restrictions, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
+
+## License
+This project is open source and licensed under the **MIT License**. See [LICENSE](LICENSE) for full details.

@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">لقطة شاشة</string>
+    <string name="shortcut_partial">لقطة شاشة جزئية</string>
+    <string name="shortcut_record">تسجيل الشاشة</string>
+    <string name="shortcut_area_record">تسجيل جزء من الشاشة</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_gallery">المعرض</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">جاهز للالتقاط</string>
+    <string name="status_shizuku_off">شغّل Shizuku أولاً</string>
+    <string name="status_missing_perms">أذونات مطلوبة</string>
+    <string name="btn_permissions">الأذونات</string>
+    <string name="btn_fix">إصلاح</string>
+    <string name="btn_grant">منح</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">لقطة شاشة</string>
+    <string name="card_shot_sub">الشاشة الكاملة</string>
+    <string name="card_partial_title">لقطة شاشة جزئية</string>
+    <string name="card_partial_sub">تحديد المنطقة</string>
+    <string name="card_record_title">تسجيل الشاشة</string>
+    <string name="card_record_stop">إيقاف التسجيل</string>
+    <string name="card_area_record_title">تسجيل جزء من الشاشة</string>
+    <string name="card_area_record_sub">تحديد المنطقة</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">الوصول السريع</string>
+    <string name="quick_bar_title">الشريط السريع العائم</string>
+    <string name="quick_bar_sub">زر جانبي عائم للالتقاط والتسجيل الفوري</string>
+    <string name="quick_gesture_title">إيماءة سريعة</string>
+    <string name="btn_change">تغيير</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">النظام + الميكروفون</string>
+    <string name="audio_sys">مع الصوت</string>
+    <string name="audio_mic">الميكروفون فقط</string>
+    <string name="audio_none">صامت</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">معرض ShizuShot</string>
+    <string name="gallery_loading">جارٍ التحميل…</string>
+    <string name="gallery_open_folder">فتح المجلد</string>
+    <string name="gallery_filter_all">الكل</string>
+    <string name="gallery_filter_images">الصور</string>
+    <string name="gallery_filter_videos">الفيديوهات</string>
+    <string name="gallery_empty">لا توجد عناصر بعد</string>
+    <string name="gallery_items_count">%1$d عنصر · %2$s</string>
+    <string name="action_open">فتح</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_delete">حذف</string>
+    <string name="toast_deleted">تم الحذف من المعرض</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="sec_video_audio">تسجيل الشاشة والصوت</string>
+    <string name="sec_screenshot">لقطة الشاشة</string>
+    <string name="sec_gestures">الإيماءات المخصّصة</string>
+    <string name="sec_storage_system">التخزين والنظام</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">جودة التسجيل</string>
+    <string name="set_fps">معدل الإطارات (FPS)</string>
+    <string name="set_codec">تنسيق الفيديو</string>
+    <string name="set_sys_audio">تسجيل صوت النظام</string>
+    <string name="set_sys_audio_sub">يلتقط صوت الهاتف (الفيديوهات والتطبيقات)</string>
+    <string name="set_mic">تسجيل الميكروفون</string>
+    <string name="set_mic_sub">يسجّل صوتك أيضاً (اختياري)</string>
+    <string name="set_touches">إظهار لمسات الشاشة</string>
+    <string name="set_touches_sub">يعرض نقطة بيضاء مكان اللمس</string>
+    <string name="set_pre_dialog">تأكيد الصوت قبل التسجيل</string>
+    <string name="set_pre_dialog_sub">مفاتيح سريعة لصوت النظام والميكروفون قبل البدء</string>
+    <string name="set_screen_off">إيقاف التسجيل عند إطفاء الشاشة</string>
+
+    <string name="set_format">تنسيق الصورة</string>
+    <string name="set_preview_side">جهة بطاقة المعاينة</string>
+    <string name="set_floating_preview">بطاقة المعاينة العائمة</string>
+    <string name="set_floating_preview_sub">بطاقة سريعة للتعديل أو المشاركة أو الحذف</string>
+    <string name="set_hide_bars">إخفاء شريط الحالة والتنقل</string>
+    <string name="set_hide_bars_sub">يقص شريطَي النظام العلوي والسفلي تلقائياً</string>
+    <string name="set_shutter_sound">صوت التقاط لقطة الشاشة</string>
+
+    <string name="set_gesture_type">اختيار الإيماءة</string>
+    <string name="set_gesture_action">إجراء الإيماءة</string>
+
+    <string name="set_language">اللغة</string>
+    <string name="lang_system">لغة النظام الافتراضية</string>
+    <string name="set_save_folder">مجلد الحفظ</string>
+    <string name="set_setup">الأذونات وإعداد Shizuku</string>
+    <string name="set_setup_sub">التحقق من Shizuku والظهور فوق التطبيقات والصوت والبطارية</string>
+    <string name="set_reset_capture">إعادة ضبط إعدادات الالتقاط</string>
+    <string name="set_reset_capture_sub">يعيد الجودة والصوت والتنسيق والإيماءات إلى الإعدادات الافتراضية</string>
+    <string name="set_reset_app">إعادة ضبط التطبيق بالكامل</string>
+    <string name="set_reset_app_sub">يعيد ضبط جميع التفضيلات ويعيد تشغيل الجولة الترحيبية</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, أقصى توافق</string>
+    <string name="val_codec_hevc">H.265 (HEVC), ملفات أصغر حجماً</string>
+    <string name="val_fmt_png">PNG, جودة بدون فقدان</string>
+    <string name="val_fmt_jpg">JPG, حجم ملف أصغر</string>
+    <string name="val_side_right">الجهة اليمنى</string>
+    <string name="val_side_left">الجهة اليسرى</string>
+    <string name="val_off">متوقف</string>
+    <string name="val_off_tap">متوقف, انقر للتفعيل</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">متوقف</string>
+    <string name="g_3f_down">سحب لأسفل بـ 3 أصابع</string>
+    <string name="g_3f_right">سحب لليمين بـ 3 أصابع</string>
+    <string name="g_3f_right_rec">سحب لليمين بـ 3 أصابع (موصى به)</string>
+    <string name="g_3f_left">سحب لليسار بـ 3 أصابع</string>
+    <string name="g_3f_up">سحب لأعلى بـ 3 أصابع</string>
+    <string name="g_3f_hold">ضغط مطوّل بـ 3 أصابع</string>
+    <string name="g_4f_down">سحب لأسفل بـ 4 أصابع</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">حفظ</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_reset">إعادة ضبط</string>
+    <string name="btn_reset_all">إعادة ضبط الكل</string>
+    <string name="msg_reset_capture">هل تريد استعادة إعدادات الفيديو والصوت وتنسيق الصور والإيماءات إلى الإعدادات الافتراضية؟</string>
+    <string name="msg_reset_app">سيؤدي هذا إلى إعادة ضبط جميع التفضيلات ومجلد الحفظ والجولة الترحيبية (لن يتم حذف الصور ومقاطع الفيديو المحفوظة). هل تريد المتابعة؟</string>
+    <string name="toast_reset_capture">تمت استعادة إعدادات الالتقاط إلى الافتراضية</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">بدء تسجيل الشاشة؟</string>
+    <string name="pre_rec_desc">يسجّل كل ما يظهر على شاشتك، بما في ذلك التطبيقات المحمية.</string>
+    <string name="pre_rec_audio_header">مصادر الصوت</string>
+    <string name="pre_rec_start">بدء التسجيل</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">التقاط وتسجيل أي شاشة</string>
+    <string name="tour1_desc">لقطات شاشة كاملة أو جزئية وتسجيل شاشة مع صوت النظام, حتى على الشاشات المحمية والتصفح الخفي، دون الحاجة لصلاحيات الجذر (روت).</string>
+    <string name="tour2_title">تحكّم سريع من أي مكان</string>
+    <string name="tour2_desc">استخدم إيماءات متعددة الأصابع مخصّصة، أو الشريط السريع العائم، أو 4 مربعات مباشرة في الإعدادات السريعة.</string>
+    <string name="btn_next">التالي</string>
+    <string name="btn_continue_perms">المتابعة إلى الأذونات</string>
+    <string name="btn_skip_perms">تخطّي إلى الأذونات</string>
+    <string name="setup_title">إعداد الأذونات</string>
+    <string name="setup_sub">امنح الأذونات أدناه للاستفادة من جميع المزايا:</string>
+    <string name="setup_1_title">1. الاتصال بـ Shizuku</string>
+    <string name="setup_1_desc">مطلوب لالتقاط الشاشات المحمية والإيماءات المخصّصة</string>
+    <string name="setup_1_not_running">Shizuku لا يعمل, انقر لفتحه وتشغيله</string>
+    <string name="setup_2_title">2. الظهور فوق التطبيقات الأخرى</string>
+    <string name="setup_2_desc">لأداة التسجيل وبطاقة المعاينة والشريط السريع العائم</string>
+    <string name="setup_3_title">3. إذن الصوت</string>
+    <string name="setup_3_desc">لتسجيل صوت النظام والميكروفون الاختياري</string>
+    <string name="setup_4_title">4. الإشعارات</string>
+    <string name="setup_4_desc">لعناصر التحكّم بالتسجيل النشط والمشاركة/الحذف السريع</string>
+    <string name="setup_5_title">5. استثناء البطارية (موصى به)</string>
+    <string name="setup_5_desc">يمنع Android من إيقاف التسجيلات الطويلة</string>
+    <string name="btn_exempt">سماح</string>
+    <string name="btn_granted">✓ تم المنح</string>
+    <string name="btn_start_app">ابدأ باستخدام ShizuShot</string>
+    <string name="btn_replay_tour">إعادة عرض الجولة السريعة</string>
+
+    <!-- Widget -->
+    <string name="w_shot">لقطة</string>
+    <string name="w_partial">جزئية</string>
+    <string name="w_record">تسجيل</string>
+    <string name="w_area">منطقة</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">محظور من Android؟ انقر لدليل الفتح في 5 ثوانٍ</string>
+    <string name="restricted_title">إعدادات Android المقيّدة</string>
+    <string name="restricted_desc">نظراً لتثبيت ملف APK هذا مباشرة من متصفح أو تطبيق ملفات، يحظر Android 13+ مؤقتاً خيار «الظهور فوق التطبيقات الأخرى». افتحه مرة واحدة خلال 5 ثوانٍ:\n\n1. انقر على «فتح معلومات التطبيق» أدناه\n2. انقر على النقاط الثلاث (⋮) في الزاوية العلوية\n3. انقر على «السماح بالإعدادات المقيّدة»، ثم عُد وفعّل المفتاح.\n\nنصيحة: التثبيت عبر Obtainium أو مثبّت Shizuku يتجنب هذا الحظر ويفعّل التحديثات التلقائية.</string>
+    <string name="restricted_btn_app_info">فتح معلومات التطبيق (⋮)</string>
+    <string name="restricted_btn_overlay">إعدادات الظهور فوق التطبيقات</string>
+    <string name="restricted_anim_app_info">معلومات التطبيق</string>
+    <string name="restricted_anim_allow">السماح بالإعدادات المقيّدة</string>
+    <string name="restricted_anim_overlay">الظهور فوق التطبيقات الأخرى</string>
+    <string name="hover_close">إخفاء</string>
+    <string name="hover_pos_title">موضع الشريط العائم</string>
+    <string name="hover_pos_right">يمين</string>
+    <string name="hover_pos_left">يسار</string>
+    <string name="hover_pos_top">أعلى</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">التقط لقطات شاشة وسجّل شاشتك في التطبيقات التي تمنع الالتقاط باستخدام Shizuku، دون روت.</string>
+    <string name="set_check_updates">التحقق من التحديثات</string>
+    <string name="set_check_updates_sub">يتحقق تلقائياً من إصدارات GitHub للنسخ الأحدث</string>
+    <string name="update_checking">جارٍ التحقق من التحديثات…</string>
+    <string name="update_up_to_date">ShizuShot الإصدار v%1$s محدّث</string>
+    <string name="update_check_failed">تعذّر التحقق من التحديثات</string>
+    <string name="update_repo_private_or_unavailable">سيتم اكتشاف التحديثات تلقائياً بمجرد جعل مستودع GitHub عاماً</string>
+    <string name="update_available_title">يتوفر تحديث (%1$s)</string>
+    <string name="update_available_msg">المثبّت: %1$s  →  الجديد: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">إصلاحات للأخطاء وتحسينات.</string>
+    <string name="update_btn_now">التحديث الآن</string>
+    <string name="update_btn_skip">تخطّي الإصدار</string>
+    <string name="update_btn_later">لاحقاً</string>
+    <string name="update_downloading_title">جارٍ تنزيل التحديث</string>
+    <string name="update_downloading">جارٍ التحضير للتنزيل…</string>
+    <string name="update_download_failed">فشل التنزيل. حاول مرة أخرى لاحقاً.</string>
+    <string name="update_grant_install_perm">اسمح لـ ShizuShot بتثبيت التحديثات، ثم انقر على «تحديث» مجدداً</string>
+
+    <!-- About section -->
+    <string name="sec_about">حول · Y8765</string>
+    <string name="about_github_title">مستودع GitHub (Y8765)</string>
+    <string name="about_github_sub">الشيفرة المصدرية والإصدارات والتوثيق · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">الإبلاغ عن خطأ / اقتراح ميزة</string>
+    <string name="about_issues_sub">فتح مشكلة (Issue) على GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">إيماءة مرسومة مخصّصة</string>
+    <string name="btn_draw_gesture">رسم إيماءة</string>
+    <string name="custom_gesture_title">تسجيل إيماءة مخصّصة</string>
+    <string name="custom_gesture_sub">اختر عدد الأصابع وارسم شكلاً على الشاشة (دائرة، خط مائل، V، L، إلخ)</string>
+    <string name="custom_gesture_fingers_label">عدد الأصابع</string>
+    <string name="custom_gesture_clear">مسح</string>
+    <string name="custom_gesture_save">حفظ الإيماءة</string>
+    <string name="custom_gesture_too_short">ارسم شكلاً أوضح على الشاشة</string>
+    <string name="custom_gesture_saved">تم حفظ الإيماءة المخصّصة وتفعيلها!</string>
+    <string name="custom_gesture_hint">ارسم الشكل المطلوب هنا</string>
+    <string name="shape_rect">مستطيل</string>
+    <string name="shape_circle">دائرة</string>
+    <string name="shape_ellipse">بيضوي</string>
+    <string name="shape_rounded">مستطيل دائري الزوايا</string>
+    <string name="shape_free">رسم حر</string>
+    <string name="crop_too_small">حدّد منطقة أكبر</string>
+    <string name="action_open_with">فتح باستخدام</string>
+    <string name="err_no_app_open">لم يتم العثور على تطبيق لفتح هذا الملف</string>
+    <string name="sel_select_all">تحديد الكل</string>
+    <string name="sel_unselect_all">إلغاء تحديد الكل</string>
+    <string name="sel_delete_confirm">حذف %1$d عناصر محدّدة؟</string>
+    <string name="sel_deleted_count">تم حذف %1$d عناصر</string>
+    <string name="dlg_reset_capture_title">إعادة ضبط إعدادات الالتقاط والتسجيل</string>
+    <string name="dlg_reset_capture_msg">هل تريد استعادة إعدادات الفيديو والصوت وتنسيق الصور والإيماءات إلى الإعدادات الافتراضية؟</string>
+    <string name="dlg_reset_capture_done">تمت إعادة ضبط إعدادات الالتقاط والتسجيل إلى الافتراضية</string>
+    <string name="dlg_reset_btn">إعادة ضبط</string>
+    <string name="dlg_reset_all_title">إعادة ضبط التطبيق بالكامل</string>
+    <string name="dlg_reset_all_msg">يعيد هذا ضبط جميع الإعدادات ومجلد الحفظ والجولة الترحيبية (لن يتم حذف الصور ومقاطع الفيديو المحفوظة). هل تريد المتابعة؟</string>
+    <string name="dlg_reset_all_btn">إعادة ضبط الكل</string>
+    <string name="dlg_custom_folder_title">اسم المجلد المخصّص</string>
+    <string name="toast_need_overlay">إذن الظهور فوق التطبيقات الأخرى مطلوب</string>
+    <string name="toast_start_shizuku_first">شغّل Shizuku أولاً</string>
+    <string name="act_off">متوقف</string>
+    <string name="act_full_shot">لقطة شاشة كاملة</string>
+    <string name="act_partial_shot">لقطة شاشة جزئية</string>
+    <string name="act_full_rec">تسجيل الشاشة</string>
+    <string name="act_partial_rec">تسجيل جزء من الشاشة</string>
+    <string name="dlg_gesture_action_title">إجراء الإيماءة</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (أقصى حدّة)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (موصى به)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (متوسط)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (خفيف)</string>
+    <string name="dlg_codec_h264">H.264 (أقصى توافق)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (ملفات أصغر)</string>
+    <string name="dlg_fps_30">30 FPS (الحد الأقصى)</string>
+    <string name="dlg_fps_24">24 FPS (موصى به، سلس ومستقر)</string>
+    <string name="dlg_fps_20">20 FPS (موفر للبطارية)</string>
+    <string name="dlg_fps_15">15 FPS (خفيف جداً)</string>
+    <string name="dlg_fmt_png">PNG (بدون فقدان، موصى به)</string>
+    <string name="dlg_fmt_jpg">JPG (حجم ملف أصغر)</string>
+    <string name="dlg_side_right">الجهة اليمنى (الافتراضي)</string>
+    <string name="dlg_side_left">الجهة اليسرى</string>
+</resources>

@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">Captura de tela</string>
+    <string name="shortcut_partial">Captura parcial</string>
+    <string name="shortcut_record">Gravar tela</string>
+    <string name="shortcut_area_record">Gravação parcial</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Início</string>
+    <string name="nav_gallery">Galeria</string>
+    <string name="nav_settings">Configurações</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">Pronto para capturar</string>
+    <string name="status_shizuku_off">Inicie o Shizuku primeiro</string>
+    <string name="status_missing_perms">Permissões necessárias</string>
+    <string name="btn_permissions">Permissões</string>
+    <string name="btn_fix">Corrigir</string>
+    <string name="btn_grant">Conceder</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">Captura de tela</string>
+    <string name="card_shot_sub">Tela inteira</string>
+    <string name="card_partial_title">Captura parcial</string>
+    <string name="card_partial_sub">Selecionar área</string>
+    <string name="card_record_title">Gravar tela</string>
+    <string name="card_record_stop">Parar gravação</string>
+    <string name="card_area_record_title">Gravação parcial</string>
+    <string name="card_area_record_sub">Selecionar área</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">Acesso rápido</string>
+    <string name="quick_bar_title">Barra rápida flutuante</string>
+    <string name="quick_bar_sub">Botão lateral flutuante para captura e gravação instantâneas</string>
+    <string name="quick_gesture_title">Gesto rápido</string>
+    <string name="btn_change">Alterar</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">Sistema + Microfone</string>
+    <string name="audio_sys">Com áudio</string>
+    <string name="audio_mic">Apenas microfone</string>
+    <string name="audio_none">Sem som</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">Galeria ShizuShot</string>
+    <string name="gallery_loading">Carregando…</string>
+    <string name="gallery_open_folder">Abrir pasta</string>
+    <string name="gallery_filter_all">Tudo</string>
+    <string name="gallery_filter_images">Fotos</string>
+    <string name="gallery_filter_videos">Vídeos</string>
+    <string name="gallery_empty">Nenhum item ainda</string>
+    <string name="gallery_items_count">%1$d itens · %2$s</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_delete">Excluir</string>
+    <string name="toast_deleted">Excluído da galeria</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">Configurações</string>
+    <string name="sec_video_audio">Gravação de tela &amp; Áudio</string>
+    <string name="sec_screenshot">Captura de tela</string>
+    <string name="sec_gestures">Gestos personalizados</string>
+    <string name="sec_storage_system">Armazenamento &amp; Sistema</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">Qualidade de gravação</string>
+    <string name="set_fps">Taxa de quadros (FPS)</string>
+    <string name="set_codec">Formato de vídeo</string>
+    <string name="set_sys_audio">Gravar áudio do sistema</string>
+    <string name="set_sys_audio_sub">Captura o áudio do celular (vídeos e apps)</string>
+    <string name="set_mic">Gravar microfone</string>
+    <string name="set_mic_sub">Também grava sua voz (opcional)</string>
+    <string name="set_touches">Mostrar toques na tela</string>
+    <string name="set_touches_sub">Exibe um ponto branco onde você toca</string>
+    <string name="set_pre_dialog">Perguntar áudio antes de gravar</string>
+    <string name="set_pre_dialog_sub">Alternador rápido de áudio do sistema e microfone antes de iniciar</string>
+    <string name="set_screen_off">Parar gravação ao desligar a tela</string>
+
+    <string name="set_format">Formato de imagem</string>
+    <string name="set_preview_side">Lado do cartão de prévia</string>
+    <string name="set_floating_preview">Cartão de prévia flutuante</string>
+    <string name="set_floating_preview_sub">Cartão rápido para editar, compartilhar ou excluir</string>
+    <string name="set_hide_bars">Ocultar barras de status e navegação</string>
+    <string name="set_hide_bars_sub">Recorta automaticamente as barras superior e inferior do sistema</string>
+    <string name="set_shutter_sound">Som do obturador da captura</string>
+
+    <string name="set_gesture_type">Escolher gesto</string>
+    <string name="set_gesture_action">Ação do gesto</string>
+
+    <string name="set_language">Idioma</string>
+    <string name="lang_system">Padrão do sistema</string>
+    <string name="set_save_folder">Pasta de salvamento</string>
+    <string name="set_setup">Permissões &amp; Configuração do Shizuku</string>
+    <string name="set_setup_sub">Verificar Shizuku, sobreposição, áudio e bateria</string>
+    <string name="set_reset_capture">Redefinir padrões de captura</string>
+    <string name="set_reset_capture_sub">Restaura qualidade, áudio, formato e gestos para os padrões</string>
+    <string name="set_reset_app">Redefinição completa do app</string>
+    <string name="set_reset_app_sub">Redefine todas as preferências e reinicia o tour de boas-vindas</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, Compatibilidade máxima</string>
+    <string name="val_codec_hevc">H.265 (HEVC), Arquivos menores</string>
+    <string name="val_fmt_png">PNG, Qualidade sem perdas</string>
+    <string name="val_fmt_jpg">JPG, Tamanho de arquivo menor</string>
+    <string name="val_side_right">Lado direito</string>
+    <string name="val_side_left">Lado esquerdo</string>
+    <string name="val_off">Desativado</string>
+    <string name="val_off_tap">Desativado, toque para ativar</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">Desativado</string>
+    <string name="g_3f_down">Deslizar 3 dedos para baixo</string>
+    <string name="g_3f_right">Deslizar 3 dedos para a direita</string>
+    <string name="g_3f_right_rec">Deslizar 3 dedos para a direita (Recomendado)</string>
+    <string name="g_3f_left">Deslizar 3 dedos para a esquerda</string>
+    <string name="g_3f_up">Deslizar 3 dedos para cima</string>
+    <string name="g_3f_hold">Pressionar e segurar com 3 dedos</string>
+    <string name="g_4f_down">Deslizar 4 dedos para baixo</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">Salvar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_reset">Redefinir</string>
+    <string name="btn_reset_all">Redefinir tudo</string>
+    <string name="msg_reset_capture">Restaurar as configurações de vídeo, áudio, formato de imagem e gestos para os padrões?</string>
+    <string name="msg_reset_app">Isso redefinirá todas as preferências, a pasta de salvamento e o tour de boas-vindas (fotos e vídeos salvos NÃO serão excluídos). Continuar?</string>
+    <string name="toast_reset_capture">Configurações de captura restauradas para os padrões</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">Iniciar gravação de tela?</string>
+    <string name="pre_rec_desc">Grava tudo o que aparece na sua tela, incluindo aplicativos protegidos.</string>
+    <string name="pre_rec_audio_header">Fontes de áudio</string>
+    <string name="pre_rec_start">Iniciar gravação</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">Capture e grave qualquer tela</string>
+    <string name="tour1_desc">Capturas de tela completas ou parciais e gravação com áudio do sistema, mesmo em telas protegidas e navegação anônima, sem root.</string>
+    <string name="tour2_title">Controle rápido de qualquer lugar</string>
+    <string name="tour2_desc">Use gestos multitoque personalizados, a barra rápida flutuante ou 4 blocos diretos nas Configurações rápidas.</string>
+    <string name="btn_next">Próximo</string>
+    <string name="btn_continue_perms">Continuar para permissões</string>
+    <string name="btn_skip_perms">Pular para permissões</string>
+    <string name="setup_title">Configuração de permissões</string>
+    <string name="setup_sub">Conceda as permissões abaixo para ter todos os recursos:</string>
+    <string name="setup_1_title">1. Conexão Shizuku</string>
+    <string name="setup_1_desc">Necessário para captura em telas protegidas e gestos personalizados</string>
+    <string name="setup_1_not_running">O Shizuku não está em execução, toque para abrir e iniciar</string>
+    <string name="setup_2_title">2. Sobrepor a outros apps</string>
+    <string name="setup_2_desc">Para a cápsula de gravação, cartão de prévia e barra rápida flutuante</string>
+    <string name="setup_3_title">3. Permissão de áudio</string>
+    <string name="setup_3_desc">Para áudio do sistema e gravação opcional do microfone</string>
+    <string name="setup_4_title">4. Notificações</string>
+    <string name="setup_4_desc">Para controles de gravação ativa e compartilhamento/exclusão rápida</string>
+    <string name="setup_5_title">5. Isenção de bateria (Recomendado)</string>
+    <string name="setup_5_desc">Impede que o Android interrompa gravações longas</string>
+    <string name="btn_exempt">Permitir</string>
+    <string name="btn_granted">✓ Concedida</string>
+    <string name="btn_start_app">Começar a usar o ShizuShot</string>
+    <string name="btn_replay_tour">Rever tour rápido</string>
+
+    <!-- Widget -->
+    <string name="w_shot">Captura</string>
+    <string name="w_partial">Parcial</string>
+    <string name="w_record">Gravar</string>
+    <string name="w_area">Área</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Bloqueado pelo Android? Toque para o guia de 5 segundos</string>
+    <string name="restricted_title">Configurações restritas do Android</string>
+    <string name="restricted_desc">Como este APK foi instalado diretamente de um navegador ou gerenciador de arquivos, o Android 13+ bloqueia temporariamente “Sobrepor a outros apps”. Desbloqueie uma única vez em 5 segundos:\n\n1. Toque em “Abrir info do app” abaixo\n2. Toque nos 3 pontos (⋮) no canto superior\n3. Toque em “Permitir configurações restritas”, depois volte e ative a chave.\n\nDica: instalar pelo Obtainium ou por um instalador do Shizuku evita esse bloqueio e ativa atualizações automáticas.</string>
+    <string name="restricted_btn_app_info">Abrir info do app (⋮)</string>
+    <string name="restricted_btn_overlay">Configurações de sobreposição</string>
+    <string name="restricted_anim_app_info">Informações do app</string>
+    <string name="restricted_anim_allow">Permitir configurações restritas</string>
+    <string name="restricted_anim_overlay">Sobrepor a outros apps</string>
+    <string name="hover_close">Ocultar</string>
+    <string name="hover_pos_title">Posição da barra flutuante</string>
+    <string name="hover_pos_right">Direita</string>
+    <string name="hover_pos_left">Esquerda</string>
+    <string name="hover_pos_top">Topo</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Faça capturas de tela e grave sua tela em apps que bloqueiam a captura usando o Shizuku, sem root.</string>
+    <string name="set_check_updates">Verificar atualizações</string>
+    <string name="set_check_updates_sub">Verifica automaticamente no GitHub Releases se há versões mais recentes</string>
+    <string name="update_checking">Verificando atualizações…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s está atualizado</string>
+    <string name="update_check_failed">Não foi possível verificar atualizações</string>
+    <string name="update_repo_private_or_unavailable">As atualizações serão detectadas automaticamente assim que o repositório do GitHub ficar público</string>
+    <string name="update_available_title">Atualização disponível (%1$s)</string>
+    <string name="update_available_msg">Instalada: %1$s  →  Nova: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">Correções de bugs e melhorias.</string>
+    <string name="update_btn_now">Atualizar agora</string>
+    <string name="update_btn_skip">Pular versão</string>
+    <string name="update_btn_later">Mais tarde</string>
+    <string name="update_downloading_title">Baixando atualização</string>
+    <string name="update_downloading">Preparando download…</string>
+    <string name="update_download_failed">Falha no download. Tente novamente mais tarde.</string>
+    <string name="update_grant_install_perm">Permita que o ShizuShot instale atualizações e toque em Atualizar novamente</string>
+
+    <!-- About section -->
+    <string name="sec_about">Sobre · Y8765</string>
+    <string name="about_github_title">Repositório GitHub (Y8765)</string>
+    <string name="about_github_sub">Código-fonte, lançamentos e documentação · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">Relatar bug / Sugerir recurso</string>
+    <string name="about_issues_sub">Abrir uma issue no GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">Gesto desenhado personalizado</string>
+    <string name="btn_draw_gesture">Desenhar gesto</string>
+    <string name="custom_gesture_title">Gravar gesto personalizado</string>
+    <string name="custom_gesture_sub">Escolha a quantidade de dedos e desenhe uma forma na tela (círculo, diagonal, V, L, etc.)</string>
+    <string name="custom_gesture_fingers_label">Quantidade de dedos</string>
+    <string name="custom_gesture_clear">Limpar</string>
+    <string name="custom_gesture_save">Salvar gesto</string>
+    <string name="custom_gesture_too_short">Desenhe uma forma mais nítida na tela</string>
+    <string name="custom_gesture_saved">Gesto personalizado salvo e ativado!</string>
+    <string name="custom_gesture_hint">Desenhe aqui a forma desejada</string>
+    <string name="shape_rect">Retângulo</string>
+    <string name="shape_circle">Círculo</string>
+    <string name="shape_ellipse">Elipse</string>
+    <string name="shape_rounded">Arredondado</string>
+    <string name="shape_free">Mão livre</string>
+    <string name="crop_too_small">Selecione uma área maior</string>
+    <string name="action_open_with">Abrir com</string>
+    <string name="err_no_app_open">Nenhum app encontrado para abrir este arquivo</string>
+    <string name="sel_select_all">Selecionar tudo</string>
+    <string name="sel_unselect_all">Desmarcar tudo</string>
+    <string name="sel_delete_confirm">Excluir %1$d itens selecionados?</string>
+    <string name="sel_deleted_count">%1$d itens excluídos</string>
+    <string name="dlg_reset_capture_title">Redefinir configurações de captura e gravação</string>
+    <string name="dlg_reset_capture_msg">Restaurar as configurações de vídeo, áudio, formato de imagem e gestos para os padrões?</string>
+    <string name="dlg_reset_capture_done">Configurações de captura e gravação redefinidas</string>
+    <string name="dlg_reset_btn">Redefinir</string>
+    <string name="dlg_reset_all_title">Redefinição completa do app</string>
+    <string name="dlg_reset_all_msg">Isso redefine todas as configurações, a pasta de salvamento e o tour de boas-vindas (fotos e vídeos salvos não serão excluídos). Continuar?</string>
+    <string name="dlg_reset_all_btn">Redefinir tudo</string>
+    <string name="dlg_custom_folder_title">Nome da pasta personalizada</string>
+    <string name="toast_need_overlay">É necessária a permissão de sobrepor a outros apps</string>
+    <string name="toast_start_shizuku_first">Inicie o Shizuku primeiro</string>
+    <string name="act_off">Desativado</string>
+    <string name="act_full_shot">Captura de tela inteira</string>
+    <string name="act_partial_shot">Captura parcial</string>
+    <string name="act_full_rec">Gravação de tela</string>
+    <string name="act_partial_rec">Gravação parcial de tela</string>
+    <string name="dlg_gesture_action_title">Ação do gesto</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (Nitidez máxima)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (Recomendado)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (Médio)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (Leve)</string>
+    <string name="dlg_codec_h264">H.264 (Compatibilidade máxima)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (Arquivos menores)</string>
+    <string name="dlg_fps_30">30 FPS (Máximo)</string>
+    <string name="dlg_fps_24">24 FPS (Recomendado, fluido e estável)</string>
+    <string name="dlg_fps_20">20 FPS (Economia de bateria)</string>
+    <string name="dlg_fps_15">15 FPS (Muito leve)</string>
+    <string name="dlg_fmt_png">PNG (Sem perdas, recomendado)</string>
+    <string name="dlg_fmt_jpg">JPG (Tamanho de arquivo menor)</string>
+    <string name="dlg_side_right">Lado direito (Padrão)</string>
+    <string name="dlg_side_left">Lado esquerdo</string>
+</resources>

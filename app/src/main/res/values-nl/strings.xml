@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">Schermafbeelding</string>
+    <string name="shortcut_partial">Gedeeltelijke schermafbeelding</string>
+    <string name="shortcut_record">Schermopname</string>
+    <string name="shortcut_area_record">Gedeeltelijke schermopname</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Home</string>
+    <string name="nav_gallery">Galerij</string>
+    <string name="nav_settings">Instellingen</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">Klaar voor opname</string>
+    <string name="status_shizuku_off">Start eerst Shizuku</string>
+    <string name="status_missing_perms">Machtigingen vereist</string>
+    <string name="btn_permissions">Machtigingen</string>
+    <string name="btn_fix">Oplossen</string>
+    <string name="btn_grant">Toestaan</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">Schermafbeelding</string>
+    <string name="card_shot_sub">Volledig scherm</string>
+    <string name="card_partial_title">Deelschermafbeelding</string>
+    <string name="card_partial_sub">Gebied selecteren</string>
+    <string name="card_record_title">Schermopname</string>
+    <string name="card_record_stop">Opname stoppen</string>
+    <string name="card_area_record_title">Deelschermopname</string>
+    <string name="card_area_record_sub">Gebied selecteren</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">Snelle toegang</string>
+    <string name="quick_bar_title">Zwevende snelle balk</string>
+    <string name="quick_bar_sub">Zwevende zijknop om direct vast te leggen en op te nemen</string>
+    <string name="quick_gesture_title">Snel gebaar</string>
+    <string name="btn_change">Wijzigen</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">Systeem + microfoon</string>
+    <string name="audio_sys">Met audio</string>
+    <string name="audio_mic">Alleen microfoon</string>
+    <string name="audio_none">Gedempt</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">ShizuShot-galerij</string>
+    <string name="gallery_loading">Laden…</string>
+    <string name="gallery_open_folder">Map openen</string>
+    <string name="gallery_filter_all">Alles</string>
+    <string name="gallery_filter_images">Foto\&#39;s</string>
+    <string name="gallery_filter_videos">Video\&#39;s</string>
+    <string name="gallery_empty">Nog geen items</string>
+    <string name="gallery_items_count">%1$d items · %2$s</string>
+    <string name="action_open">Openen</string>
+    <string name="action_share">Delen</string>
+    <string name="action_delete">Verwijderen</string>
+    <string name="toast_deleted">Verwijderd uit galerij</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">Instellingen</string>
+    <string name="sec_video_audio">Schermopname &amp; audio</string>
+    <string name="sec_screenshot">Schermafbeelding</string>
+    <string name="sec_gestures">Aangepaste gebaren</string>
+    <string name="sec_storage_system">Opslag &amp; systeem</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">Opnamekwaliteit</string>
+    <string name="set_fps">Beeldsnelheid (FPS)</string>
+    <string name="set_codec">Videoformaat</string>
+    <string name="set_sys_audio">Systeemaudio opnemen</string>
+    <string name="set_sys_audio_sub">Neemt telefoonaudio op (video\&#39;s &amp; apps)</string>
+    <string name="set_mic">Microfoon opnemen</string>
+    <string name="set_mic_sub">Neemt ook je stem op (optioneel)</string>
+    <string name="set_touches">Aanrakingen tonen</string>
+    <string name="set_touches_sub">Toont een witte stip waar je het scherm aanraakt</string>
+    <string name="set_pre_dialog">Audiokeuze vóór opname</string>
+    <string name="set_pre_dialog_sub">Snelle schakelaar voor systeemaudio &amp; microfoon vóór het starten</string>
+    <string name="set_screen_off">Opname stoppen bij scherm uit</string>
+
+    <string name="set_format">Afbeeldingsformaat</string>
+    <string name="set_preview_side">Zijde van voorvertoning</string>
+    <string name="set_floating_preview">Zwevende voorvertoningskaart</string>
+    <string name="set_floating_preview_sub">Snelle kaart om te bewerken, delen of verwijderen</string>
+    <string name="set_hide_bars">Status- &amp; navigatiebalk verbergen</string>
+    <string name="set_hide_bars_sub">Snijdt automatisch boven- en onderbalken van het systeem bij</string>
+    <string name="set_shutter_sound">Sluitergeluid bij schermafbeelding</string>
+
+    <string name="set_gesture_type">Gebaar kiezen</string>
+    <string name="set_gesture_action">Actie voor gebaar</string>
+
+    <string name="set_language">Taal</string>
+    <string name="lang_system">Systeemstandaard</string>
+    <string name="set_save_folder">Opslagmap</string>
+    <string name="set_setup">Machtigingen &amp; Shizuku-configuratie</string>
+    <string name="set_setup_sub">Controleer Shizuku, overlay, audio &amp; batterij</string>
+    <string name="set_reset_capture">Opname-instellingen resetten</string>
+    <string name="set_reset_capture_sub">Herstelt kwaliteit, audio, formaat &amp; gebaren naar standaard</string>
+    <string name="set_reset_app">App volledig resetten</string>
+    <string name="set_reset_app_sub">Reset alle voorkeuren en start de rondleiding opnieuw</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, maximale compatibiliteit</string>
+    <string name="val_codec_hevc">H.265 (HEVC), kleinere bestanden</string>
+    <string name="val_fmt_png">PNG, verliesvrije kwaliteit</string>
+    <string name="val_fmt_jpg">JPG, kleiner bestandsformaat</string>
+    <string name="val_side_right">Rechterkant</string>
+    <string name="val_side_left">Linkerkant</string>
+    <string name="val_off">Uit</string>
+    <string name="val_off_tap">Uit, tik om in te schakelen</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">Uit</string>
+    <string name="g_3f_down">Met 3 vingers omlaag vegen</string>
+    <string name="g_3f_right">Met 3 vingers naar rechts vegen</string>
+    <string name="g_3f_right_rec">Met 3 vingers naar rechts vegen (aanbevolen)</string>
+    <string name="g_3f_left">Met 3 vingers naar links vegen</string>
+    <string name="g_3f_up">Met 3 vingers omhoog vegen</string>
+    <string name="g_3f_hold">Lang indrukken met 3 vingers</string>
+    <string name="g_4f_down">Met 4 vingers omlaag vegen</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">Opslaan</string>
+    <string name="btn_cancel">Annuleren</string>
+    <string name="btn_reset">Resetten</string>
+    <string name="btn_reset_all">Alles resetten</string>
+    <string name="msg_reset_capture">Video-, audio-, afbeeldingsformaat- en gebaarinstellingen herstellen naar standaard?</string>
+    <string name="msg_reset_app">Hiermee worden alle voorkeuren, de opslagmap en de welkomstrondleiding gereset (opgeslagen foto\&#39;s en video\&#39;s worden NIET verwijderd). Doorgaan?</string>
+    <string name="toast_reset_capture">Opname-instellingen hersteld naar standaard</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">Schermopname starten?</string>
+    <string name="pre_rec_desc">Neemt alles op wat op je scherm wordt weergegeven, inclusief beveiligde apps.</string>
+    <string name="pre_rec_audio_header">Audiobronnen</string>
+    <string name="pre_rec_start">Opname starten</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">Elk scherm vastleggen &amp; opnemen</string>
+    <string name="tour1_desc">Volledige of gedeeltelijke schermafbeeldingen en schermopnamen met systeemaudio, zelfs op beveiligde en incognitoschermen, zonder root.</string>
+    <string name="tour2_title">Snelle bediening vanaf elke plek</string>
+    <string name="tour2_desc">Gebruik aangepaste gebaren met meerdere vingers, de zwevende snelle balk of 4 tegels in Snelle instellingen.</string>
+    <string name="btn_next">Volgende</string>
+    <string name="btn_continue_perms">Doorgaan naar machtigingen</string>
+    <string name="btn_skip_perms">Overslaan naar machtigingen</string>
+    <string name="setup_title">Machtigingen instellen</string>
+    <string name="setup_sub">Verleen de onderstaande machtigingen voor volledige werking:</string>
+    <string name="setup_1_title">1. Shizuku-verbinding</string>
+    <string name="setup_1_desc">Vereist voor beveiligde schermopnames &amp; aangepaste gebaren</string>
+    <string name="setup_1_not_running">Shizuku wordt niet uitgevoerd, tik om te openen en te starten</string>
+    <string name="setup_2_title">2. Weergeven boven andere apps</string>
+    <string name="setup_2_desc">Voor opnamecapsule, voorvertoningskaart &amp; zwevende snelle balk</string>
+    <string name="setup_3_title">3. Audiomachtiging</string>
+    <string name="setup_3_desc">Voor systeemaudio en optionele microfoonopname</string>
+    <string name="setup_4_title">4. Meldingen</string>
+    <string name="setup_4_desc">Voor actieve opnamebediening &amp; snel delen/verwijderen</string>
+    <string name="setup_5_title">5. Batterij-uitzondering (aanbevolen)</string>
+    <string name="setup_5_desc">Voorkomt dat Android lange opnames stopt</string>
+    <string name="btn_exempt">Toestaan</string>
+    <string name="btn_granted">✓ Toegestaan</string>
+    <string name="btn_start_app">ShizuShot gebruiken</string>
+    <string name="btn_replay_tour">Rondleiding opnieuw bekijken</string>
+
+    <!-- Widget -->
+    <string name="w_shot">Opname</string>
+    <string name="w_partial">Deel</string>
+    <string name="w_record">Video</string>
+    <string name="w_area">Gebied</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Geblokkeerd door Android? Tik voor gids van 5 seconden</string>
+    <string name="restricted_title">Beperkte instellingen van Android</string>
+    <string name="restricted_desc">Omdat deze APK rechtstreeks vanuit een browser of bestandsbeheerder is geïnstalleerd, blokkeert Android 13+ tijdelijk \"Weergeven boven andere apps\". Ontgrendel dit eenmalig in 5 seconden:\n\n1. Tik hieronder op \"App-info openen\"\n2. Tik op de 3 stippen (⋮) rechtsboven\n3. Tik op \"Beperkte instellingen toestaan\", keer terug en zet de schakelaar aan.\n\nTip: installeren via Obtainium of een Shizuku-installer voorkomt deze blokkade en schakelt automatische updates in.</string>
+    <string name="restricted_btn_app_info">App-info openen (⋮)</string>
+    <string name="restricted_btn_overlay">Overlay-instellingen</string>
+    <string name="restricted_anim_app_info">App-info</string>
+    <string name="restricted_anim_allow">Beperkte instellingen toestaan</string>
+    <string name="restricted_anim_overlay">Weergeven boven andere apps</string>
+    <string name="hover_close">Verbergen</string>
+    <string name="hover_pos_title">Positie zwevende balk</string>
+    <string name="hover_pos_right">Rechts</string>
+    <string name="hover_pos_left">Links</string>
+    <string name="hover_pos_top">Boven</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Maak schermafbeeldingen en schermopnames in apps die vastleggen blokkeren via Shizuku, zonder root.</string>
+    <string name="set_check_updates">Controleren op updates</string>
+    <string name="set_check_updates_sub">Controleert automatisch GitHub Releases op nieuwere versies</string>
+    <string name="update_checking">Controleren op updates…</string>
+    <string name="update_up_to_date">ShizuShot v%1$s is up-to-date</string>
+    <string name="update_check_failed">Kan niet controleren op updates</string>
+    <string name="update_repo_private_or_unavailable">Updates worden automatisch gedetecteerd zodra de GitHub-repo openbaar is</string>
+    <string name="update_available_title">Update beschikbaar (%1$s)</string>
+    <string name="update_available_msg">Geïnstalleerd: %1$s  →  Nieuw: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">Bugfixes en verbeteringen.</string>
+    <string name="update_btn_now">Nu bijwerken</string>
+    <string name="update_btn_skip">Versie overslaan</string>
+    <string name="update_btn_later">Later</string>
+    <string name="update_downloading_title">Update downloaden</string>
+    <string name="update_downloading">Download voorbereiden…</string>
+    <string name="update_download_failed">Download mislukt. Probeer het later opnieuw.</string>
+    <string name="update_grant_install_perm">Sta ShizuShot toe updates te installeren en tik daarna opnieuw op Bijwerken</string>
+
+    <!-- About section -->
+    <string name="sec_about">Over · Y8765</string>
+    <string name="about_github_title">GitHub-repository (Y8765)</string>
+    <string name="about_github_sub">Broncode, releases &amp; documentatie · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">Bug melden / functie voorstellen</string>
+    <string name="about_issues_sub">Een issue openen op GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">Zelf getekend gebaar</string>
+    <string name="btn_draw_gesture">Gebaar tekenen</string>
+    <string name="custom_gesture_title">Aangepast gebaar opnemen</string>
+    <string name="custom_gesture_sub">Kies het aantal vingers en teken een vorm op het scherm (cirkel, diagonaal, V, L, enz.)</string>
+    <string name="custom_gesture_fingers_label">Aantal vingers</string>
+    <string name="custom_gesture_clear">Wissen</string>
+    <string name="custom_gesture_save">Gebaar opslaan</string>
+    <string name="custom_gesture_too_short">Teken een duidelijkere vorm op het scherm</string>
+    <string name="custom_gesture_saved">Aangepast gebaar opgeslagen en ingeschakeld!</string>
+    <string name="custom_gesture_hint">Teken hier de gewenste vorm</string>
+    <string name="shape_rect">Rechthoek</string>
+    <string name="shape_circle">Cirkel</string>
+    <string name="shape_ellipse">Ovaal</string>
+    <string name="shape_rounded">Afgerond</string>
+    <string name="shape_free">Vrije vorm</string>
+    <string name="crop_too_small">Selecteer een groter gebied</string>
+    <string name="action_open_with">Openen met</string>
+    <string name="err_no_app_open">Geen app gevonden om dit bestand te openen</string>
+    <string name="sel_select_all">Alles selecteren</string>
+    <string name="sel_unselect_all">Alles deselecteren</string>
+    <string name="sel_delete_confirm">%1$d geselecteerde items verwijderen?</string>
+    <string name="sel_deleted_count">%1$d items verwijderd</string>
+    <string name="dlg_reset_capture_title">Vastleg- &amp; opname-instellingen resetten</string>
+    <string name="dlg_reset_capture_msg">Video-, audio-, afbeeldingsformaat- en gebaarinstellingen herstellen naar standaard?</string>
+    <string name="dlg_reset_capture_done">Vastleg- &amp; opname-instellingen gereset naar standaard</string>
+    <string name="dlg_reset_btn">Resetten</string>
+    <string name="dlg_reset_all_title">App volledig resetten</string>
+    <string name="dlg_reset_all_msg">Hiermee worden alle instellingen, de opslagmap en de welkomstrondleiding gereset (opgeslagen foto\&#39;s en video\&#39;s worden niet verwijderd). Doorgaan?</string>
+    <string name="dlg_reset_all_btn">Alles resetten</string>
+    <string name="dlg_custom_folder_title">Aangepaste mapnaam</string>
+    <string name="toast_need_overlay">Machtiging voor weergave boven andere apps is vereist</string>
+    <string name="toast_start_shizuku_first">Start eerst Shizuku</string>
+    <string name="act_off">Uit</string>
+    <string name="act_full_shot">Volledige schermafbeelding</string>
+    <string name="act_partial_shot">Gedeeltelijke schermafbeelding</string>
+    <string name="act_full_rec">Schermopname</string>
+    <string name="act_partial_rec">Gedeeltelijke schermopname</string>
+    <string name="dlg_gesture_action_title">Actie voor gebaar</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (maximale scherpte)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (aanbevolen)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (gemiddeld)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (licht)</string>
+    <string name="dlg_codec_h264">H.264 (maximale compatibiliteit)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (kleinere bestanden)</string>
+    <string name="dlg_fps_30">30 FPS (maximum)</string>
+    <string name="dlg_fps_24">24 FPS (aanbevolen, vloeiend &amp; stabiel)</string>
+    <string name="dlg_fps_20">20 FPS (batterijbesparing)</string>
+    <string name="dlg_fps_15">15 FPS (zeer licht)</string>
+    <string name="dlg_fmt_png">PNG (verliesvrij, aanbevolen)</string>
+    <string name="dlg_fmt_jpg">JPG (kleiner bestandsformaat)</string>
+    <string name="dlg_side_right">Rechterkant (standaard)</string>
+    <string name="dlg_side_left">Linkerkant</string>
+</resources>

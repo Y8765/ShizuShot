@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shortcuts & Tiles -->
+    <string name="shortcut_shot">Скриншот</string>
+    <string name="shortcut_partial">Скриншот области</string>
+    <string name="shortcut_record">Запись экрана</string>
+    <string name="shortcut_area_record">Запись области экрана</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_gallery">Галерея</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Hero Status -->
+    <string name="status_ready">Готово к съёмке</string>
+    <string name="status_shizuku_off">Сначала запустите Shizuku</string>
+    <string name="status_missing_perms">Нужны разрешения</string>
+    <string name="btn_permissions">Разрешения</string>
+    <string name="btn_fix">Исправить</string>
+    <string name="btn_grant">Выдать</string>
+
+    <!-- Home 2x2 Cards -->
+    <string name="card_shot_title">Скриншот</string>
+    <string name="card_shot_sub">Весь экран</string>
+    <string name="card_partial_title">Скриншот области</string>
+    <string name="card_partial_sub">Выбрать область</string>
+    <string name="card_record_title">Запись экрана</string>
+    <string name="card_record_stop">Остановить запись</string>
+    <string name="card_area_record_title">Запись области экрана</string>
+    <string name="card_area_record_sub">Выбрать область</string>
+
+    <!-- Quick Access -->
+    <string name="sec_quick_access">Быстрый доступ</string>
+    <string name="quick_bar_title">Плавающая панель</string>
+    <string name="quick_bar_sub">Боковая кнопка поверх окон для мгновенного скриншота и записи</string>
+    <string name="quick_gesture_title">Быстрый жест</string>
+    <string name="btn_change">Изменить</string>
+
+    <!-- Audio summaries -->
+    <string name="audio_both">Система + микрофон</string>
+    <string name="audio_sys">Со звуком</string>
+    <string name="audio_mic">Только микрофон</string>
+    <string name="audio_none">Без звука</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">Галерея ShizuShot</string>
+    <string name="gallery_loading">Загрузка…</string>
+    <string name="gallery_open_folder">Открыть папку</string>
+    <string name="gallery_filter_all">Все</string>
+    <string name="gallery_filter_images">Фото</string>
+    <string name="gallery_filter_videos">Видео</string>
+    <string name="gallery_empty">Пока пусто</string>
+    <string name="gallery_items_count">%1$d элем. · %2$s</string>
+    <string name="action_open">Открыть</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_delete">Удалить</string>
+    <string name="toast_deleted">Удалено из галереи</string>
+
+    <!-- Settings Headers -->
+    <string name="settings_title">Настройки</string>
+    <string name="sec_video_audio">Запись экрана и звук</string>
+    <string name="sec_screenshot">Скриншот</string>
+    <string name="sec_gestures">Жесты</string>
+    <string name="sec_storage_system">Хранилище и система</string>
+
+    <!-- Settings Rows -->
+    <string name="set_quality">Качество записи</string>
+    <string name="set_fps">Частота кадров (FPS)</string>
+    <string name="set_codec">Формат видео</string>
+    <string name="set_sys_audio">Запись звука системы</string>
+    <string name="set_sys_audio_sub">Записывает звук телефона (видео и приложения)</string>
+    <string name="set_mic">Запись с микрофона</string>
+    <string name="set_mic_sub">Также записывает ваш голос (необязательно)</string>
+    <string name="set_touches">Показывать касания</string>
+    <string name="set_touches_sub">Отображает белую точку в месте нажатия</string>
+    <string name="set_pre_dialog">Выбор звука перед записью</string>
+    <string name="set_pre_dialog_sub">Быстрое переключение звука системы и микрофона перед стартом</string>
+    <string name="set_screen_off">Останавливать запись при выключении экрана</string>
+
+    <string name="set_format">Формат изображения</string>
+    <string name="set_preview_side">Сторона миниатюры</string>
+    <string name="set_floating_preview">Плавающая карточка предпросмотра</string>
+    <string name="set_floating_preview_sub">Быстрое меню для редактирования, отправки и удаления</string>
+    <string name="set_hide_bars">Скрывать строку состояния и навигации</string>
+    <string name="set_hide_bars_sub">Автоматически обрезает верхнюю и нижнюю системные панели</string>
+    <string name="set_shutter_sound">Звук затвора при скриншоте</string>
+
+    <string name="set_gesture_type">Выбрать жест</string>
+    <string name="set_gesture_action">Действие жеста</string>
+
+    <string name="set_language">Язык</string>
+    <string name="lang_system">Как в системе</string>
+    <string name="set_save_folder">Папка сохранения</string>
+    <string name="set_setup">Разрешения и настройка Shizuku</string>
+    <string name="set_setup_sub">Проверка Shizuku, наложения, звука и батареи</string>
+    <string name="set_reset_capture">Сбросить параметры съёмки</string>
+    <string name="set_reset_capture_sub">Возвращает качество, звук, формат и жесты по умолчанию</string>
+    <string name="set_reset_app">Полный сброс приложения</string>
+    <string name="set_reset_app_sub">Сбрасывает все настройки и снова запускает обзор</string>
+
+    <!-- Option Values -->
+    <string name="val_codec_avc">H.264, макс. совместимость</string>
+    <string name="val_codec_hevc">H.265 (HEVC), меньший размер</string>
+    <string name="val_fmt_png">PNG, без потерь</string>
+    <string name="val_fmt_jpg">JPG, меньший размер файла</string>
+    <string name="val_side_right">Справа</string>
+    <string name="val_side_left">Слева</string>
+    <string name="val_off">Выкл.</string>
+    <string name="val_off_tap">Выкл., нажмите, чтобы включить</string>
+
+    <!-- Gesture Names -->
+    <string name="g_off">Выкл.</string>
+    <string name="g_3f_down">Свайп 3 пальцами вниз</string>
+    <string name="g_3f_right">Свайп 3 пальцами вправо</string>
+    <string name="g_3f_right_rec">Свайп 3 пальцами вправо (рекомендуется)</string>
+    <string name="g_3f_left">Свайп 3 пальцами влево</string>
+    <string name="g_3f_up">Свайп 3 пальцами вверх</string>
+    <string name="g_3f_hold">Удержание 3 пальцами</string>
+    <string name="g_4f_down">Свайп 4 пальцами вниз</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="btn_save">Сохранить</string>
+    <string name="btn_cancel">Отмена</string>
+    <string name="btn_reset">Сбросить</string>
+    <string name="btn_reset_all">Сбросить всё</string>
+    <string name="msg_reset_capture">Восстановить настройки видео, звука, формата изображений и жестов по умолчанию?</string>
+    <string name="msg_reset_app">Будут сброшены все настройки, папка сохранения и приветственный обзор (сохранённые фото и видео НЕ удалятся). Продолжить?</string>
+    <string name="toast_reset_capture">Настройки съёмки сброшены</string>
+
+    <!-- Pre-Record Dialog -->
+    <string name="pre_rec_title">Начать запись экрана?</string>
+    <string name="pre_rec_desc">Записывает всё, что отображается на экране, включая защищённые приложения.</string>
+    <string name="pre_rec_audio_header">Источники звука</string>
+    <string name="pre_rec_start">Начать запись</string>
+
+    <!-- Setup & Tour -->
+    <string name="tour1_title">Снимайте и записывайте любой экран</string>
+    <string name="tour1_desc">Полные или частичные скриншоты и запись экрана со звуком системы, даже на защищённых экранах и в инкогнито, без root.</string>
+    <string name="tour2_title">Быстрое управление откуда угодно</string>
+    <string name="tour2_desc">Используйте свои жесты несколькими пальцами, плавающую панель или 4 плитки быстрых настроек.</string>
+    <string name="btn_next">Далее</string>
+    <string name="btn_continue_perms">Перейти к разрешениям</string>
+    <string name="btn_skip_perms">Пропустить к разрешениям</string>
+    <string name="setup_title">Настройка разрешений</string>
+    <string name="setup_sub">Выдайте разрешения ниже для полной работы приложения:</string>
+    <string name="setup_1_title">1. Подключение Shizuku</string>
+    <string name="setup_1_desc">Нужно для съёмки защищённых экранов и своих жестов</string>
+    <string name="setup_1_not_running">Shizuku не запущен, нажмите, чтобы открыть и запустить</string>
+    <string name="setup_2_title">2. Поверх других приложений</string>
+    <string name="setup_2_desc">Для панели записи, карточки предпросмотра и плавающей панели</string>
+    <string name="setup_3_title">3. Доступ к аудио</string>
+    <string name="setup_3_desc">Для записи звука системы и микрофона (по желанию)</string>
+    <string name="setup_4_title">4. Уведомления</string>
+    <string name="setup_4_desc">Для управления активной записью и быстрой отправки/удаления</string>
+    <string name="setup_5_title">5. Исключение энергосбережения (рекомендуется)</string>
+    <string name="setup_5_desc">Не даёт Android прерывать длительные записи</string>
+    <string name="btn_exempt">Разрешить</string>
+    <string name="btn_granted">✓ Выдано</string>
+    <string name="btn_start_app">Начать работу с ShizuShot</string>
+    <string name="btn_replay_tour">Повторить обзор</string>
+
+    <!-- Widget -->
+    <string name="w_shot">Снимок</string>
+    <string name="w_partial">Область</string>
+    <string name="w_record">Запись</string>
+    <string name="w_area">Зона</string>
+
+    <!-- Restricted settings animated guide -->
+    <string name="setup_restricted_help_link">Заблокировано Android? Нажмите для инструкции за 5 секунд</string>
+    <string name="restricted_title">Ограниченные настройки Android</string>
+    <string name="restricted_desc">Так как этот APK установлен напрямую из браузера или файлового менеджера, Android 13+ временно блокирует «Поверх других приложений». Разблокируйте один раз за 5 секунд:\n\n1. Нажмите «О приложении» ниже\n2. Нажмите на три точки (⋮) в верхнем углу\n3. Нажмите «Разрешить ограниченные настройки», затем вернитесь и включите переключатель.\n\nСовет: установка через Obtainium или установщик Shizuku позволяет избежать этой блокировки и включает автообновления.</string>
+    <string name="restricted_btn_app_info">О приложении (⋮)</string>
+    <string name="restricted_btn_overlay">Настройки наложения</string>
+    <string name="restricted_anim_app_info">О приложении</string>
+    <string name="restricted_anim_allow">Разрешить ограниченные настройки</string>
+    <string name="restricted_anim_overlay">Поверх других приложений</string>
+    <string name="hover_close">Скрыть</string>
+    <string name="hover_pos_title">Позиция плавающей панели</string>
+    <string name="hover_pos_right">Справа</string>
+    <string name="hover_pos_left">Слева</string>
+    <string name="hover_pos_top">Сверху</string>
+
+    <!-- App description & In-App Updater -->
+    <string name="app_description">Делайте скриншоты и записывайте экран в приложениях, запрещающих съёмку, с помощью Shizuku и без root.</string>
+    <string name="set_check_updates">Проверить обновления</string>
+    <string name="set_check_updates_sub">Автоматически проверяет новые версии в GitHub Releases</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_up_to_date">Установлена актуальная версия ShizuShot v%1$s</string>
+    <string name="update_check_failed">Не удалось проверить обновления</string>
+    <string name="update_repo_private_or_unavailable">Обновления начнут определяться автоматически, когда репозиторий GitHub станет публичным</string>
+    <string name="update_available_title">Доступно обновление (%1$s)</string>
+    <string name="update_available_msg">Установлено: %1$s  →  Новая: %2$s\n\n%3$s</string>
+    <string name="update_default_notes">Исправления ошибок и улучшения.</string>
+    <string name="update_btn_now">Обновить сейчас</string>
+    <string name="update_btn_skip">Пропустить версию</string>
+    <string name="update_btn_later">Позже</string>
+    <string name="update_downloading_title">Загрузка обновления</string>
+    <string name="update_downloading">Подготовка загрузки…</string>
+    <string name="update_download_failed">Ошибка загрузки. Попробуйте позже.</string>
+    <string name="update_grant_install_perm">Разрешите ShizuShot установку обновлений, затем снова нажмите «Обновить»</string>
+
+    <!-- About section -->
+    <string name="sec_about">О приложении · Y8765</string>
+    <string name="about_github_title">Репозиторий GitHub (Y8765)</string>
+    <string name="about_github_sub">Исходный код, релизы и документация · github.com/Y8765/ShizuShot</string>
+    <string name="about_issues_title">Сообщить об ошибке / предложить идею</string>
+    <string name="about_issues_sub">Создать обращение на GitHub</string>
+
+    <!-- Custom Gesture & Pickers -->
+    <string name="g_custom_drawn">Нарисованный жест</string>
+    <string name="btn_draw_gesture">Нарисовать жест</string>
+    <string name="custom_gesture_title">Запись своего жеста</string>
+    <string name="custom_gesture_sub">Выберите число пальцев и нарисуйте фигуру на экране (круг, диагональ, V, L и т.д.)</string>
+    <string name="custom_gesture_fingers_label">Количество пальцев</string>
+    <string name="custom_gesture_clear">Очистить</string>
+    <string name="custom_gesture_save">Сохранить жест</string>
+    <string name="custom_gesture_too_short">Нарисуйте фигуру чётче на экране</string>
+    <string name="custom_gesture_saved">Свой жест сохранён и включён!</string>
+    <string name="custom_gesture_hint">Нарисуйте нужную фигуру здесь</string>
+    <string name="shape_rect">Прямоугольник</string>
+    <string name="shape_circle">Круг</string>
+    <string name="shape_ellipse">Эллипс</string>
+    <string name="shape_rounded">Скруглённый</string>
+    <string name="shape_free">Произвольно</string>
+    <string name="crop_too_small">Выберите область побольше</string>
+    <string name="action_open_with">Открыть с помощью</string>
+    <string name="err_no_app_open">Не найдено приложение для открытия этого файла</string>
+    <string name="sel_select_all">Выбрать все</string>
+    <string name="sel_unselect_all">Снять выделение</string>
+    <string name="sel_delete_confirm">Удалить выбранные элементы (%1$d)?</string>
+    <string name="sel_deleted_count">Удалено элементов: %1$d</string>
+    <string name="dlg_reset_capture_title">Сброс настроек съёмки и записи</string>
+    <string name="dlg_reset_capture_msg">Восстановить настройки видео, звука, формата изображений и жестов по умолчанию?</string>
+    <string name="dlg_reset_capture_done">Настройки съёмки и записи сброшены</string>
+    <string name="dlg_reset_btn">Сбросить</string>
+    <string name="dlg_reset_all_title">Полный сброс приложения</string>
+    <string name="dlg_reset_all_msg">Будут сброшены все настройки, папка сохранения и приветственный обзор (сохранённые фото и видео не удалятся). Продолжить?</string>
+    <string name="dlg_reset_all_btn">Сбросить всё</string>
+    <string name="dlg_custom_folder_title">Название своей папки</string>
+    <string name="toast_need_overlay">Требуется разрешение на отображение поверх других приложений</string>
+    <string name="toast_start_shizuku_first">Сначала запустите Shizuku</string>
+    <string name="act_off">Выкл.</string>
+    <string name="act_full_shot">Полный скриншот</string>
+    <string name="act_partial_shot">Скриншот области</string>
+    <string name="act_full_rec">Запись экрана</string>
+    <string name="act_partial_rec">Запись области экрана</string>
+    <string name="dlg_gesture_action_title">Действие жеста</string>
+    <string name="dlg_res_2k">2K · 32 Mbps (макс. чёткость)</string>
+    <string name="dlg_res_1080p">1080p · 16 Mbps (рекомендуется)</string>
+    <string name="dlg_res_720p">720p · 8 Mbps (среднее)</string>
+    <string name="dlg_res_480p">480p · 4 Mbps (лёгкое)</string>
+    <string name="dlg_codec_h264">H.264 (макс. совместимость)</string>
+    <string name="dlg_codec_h265">H.265 / HEVC (меньше файлы)</string>
+    <string name="dlg_fps_30">30 FPS (максимум)</string>
+    <string name="dlg_fps_24">24 FPS (рекомендуется, плавно и стабильно)</string>
+    <string name="dlg_fps_20">20 FPS (экономия заряда)</string>
+    <string name="dlg_fps_15">15 FPS (очень лёгкий)</string>
+    <string name="dlg_fmt_png">PNG (без потерь, рекомендуется)</string>
+    <string name="dlg_fmt_jpg">JPG (меньший размер)</string>
+    <string name="dlg_side_right">Справа (по умолчанию)</string>
+    <string name="dlg_side_left">Слева</string>
+</resources>
