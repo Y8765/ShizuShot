@@ -749,18 +749,19 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         };
         final int[] selected = {Math.max(0, Math.min(items.length - 1, Prefs.getGestureType(this)))};
 
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(18), dp(12), dp(18), dp(4));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(8), dp(18), dp(2));
 
-        // Live animated gesture preview on top
+        // Pinned live animated gesture preview on top (never scrolls out of view)
         GesturePreviewView preview = new GesturePreviewView(this);
         preview.setGestureType(selected[0]);
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(165));
-        pLp.bottomMargin = dp(10);
-        container.addView(preview, pLp);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(130));
+        pLp.bottomMargin = dp(6);
+        root.addView(preview, pLp);
 
+        // Compact radio list (fits all 8 options cleanly; only the list scrolls on small screens)
         android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
         rg.setOrientation(android.widget.RadioGroup.VERTICAL);
         for (int i = 0; i < items.length; i++) {
@@ -769,8 +770,10 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             rb.setId(View.generateViewId());
             rb.setText(items[i]);
             rb.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
-            rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-            rb.setPadding(dp(8), dp(8), dp(8), dp(8));
+            rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            rb.setMinHeight(dp(36));
+            rb.setMinimumHeight(dp(36));
+            rb.setPadding(dp(6), dp(3), dp(6), dp(3));
             rb.setChecked(i == selected[0]);
             rb.setOnClickListener(v -> {
                 selected[0] = idx;
@@ -778,14 +781,17 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             });
             rg.addView(rb);
         }
-        container.addView(rg);
 
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        sv.addView(container);
+        android.widget.ScrollView listScroll = new android.widget.ScrollView(this);
+        listScroll.setFadeScrollbars(false);
+        listScroll.addView(rg);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        root.addView(listScroll, sLp);
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.set_gesture_type)
-                .setView(sv)
+                .setView(root)
                 .setPositiveButton(R.string.btn_save, (d, w) -> {
                     if (selected[0] == 7 && Prefs.getCustomGesturePoints(this).isEmpty()) {
                         startActivity(new Intent(this, CustomGestureActivity.class));

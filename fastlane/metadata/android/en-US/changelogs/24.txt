@@ -1,0 +1,2 @@
+What's new in ShizuShot v3.6.10:
+- Redesigned the Choose Gesture dialog so the live gesture animation stays pinned at the top, all options fit cleanly without scrolling, and Save / Cancel / Draw Gesture buttons remain fixed at the bottom.
