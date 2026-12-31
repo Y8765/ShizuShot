@@ -4,17 +4,21 @@ plugins {
 
 android {
     namespace = 'com.secureshot.shizuku'
-    compileSdk {
-        version = release(37) { minorApiLevel = 2 }
-    }
-    buildToolsVersion = '37.0.0'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
 
     defaultConfig {
         applicationId = 'com.shizushot.app'
         minSdk = 28
         targetSdk = 36
-        versionCode = 17
-        versionName = '3.6.3'
+        versionCode = 18
+        versionName = '3.6.4'
+    }
+
+    dependenciesInfo {
+        // Required for F-Droid & Reproducible Builds (strips Google signing block)
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildTypes {

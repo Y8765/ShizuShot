@@ -48,14 +48,30 @@ public final class AppUpdater {
     private static final String PREF_NAME = "shizushot_updater";
     private static final String KEY_LAST_CHECK = "last_check_ms";
     private static final String KEY_SKIPPED_TAG = "skipped_tag";
-    private static final long CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L; // 12 hours
+    private static final long CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L; // Once per day
 
     private static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private AppUpdater() {}
 
+    /** Returns true if installed via an F-Droid client (which manages its own updates). */
+    private static boolean isManagedByFdroid(Context ctx) {
+        try {
+            String installer = Build.VERSION.SDK_INT >= 30
+                    ? ctx.getPackageManager().getInstallSourceInfo(ctx.getPackageName()).getInstallingPackageName()
+                    : ctx.getPackageManager().getInstallerPackageName(ctx.getPackageName());
+            if (installer == null) return false;
+            return installer.startsWith("org.fdroid.") || installer.equals("com.looker.droidify");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void checkSilentlyIfDue(Activity activity) {
+        if (isManagedByFdroid(activity)) {
+            return;
+        }
         SharedPreferences sp = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         if (now - sp.getLong(KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS) {

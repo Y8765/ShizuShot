@@ -1,0 +1,3 @@
+* Added Fastlane store metadata (icon, feature graphic, screenshots, descriptions)
+* Disabled Google dependency metadata block for F-Droid reproducible builds
+* Switched to stable Android SDK 36 while preserving full Android 9 to 17+ support

@@ -1,0 +1,14 @@
+ShizuShot lets you bypass FLAG_SECURE to take screenshots and record your screen in apps that normally block capture, including WhatsApp, Telegram, Incognito browsers, and ticket or QR screens, powered by Shizuku or Shizuku+ with no root required.
+
+Even for regular apps, ShizuShot is designed to be a fast, clean everyday screenshot and screen recording tool:
+
+* Full and partial screenshots: save lossless PNG or JPG in 5 shapes (rectangle, circle, ellipse, rounded, or freehand).
+* Screen recording with real audio: full screen or custom area (Free, 1:1, 9:16, 16:9) with system audio, optional microphone, pause and resume, and touch indicators.
+* Custom gestures and floating bar: multi finger swipes, long press, or draw your own custom shape with 1 to 4 fingers, plus a freely draggable and rotatable floating quick bar, Quick Settings tiles, and a home widget.
+* Built in gallery and 20 languages: view, filter, multi select, share, or delete captures inside the app, pick any save folder, and switch languages anytime.
+* Private and offline by design: core features work completely offline with zero tracking, zero ads, and zero data collection.
+
+Android compatibility:
+* Android 14, 15, 16, 17+: full FLAG_SECURE bypass without root.
+* Android 9, 10, 11: full FLAG_SECURE bypass without root.
+* Android 12, 13: regular apps capture normally without root, while FLAG_SECURE bypass requires Shizuku in root mode due to an AOSP SurfaceFlinger restriction.

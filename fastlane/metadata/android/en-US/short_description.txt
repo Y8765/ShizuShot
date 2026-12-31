@@ -1,0 +1,1 @@
+Bypass FLAG_SECURE for screenshots and screen recording via Shizuku, no root
