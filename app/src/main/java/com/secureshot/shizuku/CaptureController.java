@@ -129,6 +129,10 @@ public final class CaptureController {
         public void onServiceDisconnected(ComponentName name) {
             remoteService = null;
             isRecordingActive = false;
+            Context ctx = appContextRef;
+            if (ctx != null && Prefs.getThreeFingerAction(ctx) > 0 && Prefs.getGestureType(ctx) > 0) {
+                mainHandler.postDelayed(() -> syncThreeFingerGesture(ctx), 2500L);
+            }
         }
     };
 
