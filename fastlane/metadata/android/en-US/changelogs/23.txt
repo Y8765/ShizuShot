@@ -1,0 +1,2 @@
+What's new in ShizuShot v3.6.9:
+- Restored quick save folder presets (Screenshots, ShizuShot, DCIM/ShizuShot) alongside the native file explorer picker for Custom folder.

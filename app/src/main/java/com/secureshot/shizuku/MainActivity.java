@@ -623,22 +623,42 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         });
 
         findViewById(R.id.row_save_folder).setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            if (Build.VERSION.SDK_INT >= 26) {
-                try {
-                    Uri initial = android.provider.DocumentsContract.buildDocumentUri(
-                            "com.android.externalstorage.documents", "primary:Pictures");
-                    intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initial);
-                } catch (Throwable ignored) {}
-            }
-            try {
-                folderPickerLauncher.launch(intent);
-            } catch (Throwable t) {
-                Toast.makeText(this, R.string.err_no_app_open, Toast.LENGTH_SHORT).show();
-            }
+            String[] presets = {
+                    getString(R.string.folder_preset_default),
+                    getString(R.string.folder_preset_dedicated),
+                    "DCIM/ShizuShot",
+                    getString(R.string.folder_preset_custom)
+            };
+            String[] vals = {"Screenshots", "ShizuShot", "DCIM/ShizuShot", ""};
+            String cur = Prefs.getSaveFolder(this);
+            int checked = cur.equals("Screenshots") ? 0 : (cur.equals("ShizuShot") || cur.equals("SecureShot") ? 1 : (cur.equals("DCIM/ShizuShot") || cur.equals("DCIM/SecureShot") ? 2 : 3));
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.dlg_save_folder_title)
+                    .setSingleChoiceItems(presets, checked, (d, which) -> {
+                        d.dismiss();
+                        if (which < 3) {
+                            Prefs.setSaveFolder(this, vals[which]);
+                            updateOptionLabels();
+                            refreshMedia();
+                        } else {
+                            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                try {
+                                    Uri initial = android.provider.DocumentsContract.buildDocumentUri(
+                                            "com.android.externalstorage.documents", "primary:Pictures");
+                                    intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initial);
+                                } catch (Throwable ignored) {}
+                            }
+                            try {
+                                folderPickerLauncher.launch(intent);
+                            } catch (Throwable t) {
+                                Toast.makeText(this, R.string.err_no_app_open, Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    }).show();
         });
 
         TextView tvFooter = findViewById(R.id.tv_version_footer);
