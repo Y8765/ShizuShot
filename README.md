@@ -34,12 +34,22 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 2. Download the latest APK from [Releases (`v4.1.6`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
-### Xiaomi / POCO / Redmi (HyperOS 2 & 3)
-HyperOS adds a custom check inside `WindowManagerService` (`notAllowCaptureDisplay`) that blocks non-root `FLAG_SECURE` capture unless System/MIUI Optimization (`persist.sys.miui_optimization`) is turned off. If you get black screenshots or Shizuku fails to connect on HyperOS 2 or 3:
-1. Use the latest **Shizuku from GitHub (or Shizuku+)** instead of the outdated Play Store version.
-2. Open **Settings → Additional settings → Developer options** and enable **USB debugging (Security settings)** and **Disable child process restrictions**.
-3. Scroll to the very bottom of **Developer options**, tap **Reset to default values** 4 to 5 times until **Turn on System optimization** appears, and toggle it **OFF** *(note: this may reset some app permissions once, and can be re-enabled anytime)*.
-4. In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
+### Xiaomi / POCO / Redmi (HyperOS & MIUI): black screenshots or app not working
+**There is a solution.** HyperOS adds its own check inside `WindowManagerService` (`notAllowCaptureDisplay`) that blocks non-root `FLAG_SECURE` capture while **system optimization** (called **MIUI optimization** on older versions) is on. A user reports that turning it off fixed the app.
+
+**Turn off system optimization:**
+1. Open **Settings → Additional settings → Developer options**. If it is missing, open **Settings → About phone** and tap the **OS version** 7 times first.
+2. Scroll down to the **Autofill** section and find **Reset to default values**. In ShizuShot 4.1.7 and later, **Settings → About → Xiaomi / HyperOS Setup Tip → Developer Options** takes you straight to it.
+3. Tap **Reset to default values 4 times quickly**, less than a second apart. If nothing appears, wait a moment and try again, because a pause starts the count over.
+4. **Turn on system optimization** now appears just below. Turn it **OFF** and confirm.
+5. Open Shizuku and ShizuShot again.
+
+This can reset some app permissions, and you can turn it back on at any time.
+
+**Also recommended, especially if Shizuku does not connect:**
+- Use the latest **Shizuku from GitHub (or Shizuku+)** instead of the outdated Play Store version.
+- In **Developer options**, enable **USB debugging (Security settings)** and **Disable child process restrictions**.
+- In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
 
 ## Security & Verification
 * **VirusTotal (`v4.1.6`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/d0bec951c0d624ff274e6f2bcfc1b2746f2457b306f969e00f81bb72b2fec445)
