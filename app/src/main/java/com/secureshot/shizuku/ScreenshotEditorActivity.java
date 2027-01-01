@@ -138,7 +138,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0A0C10);
-        root.setFitsSystemWindows(true);
+        SystemBars.pad(root);
 
         // Main interactive drawing canvas
         editorView = new EditorCanvasView(this, originalBitmap);

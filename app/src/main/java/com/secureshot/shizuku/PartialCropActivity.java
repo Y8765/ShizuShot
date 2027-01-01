@@ -92,7 +92,7 @@ public class PartialCropActivity extends AppCompatActivity {
         FrameLayout.LayoutParams hintLp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         hintLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        hintLp.topMargin = dp(48);
+        SystemBars.keepClear(dragHint, dp(12), 0, dp(48), 0, 0);
         root.addView(dragHint, hintLp);
         cropView.onFirstDrag = () -> dragHint.animate().alpha(0f).setDuration(250).start();
 
@@ -173,6 +173,7 @@ public class PartialCropActivity extends AppCompatActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         barLp.gravity = Gravity.BOTTOM;
         barLp.setMargins(dp(14), 0, dp(14), dp(42));
+        SystemBars.keepClear(outerBar, dp(12), dp(14), 0, dp(14), dp(42));
         root.addView(outerBar, barLp);
 
         setContentView(root);

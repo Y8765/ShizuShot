@@ -2,6 +2,11 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.9
+- **Fixed the screenshot editor on phones with a fixed 3-button navigation bar:** since v4.1.7 its tools were hidden under the bar and could not be pressed. In landscape the same happened to its Save button.
+- Partial screenshot and area recording: the confirm button no longer hides under the navigation bar in landscape.
+- The editor also stays clear of the camera cut-out again.
+
 ## v4.1.8
 - **Fixed a v4.1.7 problem:** gestures were ignored while something else was touching the screen, for example the thumb of the hand that holds the phone. Anything that stays still is now left out.
 - Gesture Test: says when Shizuku is not running instead of blaming the phone, and also works while both gestures are switched off.

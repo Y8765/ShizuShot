@@ -1,0 +1,7 @@
+v4.1.9:
+- Fixed: editor tools were hidden under a fixed 3-button navigation bar and could not be pressed (since 4.1.7).
+- Partial screenshot: the confirm button stays reachable in landscape.
+
+XIAOMI / REDMI / POCO: black screenshots? Turn OFF "MIUI optimization": Settings > About > Xiaomi / HyperOS Setup Tip.
+
+TESTERS ARE WELCOME! Honor, Huawei, vivo, Motorola, Xiaomi: try the Gesture Test in Settings, About.
