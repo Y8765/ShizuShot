@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">Prüfen, ob ShizuShot auf diesem Gerät Berührungen lesen kann</string>
     <string name="gesture_test_msg">Berühre den Bildschirm mit 3 Fingern.\n\nFinger jetzt: %1$d\nMeiste Finger: %2$d\nBerührungsmeldungen: %3$d\n\nBleiben die Zahlen bei 0, verbirgt dieses Gerät Berührungen vor ShizuShot. Bitte sende uns den Diagnosebericht.</string>
     <string name="hyperos_fix_steps">Schwarze Aufnahmen oder ShizuShot funktioniert nicht? Nutzer berichten, dass dies hilft:\n1. Tippe unten auf Entwickleroptionen. Sie öffnen sich bei „%1$s“ (Abschnitt „%3$s“).\n2. Tippe 4 Mal schnell auf diese Zeile, mit weniger als einer Sekunde Abstand.\n3. Direkt darunter erscheint „%2$s“. Schalte es AUS und bestätige.\n4. Öffne Shizuku und ShizuShot erneut.\nDabei können einige App-Berechtigungen zurückgesetzt werden. Du kannst es jederzeit wieder einschalten.</string>
+    <string name="hyperos_only">⚠️ Nur für Geräte mit HyperOS oder MIUI (Xiaomi, Redmi, POCO). Auf anderen Geräten gibt es hier nichts zu tun: Den versteckten Schalter gibt es dort nicht.</string>
 </resources>

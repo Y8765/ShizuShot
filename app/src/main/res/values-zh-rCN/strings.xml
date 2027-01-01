@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">查看此手机是否允许 ShizuShot 读取触摸</string>
     <string name="gesture_test_msg">请用 3 根手指触摸屏幕。\n\n当前手指：%1$d\n最多手指：%2$d\n触摸报告：%3$d\n\n如果数字一直为 0，说明此手机对 ShizuShot 隐藏了触摸。请将诊断报告发送给我们。</string>
     <string name="hyperos_fix_steps">截图黑屏或 ShizuShot 无法工作？有用户反馈以下方法可以解决：\n1. 点击下方的“开发者选项”，页面会定位到“%1$s”（“%3$s”分区）。\n2. 快速点击该行 4 次，每次间隔不到 1 秒。\n3. 下方会立即出现“%2$s”，将其关闭并确认。\n4. 重新打开 Shizuku 和 ShizuShot。\n部分应用权限可能会被重置，可随时重新开启。</string>
+    <string name="hyperos_only">⚠️ 仅适用于 HyperOS 或 MIUI 手机（小米、Redmi、POCO）。其他手机无需在此尝试任何操作：不存在该隐藏开关。</string>
 </resources>

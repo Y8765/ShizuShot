@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">이 휴대전화에서 ShizuShot이 터치를 읽을 수 있는지 확인</string>
     <string name="gesture_test_msg">세 손가락으로 화면을 터치하세요.\n\n현재 손가락: %1$d\n최대 손가락: %2$d\n터치 보고: %3$d\n\n숫자가 계속 0이면 이 휴대전화가 ShizuShot에 터치를 숨기는 것입니다. 진단 보고서를 보내 주세요.</string>
     <string name="hyperos_fix_steps">캡처가 검게 나오거나 ShizuShot이 작동하지 않나요? 다음 방법으로 해결되었다는 사용자 보고가 있습니다:\n1. 아래의 개발자 옵션을 탭하세요. “%1$s”(“%3$s” 섹션) 위치에서 열립니다.\n2. 그 항목을 1초 미만 간격으로 빠르게 4번 탭하세요.\n3. 바로 아래에 “%2$s”이(가) 나타납니다. 끄고 확인하세요.\n4. Shizuku와 ShizuShot을 다시 여세요.\n일부 앱 권한이 초기화될 수 있습니다. 언제든지 다시 켤 수 있습니다.</string>
+    <string name="hyperos_only">⚠️ HyperOS 또는 MIUI 휴대전화(Xiaomi, Redmi, POCO) 전용입니다. 다른 휴대전화에는 숨겨진 스위치가 없으므로 여기서 시도할 것이 없습니다.</string>
 </resources>

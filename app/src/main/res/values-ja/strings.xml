@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">この端末で ShizuShot がタッチを読み取れるか確認します</string>
     <string name="gesture_test_msg">3 本の指で画面に触れてください。\n\n現在の指: %1$d\n最大の指の数: %2$d\nタッチ報告: %3$d\n\n数値が 0 のままの場合、この端末は ShizuShot にタッチを公開していません。診断レポートをお送りください。</string>
     <string name="hyperos_fix_steps">画面が真っ黒になる、または ShizuShot が動作しない場合、次の方法で解決したとの報告があります:\n1. 下の「開発者向けオプション」をタップします。「%1$s」（「%3$s」セクション）の位置で開きます。\n2. その行を 1 秒未満の間隔で 4 回すばやくタップします。\n3. すぐ下に「%2$s」が表示されます。オフにして確認します。\n4. Shizuku と ShizuShot を開き直します。\n一部のアプリの権限がリセットされることがあります。いつでもオンに戻せます。</string>
+    <string name="hyperos_only">⚠️ HyperOS または MIUI 搭載の端末（Xiaomi、Redmi、POCO）専用です。その他の端末には隠れたスイッチが存在しないため、ここで試すことはありません。</string>
 </resources>

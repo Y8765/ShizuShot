@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">Sprawdź, czy ten telefon pozwala ShizuShot odczytywać dotyk</string>
     <string name="gesture_test_msg">Dotknij ekranu 3 palcami.\n\nPalce teraz: %1$d\nNajwięcej palców: %2$d\nZgłoszenia dotyku: %3$d\n\nJeśli liczby pozostają równe 0, telefon ukrywa dotyk przed ShizuShot. Wyślij nam raport diagnostyczny.</string>
     <string name="hyperos_fix_steps">Czarne zrzuty lub ShizuShot nie działa? Użytkownicy zgłaszają, że to pomaga:\n1. Dotknij poniżej Opcji programisty. Otworzą się na „%1$s” (sekcja „%3$s”).\n2. Dotknij tego wiersza szybko 4 razy, w odstępach krótszych niż sekunda.\n3. Tuż poniżej pojawi się „%2$s”. WYŁĄCZ i potwierdź.\n4. Otwórz ponownie Shizuku i ShizuShot.\nMoże to zresetować niektóre uprawnienia aplikacji. W każdej chwili możesz włączyć to ponownie.</string>
+    <string name="hyperos_only">⚠️ Tylko dla telefonów z HyperOS lub MIUI (Xiaomi, Redmi, POCO). Na innych telefonach nie ma tu nic do wypróbowania: ukryty przełącznik tam nie istnieje.</string>
 </resources>

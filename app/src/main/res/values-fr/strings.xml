@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">Vérifier si ce téléphone laisse ShizuShot lire vos touches</string>
     <string name="gesture_test_msg">Touchez l\'écran avec 3 doigts.\n\nDoigts actuels : %1$d\nMaximum détecté : %2$d\nÉvénements tactiles : %3$d\n\nSi les nombres restent à 0, ce téléphone masque les touches à ShizuShot. Envoyez-nous le rapport de diagnostic.</string>
     <string name="hyperos_fix_steps">Captures noires ou ShizuShot ne fonctionne pas ? Des utilisateurs indiquent que ceci corrige le problème :\n1. Appuyez sur Options développeur ci-dessous. L\'écran s\'ouvre sur « %1$s » (section « %3$s »).\n2. Appuyez 4 fois rapidement sur cette ligne, à moins d\'une seconde d\'intervalle.\n3. « %2$s » apparaît juste en dessous. Désactivez-le et confirmez.\n4. Rouvrez Shizuku et ShizuShot.\nCela peut réinitialiser certaines autorisations. Vous pouvez le réactiver à tout moment.</string>
+    <string name="hyperos_only">⚠️ Uniquement pour les téléphones sous HyperOS ou MIUI (Xiaomi, Redmi, POCO). Sur tout autre téléphone, il n\'y a rien à essayer ici : l\'option masquée n\'existe pas.</string>
 </resources>

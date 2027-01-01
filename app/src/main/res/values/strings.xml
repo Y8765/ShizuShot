@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">See if this phone lets ShizuShot read your touches</string>
     <string name="gesture_test_msg">Touch the screen with 3 fingers.\n\nFingers now: %1$d\nMost fingers seen: %2$d\nTouch reports: %3$d\n\nIf the numbers stay at 0, this phone hides touches from ShizuShot. Please send us the Diagnostics Report.</string>
     <string name="hyperos_fix_steps">Black captures, or ShizuShot not working? Users report that this fixes it:\n1. Tap Developer Options below. It opens at “%1$s” (section “%3$s”).\n2. Tap that row 4 times quickly, less than a second apart.\n3. “%2$s” appears just below. Turn it OFF and confirm.\n4. Open Shizuku and ShizuShot again.\nThis can reset some app permissions. You can turn it back on at any time.</string>
+    <string name="hyperos_only">⚠️ Only for phones with HyperOS or MIUI (Xiaomi, Redmi, POCO). On any other phone there is nothing to try here: the hidden switch does not exist.</string>
 </resources>

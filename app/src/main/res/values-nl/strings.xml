@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">Controleer of ShizuShot op deze telefoon aanrakingen kan lezen</string>
     <string name="gesture_test_msg">Raak het scherm aan met 3 vingers.\n\nVingers nu: %1$d\nMeeste vingers: %2$d\nAanraakmeldingen: %3$d\n\nBlijven de getallen 0, dan verbergt deze telefoon aanrakingen voor ShizuShot. Stuur ons het diagnoserapport.</string>
     <string name="hyperos_fix_steps">Zwarte opnamen of werkt ShizuShot niet? Gebruikers melden dat dit het oplost:\n1. Tik hieronder op Ontwikkelaarsopties. Het scherm opent bij “%1$s” (sectie “%3$s”).\n2. Tik 4 keer snel op die regel, met minder dan een seconde ertussen.\n3. Direct eronder verschijnt “%2$s”. Zet het UIT en bevestig.\n4. Open Shizuku en ShizuShot opnieuw.\nHierdoor kunnen sommige app-rechten worden gereset. Je kunt het altijd weer inschakelen.</string>
+    <string name="hyperos_only">⚠️ Alleen voor telefoons met HyperOS of MIUI (Xiaomi, Redmi, POCO). Op elke andere telefoon valt hier niets te proberen: de verborgen schakelaar bestaat daar niet.</string>
 </resources>

@@ -27,7 +27,9 @@ final class HyperOsHelp {
     }
 
     static String full(Context ctx) {
-        return steps(ctx) + "\n\n" + ctx.getString(R.string.hyperos_help_msg);
+        String guide = steps(ctx) + "\n\n" + ctx.getString(R.string.hyperos_help_msg);
+        // Everyone can open this guide, and the reset row exists on every phone, so say who it is for
+        return CaptureController.isXiaomiDevice() ? guide : ctx.getString(R.string.hyperos_only) + "\n\n" + guide;
     }
 
     /** Opens developer options scrolled to the reset row, which Settings also highlights. */
@@ -39,6 +41,7 @@ final class HyperOsHelp {
         i.putExtra(":settings:show_fragment_args", args);
         try {
             activity.startActivity(i);
+            if (!CaptureController.isXiaomiDevice()) return; // no hidden switch to look for
             // Stays visible on top of Settings. Short, because Android shows only two lines
             Toast.makeText(activity.getApplicationContext(),
                     "4× “" + resetLabel(activity) + "”\n“" + optimizationLabel(activity) + "” → OFF",

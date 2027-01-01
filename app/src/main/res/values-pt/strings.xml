@@ -343,4 +343,5 @@
     <string name="gesture_test_sub">Veja se este telefone deixa o ShizuShot ler seus toques</string>
     <string name="gesture_test_msg">Toque na tela com 3 dedos.\n\nDedos agora: %1$d\nMáximo de dedos: %2$d\nEventos de toque: %3$d\n\nSe os números ficarem em 0, este telefone esconde os toques do ShizuShot. Envie-nos o relatório de diagnóstico.</string>
     <string name="hyperos_fix_steps">Capturas pretas ou o ShizuShot não funciona? Usuários relatam que isto resolve:\n1. Toque em Opções do desenvolvedor abaixo. A tela abre em “%1$s” (seção “%3$s”).\n2. Toque nessa linha 4 vezes rapidamente, com menos de um segundo entre os toques.\n3. Logo abaixo aparece “%2$s”. Desative e confirme.\n4. Abra o Shizuku e o ShizuShot novamente.\nIsso pode redefinir algumas permissões de apps. Você pode reativar quando quiser.</string>
+    <string name="hyperos_only">⚠️ Somente para telefones com HyperOS ou MIUI (Xiaomi, Redmi, POCO). Em qualquer outro telefone não há nada para tentar aqui: a chave oculta não existe.</string>
 </resources>
