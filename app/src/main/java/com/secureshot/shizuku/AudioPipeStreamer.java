@@ -38,6 +38,14 @@ public final class AudioPipeStreamer {
 
     private Thread thread;
     private MediaProjection activeProjection;
+    private volatile boolean hasSys = false;
+    private volatile boolean hasMic = false;
+    private volatile Runnable onSystemAudioLost;
+
+    /** False when there is no real source behind the button: not requested, refused or failed to open. */
+    public boolean hasSystemAudio() { return hasSys; }
+    public boolean hasMicrophone() { return hasMic; }
+    public void setOnSystemAudioLost(Runnable r) { onSystemAudioLost = r; }
 
     public void setPaused(boolean p) { paused.set(p); }
     public void setMicMuted(boolean m) { micMuted.set(m); }
@@ -64,7 +72,15 @@ public final class AudioPipeStreamer {
             try {
                 // Android 14-17 requires registering a callback before using MediaProjection
                 projection.registerCallback(new MediaProjection.Callback() {
-                    @Override public void onStop() { Log.d(TAG, "MediaProjection stopped"); }
+                    @Override public void onStop() {
+                        Log.d(TAG, "MediaProjection stopped");
+                        // Android or the user ended it while we are still recording
+                        Runnable lost = onSystemAudioLost;
+                        if (running.get() && hasSys && activeProjection == projection) {
+                            hasSys = false;
+                            if (lost != null) lost.run();
+                        }
+                    }
                 }, new Handler(Looper.getMainLooper()));
 
                 AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(projection)
@@ -120,6 +136,8 @@ public final class AudioPipeStreamer {
             ParcelFileDescriptor readEnd = pipe[0];
             ParcelFileDescriptor writeEnd = pipe[1];
 
+            hasSys = sysRec != null;
+            hasMic = micRec != null;
             running.set(true);
             paused.set(false);
             sysMuted.set(!wantSysAudio);
@@ -212,6 +230,8 @@ public final class AudioPipeStreamer {
 
     public void stop() {
         running.set(false);
+        hasSys = false;
+        hasMic = false;
         Thread t = thread;
         thread = null;
         if (t != null) {

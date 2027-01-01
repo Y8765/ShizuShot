@@ -318,7 +318,7 @@
     <string name="btn_got_it">समझ गया</string>
     <string name="btn_dev_options">डेवलपर विकल्प</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS सेटअप टिप</string>
-    <string name="hyperos_help_msg">HyperOS में Shizuku और FLAG_SECURE सेटअप टिप्स:\n\n1. GitHub से नवीनतम Shizuku (या Shizuku+) उपयोग करें, पुराना Play Store संस्करण नहीं।\n2. Developer Options में USB debugging (Security settings) और Disable child process restrictions चालू करें।\n3. HyperOS 2 या 3 पर काले स्क्रीनशॉट के लिए: Developer Options में नीचे जाएं, Reset to default values पर 4 से 5 बार टैप करें, और Turn on System optimization बंद करें।\n4. Shizuku और ShizuShot के App Info में Autostart चालू करें और Battery को No restrictions पर सेट करें।\n5. यदि फिर भी काम न करे, तो Diagnostics Report (Settings -> About) कॉपी करके Report a Bug से भेजें।</string>
+    <string name="hyperos_help_msg">HyperOS में Shizuku और FLAG_SECURE सेटअप टिप्स:\n\n1. GitHub से नवीनतम Shizuku (या Shizuku+) उपयोग करें, पुराना Play Store संस्करण नहीं।\n2. Developer Options में USB debugging (Security settings) और Disable child process restrictions चालू करें।\n3. Shizuku और ShizuShot के App Info में Autostart चालू करें और Battery को No restrictions पर सेट करें।\n4. यदि फिर भी काम न करे, तो Diagnostics Report (Settings -> About) कॉपी करके Report a Bug से भेजें।</string>
     <string name="action_copy">कॉपी</string>
     <string name="toast_copied">क्लिपबोर्ड पर कॉपी किया गया</string>
     <string name="toast_recording_copied">रिकॉर्डिंग क्लिपबोर्ड पर कॉपी की गई</string>
@@ -334,4 +334,13 @@
     <string name="editor_saved">संपादित स्क्रीनशॉट सहेजा गया</string>
     <string name="editor_save_failed">सहेजने में विफल</string>
     <string name="notice_android12_root">Android 12 और 13 पर सुरक्षित ऐप्स को तभी कैप्चर किया जा सकता है जब Shizuku रूट के साथ चल रहा हो। बाकी ऐप्स सामान्य रूप से काम करते हैं।</string>
+    <string name="editor_discard_title">बदलाव हटा दें?</string>
+    <string name="editor_discard_btn">हटाएँ</string>
+    <string name="toast_delete_failed">Android ने इस फ़ाइल को हटाने की अनुमति नहीं दी</string>
+    <string name="toast_low_space">स्टोरेज लगभग भर गया है। रिकॉर्डिंग को सुरक्षित रखने के लिए रोक दिया गया</string>
+    <string name="toast_sys_audio_stopped">Android ने सिस्टम ऑडियो रोक दिया। रिकॉर्डिंग उसके बिना जारी है</string>
+    <string name="gesture_test_title">जेस्चर टेस्ट</string>
+    <string name="gesture_test_sub">देखें कि यह फ़ोन ShizuShot को टच पढ़ने देता है या नहीं</string>
+    <string name="gesture_test_msg">स्क्रीन को 3 उंगलियों से छुएँ।\n\nअभी उंगलियाँ: %1$d\nसबसे ज़्यादा उंगलियाँ: %2$d\nटच रिपोर्ट: %3$d\n\nअगर संख्याएँ 0 रहें, तो यह फ़ोन ShizuShot से टच छिपाता है। कृपया हमें डायग्नोस्टिक रिपोर्ट भेजें।</string>
+    <string name="hyperos_fix_steps">स्क्रीनशॉट काले आ रहे हैं या ShizuShot काम नहीं कर रहा? उपयोगकर्ताओं के अनुसार इससे समस्या ठीक होती है:\n1. नीचे डेवलपर विकल्प पर टैप करें। वह “%1$s” पर खुलेगा (सेक्शन “%3$s”)।\n2. उस पंक्ति पर 4 बार जल्दी टैप करें, हर टैप के बीच एक सेकंड से कम।\n3. ठीक नीचे “%2$s” दिखेगा। उसे बंद करें और पुष्टि करें।\n4. Shizuku और ShizuShot फिर से खोलें।\nइससे कुछ ऐप अनुमतियाँ रीसेट हो सकती हैं। आप इसे कभी भी फिर चालू कर सकते हैं।</string>
 </resources>

@@ -318,7 +318,7 @@
     <string name="btn_got_it">Ho capito</string>
     <string name="btn_dev_options">Opzioni sviluppatore</string>
     <string name="hyperos_help_title">Suggerimento Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">Consigli HyperOS per Shizuku e FLAG_SECURE:\n\n1. Usa l\'ultimo Shizuku da GitHub (o Shizuku+), non la vecchia versione del Play Store.\n2. In Opzioni sviluppatore attiva Debug USB (Impostazioni di sicurezza) e Disable child process restrictions.\n3. Per schermate nere su HyperOS 2 o 3: scorri in fondo a Opzioni sviluppatore, tocca 4 o 5 volte Ripristina valori predefiniti e disattiva Attiva ottimizzazione di sistema.\n4. In Info app per Shizuku e ShizuShot attiva Avvio automatico e imposta Batteria su Nessuna restrizione.\n5. Se continua a non funzionare, copia il Report diagnostico (Impostazioni -> Info) e invialo tramite Segnala un bug.</string>
+    <string name="hyperos_help_msg">Consigli HyperOS per Shizuku e FLAG_SECURE:\n\n1. Usa l\'ultimo Shizuku da GitHub (o Shizuku+), non la vecchia versione del Play Store.\n2. In Opzioni sviluppatore attiva Debug USB (Impostazioni di sicurezza) e Disable child process restrictions.\n3. In Info app per Shizuku e ShizuShot attiva Avvio automatico e imposta Batteria su Nessuna restrizione.\n4. Se continua a non funzionare, copia il Report diagnostico (Impostazioni -> Info) e invialo tramite Segnala un bug.</string>
     <string name="action_copy">Copia</string>
     <string name="toast_copied">Copiato negli appunti</string>
     <string name="toast_recording_copied">Registrazione copiata negli appunti</string>
@@ -334,4 +334,13 @@
     <string name="editor_saved">Screenshot modificato salvato</string>
     <string name="editor_save_failed">Salvataggio non riuscito</string>
     <string name="notice_android12_root">Su Android 12 e 13 le app protette si possono acquisire solo se Shizuku è avviato con root. Le altre app funzionano normalmente.</string>
+    <string name="editor_discard_title">Ignorare le modifiche?</string>
+    <string name="editor_discard_btn">Ignora</string>
+    <string name="toast_delete_failed">Android non ha consentito di eliminare questo file</string>
+    <string name="toast_low_space">Spazio quasi esaurito. La registrazione è stata interrotta per proteggerla</string>
+    <string name="toast_sys_audio_stopped">Android ha interrotto l\'audio di sistema. La registrazione continua senza</string>
+    <string name="gesture_test_title">Test dei gesti</string>
+    <string name="gesture_test_sub">Verifica se questo telefono permette a ShizuShot di leggere i tocchi</string>
+    <string name="gesture_test_msg">Tocca lo schermo con 3 dita.\n\nDita ora: %1$d\nMassimo rilevato: %2$d\nEventi tocco: %3$d\n\nSe i numeri restano a 0, questo telefono nasconde i tocchi a ShizuShot. Inviaci il rapporto di diagnostica.</string>
+    <string name="hyperos_fix_steps">Catture nere o ShizuShot non funziona? Alcuni utenti segnalano che così si risolve:\n1. Tocca Opzioni sviluppatore qui sotto. Si apre su “%1$s” (sezione “%3$s”).\n2. Tocca quella riga 4 volte rapidamente, a meno di un secondo l\'una dall\'altra.\n3. Subito sotto appare “%2$s”. Disattivalo e conferma.\n4. Riapri Shizuku e ShizuShot.\nPotrebbe reimpostare alcune autorizzazioni. Puoi riattivarlo in qualsiasi momento.</string>
 </resources>

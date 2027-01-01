@@ -67,7 +67,9 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
     private String sourceMime;
     private String tempBitmapPath;
     private boolean transparentPng;
-    private Bitmap originalBitmap;
+    private Bitmap originalBitmap; // preview, smaller than the file for very large pictures
+    private float fullScale = 1f;  // file pixels per preview pixel
+    private boolean saving = false;
 
     private EditorCanvasView editorView;
     private TextView btnView, btnDraw, btnRedact, btnBlur;
@@ -86,20 +88,54 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         tempBitmapPath = getIntent().getStringExtra(EXTRA_TEMP_BITMAP_PATH);
         transparentPng = getIntent().getBooleanExtra(EXTRA_TRANSPARENT_PNG, false);
 
-        if (uriStr != null) {
-            sourceMediaUri = Uri.parse(uriStr);
-            try (InputStream is = getContentResolver().openInputStream(sourceMediaUri)) {
-                if (is != null) originalBitmap = BitmapFactory.decodeStream(is);
+        if (uriStr != null) sourceMediaUri = Uri.parse(uriStr);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                closeEditor();
+            }
+        });
+        // Long screenshots take a while to load, and are edited through a smaller preview
+        new Thread(() -> {
+            Bitmap preview = null;
+            int[] size = new int[2];
+            try {
+                preview = LargeImages.decode(this::openSource, LargeImages.SCREEN_PIXELS, size);
             } catch (Throwable ignored) {}
-        } else if (tempBitmapPath != null && new File(tempBitmapPath).exists()) {
-            originalBitmap = BitmapFactory.decodeFile(tempBitmapPath);
-        }
+            final Bitmap loaded = preview;
+            runOnUiThread(() -> {
+                if (loaded == null || isFinishing() || isDestroyed()) {
+                    finish();
+                    return;
+                }
+                originalBitmap = loaded;
+                fullScale = size[0] / (float) loaded.getWidth();
+                buildUi();
+            });
+        }, "EditorLoad").start();
+    }
 
-        if (originalBitmap == null) {
+    private InputStream openSource() throws java.io.IOException {
+        return sourceMediaUri != null ? getContentResolver().openInputStream(sourceMediaUri)
+                : new java.io.FileInputStream(tempBitmapPath);
+    }
+
+    /** Asks first when something would be lost. */
+    private void closeEditor() {
+        if (saving) return;
+        boolean unsaved = editorView != null && (editorView.hasEdits() || tempBitmapPath != null);
+        if (!unsaved) {
             finish();
             return;
         }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.editor_discard_title)
+                .setPositiveButton(R.string.editor_discard_btn, (d, w) -> finish())
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
 
+    private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0A0C10);
         root.setFitsSystemWindows(true);
@@ -110,6 +146,11 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         cvLp.topMargin = dp(56);
         cvLp.bottomMargin = dp(128);
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Drawing near the edges must not turn into the system "back" swipe
+            editorView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.setSystemGestureExclusionRects(
+                    java.util.Collections.singletonList(new android.graphics.Rect(0, 0, r - l, b - t))));
+        }
         root.addView(editorView, cvLp);
 
         // Top action bar: Close | Title | Undo | Copy | Save
@@ -120,7 +161,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         topBar.setPadding(dp(10), dp(6), dp(12), dp(6));
 
         TextView closeBtn = makeTopIconBtn("✕", 0xFF2B303B);
-        closeBtn.setOnClickListener(v -> finish());
+        closeBtn.setOnClickListener(v -> closeEditor());
         topBar.addView(closeBtn, new LinearLayout.LayoutParams(dp(38), dp(38)));
 
         TextView titleTv = new TextView(this);
@@ -281,92 +322,98 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
     }
 
     private void saveEdited(boolean alsoCopy) {
-        Bitmap rendered = editorView.renderFinalBitmap();
-        if (rendered == null) {
-            Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (sourceMediaUri != null) {
-            // Save back into the MediaStore image (or as a new edited copy if write fails)
-            boolean useJpeg = "image/jpeg".equalsIgnoreCase(sourceMime);
-            Bitmap.CompressFormat fmt = useJpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG;
-            int q = useJpeg ? 95 : 100;
-            Uri savedUri = null;
-            try (OutputStream os = getContentResolver().openOutputStream(sourceMediaUri, "wt")) {
-                if (os != null && rendered.compress(fmt, q, os)) {
-                    os.flush();
-                    savedUri = sourceMediaUri;
-                }
-            } catch (Throwable ignored) {}
-
-            if (savedUri == null) {
-                savedUri = insertNewImage(rendered, useJpeg);
+        if (saving) return;
+        saving = true;
+        editorView.setEnabled(false);
+        editorView.setAlpha(0.5f);
+        final List<EditOp> edits = editorView.snapshot();
+        final boolean jpeg = sourceMediaUri != null ? "image/jpeg".equalsIgnoreCase(sourceMime)
+                : !transparentPng && Prefs.isJpegFormat(this);
+        new Thread(() -> {
+            Uri saved = null;
+            try {
+                saved = (edits.isEmpty() && sourceMediaUri != null) ? sourceMediaUri : writeEdited(edits, jpeg);
+            } catch (Throwable t) { // including OutOfMemoryError
+                android.util.Log.w("ScreenshotEditor", "Save failed: " + t);
             }
-            rendered.recycle();
-
-            if (savedUri != null) {
-                if (alsoCopy) {
-                    OverlayHelper.copyMediaToClipboard(this, savedUri, useJpeg ? "image/jpeg" : "image/png");
-                } else {
-                    Toast.makeText(this, R.string.editor_saved, Toast.LENGTH_SHORT).show();
+            final Uri result = saved;
+            runOnUiThread(() -> {
+                saving = false;
+                if (result == null) {
+                    editorView.setEnabled(true);
+                    editorView.setAlpha(1f);
+                    Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                if (alsoCopy) OverlayHelper.copyMediaToClipboard(this, result, jpeg ? "image/jpeg" : "image/png");
+                else Toast.makeText(this, R.string.editor_saved, Toast.LENGTH_SHORT).show();
                 finish();
-            } else {
-                Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_SHORT).show();
+            });
+        }, "EditorSave").start();
+    }
+
+    /** Applies the edits to the full picture. The original is replaced only once the result is complete. */
+    private Uri writeEdited(List<EditOp> edits, boolean jpeg) throws Exception {
+        Bitmap full = LargeImages.decode(this::openSource, Integer.MAX_VALUE, null);
+        if (full == null) return null;
+        File ready = File.createTempFile("edited", ".tmp", getCacheDir());
+        try {
+            editorView.applyTo(full, edits, fullScale);
+            try (OutputStream os = new java.io.FileOutputStream(ready)) {
+                if (!full.compress(jpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG, jpeg ? 95 : 100, os)) return null;
             }
-        } else {
-            // Came from PartialCropActivity before saving -> save into MediaStore & show preview/copy
-            boolean usePng = transparentPng || !Prefs.isJpegFormat(this);
-            Uri savedUri = insertNewImage(rendered, !usePng);
-            rendered.recycle();
-            if (savedUri != null) {
-                if (alsoCopy) {
-                    OverlayHelper.copyMediaToClipboard(this, savedUri, usePng ? "image/png" : "image/jpeg");
-                } else {
-                    Toast.makeText(this, R.string.editor_saved, Toast.LENGTH_SHORT).show();
+            full.recycle();
+            if (sourceMediaUri != null) {
+                try (OutputStream os = getContentResolver().openOutputStream(sourceMediaUri, "wt")) {
+                    copyFile(ready, os);
+                    return sourceMediaUri;
+                } catch (Throwable notOurs) {
+                    // A picture from before a reinstall belongs to someone else: save a copy instead
                 }
-                finish();
-            } else {
-                Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_SHORT).show();
             }
+            return insertNewImage(ready, jpeg);
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            ready.delete();
         }
     }
 
-    private Uri insertNewImage(Bitmap bmp, boolean asJpeg) {
+    private static void copyFile(File from, OutputStream to) throws java.io.IOException {
+        if (to == null) throw new java.io.IOException("no output");
+        try (InputStream is = new java.io.FileInputStream(from)) {
+            byte[] chunk = new byte[65536];
+            int n;
+            while ((n = is.read(chunk)) > 0) to.write(chunk, 0, n);
+            to.flush();
+        }
+    }
+
+    private Uri insertNewImage(File ready, boolean asJpeg) {
+        ContentResolver cr = getContentResolver();
+        Uri uri = null;
         try {
-            String ext = asJpeg ? ".jpg" : ".png";
-            String mime = asJpeg ? "image/jpeg" : "image/png";
-            String name = "ShizuShot_Edit_" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date()) + ext;
-            ContentResolver cr = getContentResolver();
+            String name = "ShizuShot_Edit_" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date())
+                    + (asJpeg ? ".jpg" : ".png");
             ContentValues cv = new ContentValues();
             cv.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-            cv.put(MediaStore.Images.Media.MIME_TYPE, mime);
-            if (Build.VERSION.SDK_INT >= 29) {
-                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Prefs.getImageRelativePath(this));
-                cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            }
-            Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            cv.put(MediaStore.Images.Media.MIME_TYPE, asJpeg ? "image/jpeg" : "image/png");
+            CaptureController.putMediaLocation(cv, Prefs.getImageRelativePath(this), name);
+            uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
             if (uri == null) return null;
             try (OutputStream os = cr.openOutputStream(uri)) {
-                if (os == null) return null;
-                bmp.compress(asJpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG, asJpeg ? 95 : 100, os);
-                os.flush();
+                copyFile(ready, os);
             }
-            if (Build.VERSION.SDK_INT >= 29) {
-                ContentValues done = new ContentValues();
-                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                cr.update(uri, done, null, null);
-            }
+            CaptureController.markMediaReady(cr, uri);
             return uri;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            if (uri != null) try { cr.delete(uri, null, null); } catch (Throwable ignored) {}
             return null;
         }
     }
 
     @Override
     protected void onDestroy() {
-        if (tempBitmapPath != null) {
+        if (tempBitmapPath != null && isFinishing()) {
             try { new File(tempBitmapPath).delete(); } catch (Throwable ignored) {}
         }
         if (originalBitmap != null && !originalBitmap.isRecycled()) {
@@ -458,6 +505,9 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         private RectF activeRect;
         private float startBmpX, startBmpY;
 
+        // Zoom and pan simply move displayRect, so the drawing tools keep working on a zoomed picture
+        private final PanZoom panZoom;
+
         private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final Paint drawPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint redactPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -467,6 +517,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
             super(ctx);
             this.baseBitmap = bmp;
             this.workingBitmap = bmp.copy(Bitmap.Config.ARGB_8888, true);
+            this.panZoom = new PanZoom(this, displayRect, bmp.getWidth(), bmp.getHeight(), dp(8));
 
             drawPaint.setStyle(Paint.Style.STROKE);
             drawPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -482,61 +533,11 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
 
         void setTool(int t) { this.tool = t; }
 
-        // Zoom and pan simply move displayRect, so the drawing tools keep working on a zoomed picture
-        private float fitWidth;
-        private float lastX, lastY;
-        private int dragPointer = -1;
-        private final android.view.ScaleGestureDetector scaler = new android.view.ScaleGestureDetector(getContext(),
-                new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    @Override
-                    public boolean onScale(android.view.ScaleGestureDetector d) {
-                        float max = Math.max(fitWidth * 4f, Math.max(getWidth() * 2f, baseBitmap.getWidth() * 2f));
-                        float width = Math.max(fitWidth, Math.min(max, displayRect.width() * d.getScaleFactor()));
-                        float k = width / Math.max(1f, displayRect.width());
-                        displayRect.set(d.getFocusX() - (d.getFocusX() - displayRect.left) * k,
-                                d.getFocusY() - (d.getFocusY() - displayRect.top) * k,
-                                d.getFocusX() + (displayRect.right - d.getFocusX()) * k,
-                                d.getFocusY() + (displayRect.bottom - d.getFocusY()) * k);
-                        keepInView();
-                        return true;
-                    }
-                });
-
-        private void keepInView() {
-            displayRect.offset(shiftIntoView(displayRect.left, displayRect.right, getWidth()),
-                    shiftIntoView(displayRect.top, displayRect.bottom, getHeight()));
-            invalidate();
-        }
-
-        private float shiftIntoView(float start, float end, float size) {
-            float pad = dp(8);
-            if (end - start <= size - pad * 2f) return (size - start - end) * 0.5f; // smaller than the view: center
-            if (start > pad) return pad - start;
-            if (end < size - pad) return size - pad - end;
-            return 0f;
-        }
-
-        private void browse(MotionEvent e) {
-            scaler.onTouchEvent(e);
-            int action = e.getActionMasked();
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                dragPointer = -1;
-                return;
-            }
-            int index = e.findPointerIndex(dragPointer);
-            if (index < 0 || action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) {
-                index = (action == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == 0) ? 1 : 0;
-                dragPointer = e.getPointerId(index);
-            } else if (action == MotionEvent.ACTION_MOVE && !scaler.isInProgress()) {
-                displayRect.offset(e.getX(index) - lastX, e.getY(index) - lastY);
-                keepInView();
-            }
-            lastX = e.getX(index);
-            lastY = e.getY(index);
-        }
         void setDrawColor(int c) { this.drawColor = c; }
 
         boolean canUndo() { return !ops.isEmpty() || (clearedSnapshot != null && !clearedSnapshot.isEmpty()); }
+        boolean hasEdits() { return !ops.isEmpty(); }
+        List<EditOp> snapshot() { return new ArrayList<>(ops); }
         boolean canRedo() { return !redoStack.isEmpty(); }
 
         private void notifyHistory() {
@@ -581,9 +582,24 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
             }
         }
 
-        Bitmap renderFinalBitmap() {
-            rebuildWorkingBitmap();
-            return workingBitmap != null ? workingBitmap.copy(Bitmap.Config.ARGB_8888, false) : null;
+        /** Draws edits made on the preview onto the full picture, which has k times as many pixels per side. */
+        void applyTo(Bitmap full, List<EditOp> edits, float k) {
+            Canvas c = new Canvas(full);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(k, k);
+            for (EditOp op : edits) {
+                Path path = null;
+                RectF area = null;
+                if (op.bmpPath != null) {
+                    path = new Path(op.bmpPath);
+                    path.transform(m);
+                }
+                if (op.bmpRect != null) {
+                    area = new RectF(op.bmpRect);
+                    m.mapRect(area);
+                }
+                applyOp(c, full, new EditOp(op.tool, op.color, op.strokeWidthBmp * k, path, area));
+            }
         }
 
         private void rebuildWorkingBitmap() {
@@ -638,19 +654,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         }
 
         private void computeDisplayRect(int vw, int vh) {
-            if (vw <= 0 || vh <= 0) return;
-            float bw = baseBitmap.getWidth();
-            float bh = baseBitmap.getHeight();
-            float pad = dp(8);
-            float availW = Math.max(1f, vw - pad * 2f);
-            float availH = Math.max(1f, vh - pad * 2f);
-            float scale = Math.min(availW / bw, availH / bh);
-            float dw = bw * scale;
-            float dh = bh * scale;
-            float left = (vw - dw) * 0.5f;
-            float top = (vh - dh) * 0.5f;
-            displayRect.set(left, top, left + dw, top + dh);
-            fitWidth = dw;
+            panZoom.reset(false);
         }
 
         private float toBmpX(float vx) {
@@ -702,8 +706,9 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
+            if (!isEnabled()) return true; // saving
             if (tool == TOOL_VIEW) {
-                browse(e);
+                panZoom.onTouch(e);
                 return true;
             }
             float bx = toBmpX(e.getX());

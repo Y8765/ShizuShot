@@ -1,0 +1,8 @@
+v4.1.7:
+- HyperOS / MIUI FIX, reported working by a user: Settings > About > Xiaomi / HyperOS opens the right place. Tap "Reset to default values" 4 times quickly, then turn OFF system optimization.
+- Editor asks before discarding. Recording is saved when storage is full.
+- Fewer accidental gestures. New Gesture Test.
+- Long screenshots open with zoom.
+- Android 9 gestures fixed.
+
+TESTERS ARE WELCOME! Honor, Huawei, vivo, Motorola, Xiaomi: try the Gesture Test.

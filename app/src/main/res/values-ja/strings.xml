@@ -318,7 +318,7 @@
     <string name="btn_got_it">了解</string>
     <string name="btn_dev_options">開発者向けオプション</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS 設定ヒント</string>
-    <string name="hyperos_help_msg">HyperOS での Shizuku と FLAG_SECURE 設定ヒント:\n\n1. 古い Play ストア版ではなく、GitHub の最新 Shizuku (または Shizuku+) を使用してください。\n2. 開発者向けオプションで「USB デバッグ (セキュリティ設定)」と「子プロセスの制限を無効にする」を有効にしてください。\n3. HyperOS 2/3 で画面が真っ黒になる場合: 開発者向けオプションの最下部で「デフォルト値にリセット」を4〜5回タップし、「システム最適化をオンにする」をオフにしてください。\n4. Shizuku と ShizuShot のアプリ情報で自動起動を有効にし、バッテリーを「制限なし」に設定してください。\n5. 解決しない場合は診断レポート (設定 -> アプリについて) をコピーし、バグ報告から送信してください。</string>
+    <string name="hyperos_help_msg">HyperOS での Shizuku と FLAG_SECURE 設定ヒント:\n\n1. 古い Play ストア版ではなく、GitHub の最新 Shizuku (または Shizuku+) を使用してください。\n2. 開発者向けオプションで「USB デバッグ (セキュリティ設定)」と「子プロセスの制限を無効にする」を有効にしてください。\n3. Shizuku と ShizuShot のアプリ情報で自動起動を有効にし、バッテリーを「制限なし」に設定してください。\n4. 解決しない場合は診断レポート (設定 -> アプリについて) をコピーし、バグ報告から送信してください。</string>
     <string name="action_copy">コピー</string>
     <string name="toast_copied">クリップボードにコピーしました</string>
     <string name="toast_recording_copied">録画をクリップボードにコピーしました</string>
@@ -334,4 +334,13 @@
     <string name="editor_saved">編集したスクリーンショットを保存しました</string>
     <string name="editor_save_failed">保存に失敗しました</string>
     <string name="notice_android12_root">Android 12 と 13 では、Shizuku を root で実行している場合のみ保護されたアプリをキャプチャできます。その他のアプリは通常どおり動作します。</string>
+    <string name="editor_discard_title">変更を破棄しますか？</string>
+    <string name="editor_discard_btn">破棄</string>
+    <string name="toast_delete_failed">Android によりこのファイルを削除できませんでした</string>
+    <string name="toast_low_space">ストレージの空きがほとんどありません。録画を保護するため停止しました</string>
+    <string name="toast_sys_audio_stopped">Android がシステム音声を停止しました。録画は音声なしで続行します</string>
+    <string name="gesture_test_title">ジェスチャーテスト</string>
+    <string name="gesture_test_sub">この端末で ShizuShot がタッチを読み取れるか確認します</string>
+    <string name="gesture_test_msg">3 本の指で画面に触れてください。\n\n現在の指: %1$d\n最大の指の数: %2$d\nタッチ報告: %3$d\n\n数値が 0 のままの場合、この端末は ShizuShot にタッチを公開していません。診断レポートをお送りください。</string>
+    <string name="hyperos_fix_steps">画面が真っ黒になる、または ShizuShot が動作しない場合、次の方法で解決したとの報告があります:\n1. 下の「開発者向けオプション」をタップします。「%1$s」（「%3$s」セクション）の位置で開きます。\n2. その行を 1 秒未満の間隔で 4 回すばやくタップします。\n3. すぐ下に「%2$s」が表示されます。オフにして確認します。\n4. Shizuku と ShizuShot を開き直します。\n一部のアプリの権限がリセットされることがあります。いつでもオンに戻せます。</string>
 </resources>

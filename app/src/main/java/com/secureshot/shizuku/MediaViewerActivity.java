@@ -1,6 +1,7 @@
 package com.secureshot.shizuku;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -75,9 +76,15 @@ public class MediaViewerActivity extends AppCompatActivity {
                 videoView.start();
             });
         } else {
-            ImageView iv = new ImageView(this);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setImageURI(mediaUri);
+            PictureView iv = new PictureView(this);
+            new Thread(() -> {
+                Bitmap loaded = null;
+                try {
+                    loaded = LargeImages.decode(() -> getContentResolver().openInputStream(mediaUri), LargeImages.SCREEN_PIXELS, null);
+                } catch (Throwable ignored) {}
+                final Bitmap picture = loaded;
+                runOnUiThread(() -> iv.show(picture));
+            }, "ViewerLoad").start();
             FrameLayout.LayoutParams iLp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             iLp.topMargin = dp(52);
@@ -157,15 +164,58 @@ public class MediaViewerActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CaptureController.REQUEST_DELETE && resultCode == RESULT_OK) finish();
+    }
+
+    /** Shows a picture with drag and pinch. Long screenshots open at full width, ready to read. */
+    private static final class PictureView extends android.view.View {
+        private final android.graphics.RectF rect = new android.graphics.RectF();
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        private Bitmap picture;
+        private PanZoom panZoom;
+
+        PictureView(android.content.Context ctx) { super(ctx); }
+
+        void show(Bitmap b) {
+            if (b == null) return;
+            picture = b;
+            panZoom = new PanZoom(this, rect, b.getWidth(), b.getHeight(), 0f);
+            panZoom.reset(true);
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            if (panZoom != null) panZoom.reset(true);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            if (picture != null) c.drawBitmap(picture, null, rect, paint);
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (panZoom != null) panZoom.onTouch(e);
+            return true;
+        }
+    }
+
     private void confirmDelete() {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.action_delete)
                 .setMessage(displayName != null ? displayName : "")
                 .setPositiveButton(R.string.action_delete, (d, w) -> {
                     try {
-                        CaptureController.deleteMedia(this, mediaUri);
-                        Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
-                        finish();
+                        if (CaptureController.deleteMedia(this, mediaUri)) {
+                            Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
+                            finish();
+                        } else if (!CaptureController.askSystemToDelete(this, java.util.Collections.singletonList(mediaUri))) {
+                            Toast.makeText(this, R.string.toast_delete_failed, Toast.LENGTH_LONG).show();
+                        }
                     } catch (Throwable ignored) {}
                 })
                 .setNegativeButton(R.string.btn_cancel, null)

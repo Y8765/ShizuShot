@@ -112,7 +112,8 @@ public class CustomGestureActivity extends AppCompatActivity {
         saveBtn.setText(R.string.custom_gesture_save);
         saveBtn.setOnClickListener(v -> {
             float[] norm = drawPad.getNormalizedShape();
-            if (norm == null) {
+            // One finger drawing a line is how everyone scrolls, so it would fire all day
+            if (norm == null || (selectedFingers == 1 && GestureShapeUtil.isStraight(norm))) {
                 Toast.makeText(this, R.string.custom_gesture_too_short, Toast.LENGTH_SHORT).show();
                 return;
             }

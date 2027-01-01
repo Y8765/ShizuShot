@@ -19,6 +19,10 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <queries>
+        <package android:name="com.android.settings" />
+    </queries>
+
     <application
         android:name=".ShizuShotApp"
         android:allowBackup="false"
@@ -122,6 +126,7 @@
 
         <activity
             android:name=".PartialCropActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
@@ -131,6 +136,7 @@
 
         <activity
             android:name=".ScreenshotEditorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection"
             android:excludeFromRecents="true"
             android:exported="false"
             android:screenOrientation="locked"

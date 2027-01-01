@@ -254,7 +254,7 @@ public class PartialCropActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         HoverButtonManager.syncVisibility(this);
-        if (tempPath != null) {
+        if (tempPath != null && isFinishing()) {
             try { new File(tempPath).delete(); } catch (Throwable ignored) {}
         }
         if (sourceBitmap != null && !sourceBitmap.isRecycled()) {
@@ -536,7 +536,9 @@ public class PartialCropActivity extends AppCompatActivity {
             if (w <= 10 || h <= 10) return null;
 
             if (mode == MODE_RECT) {
-                return Bitmap.createBitmap(src, l, t, w, h);
+                Bitmap part = Bitmap.createBitmap(src, l, t, w, h);
+                // A full-screen selection returns src itself, which this screen recycles when it closes
+                return part == src ? src.copy(Bitmap.Config.ARGB_8888, false) : part;
             }
 
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);

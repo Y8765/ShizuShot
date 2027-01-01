@@ -318,7 +318,7 @@
     <string name="btn_got_it">Rozumiem</string>
     <string name="btn_dev_options">Opcje programistyczne</string>
     <string name="hyperos_help_title">Wskazówka Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">Wskazówki HyperOS dla Shizuku i FLAG_SECURE:\n\n1. Użyj najnowszego Shizuku z GitHuba (lub Shizuku+), nie starej wersji z Play Store.\n2. W Opcjach programisty włącz Debugowanie USB (Ustawienia zabezpieczeń) oraz Disable child process restrictions.\n3. Gdy zrzuty na HyperOS 2 lub 3 są czarne: przewiń na dół Opcji programisty, kliknij 4 lub 5 razy Przywróć wartości domyślne i wyłącz Włącz optymalizację systemu.\n4. W Informacjach o aplikacji dla Shizuku i ShizuShot włącz Autostart i ustaw Baterię na Bez ograniczeń.\n5. Jeśli problem nadal występuje, skopiuj Raport diagnostyczny (Ustawienia -> O aplikacji) i wyślij przez Zgłoś błąd.</string>
+    <string name="hyperos_help_msg">Wskazówki HyperOS dla Shizuku i FLAG_SECURE:\n\n1. Użyj najnowszego Shizuku z GitHuba (lub Shizuku+), nie starej wersji z Play Store.\n2. W Opcjach programisty włącz Debugowanie USB (Ustawienia zabezpieczeń) oraz Disable child process restrictions.\n3. W Informacjach o aplikacji dla Shizuku i ShizuShot włącz Autostart i ustaw Baterię na Bez ograniczeń.\n4. Jeśli problem nadal występuje, skopiuj Raport diagnostyczny (Ustawienia -> O aplikacji) i wyślij przez Zgłoś błąd.</string>
     <string name="action_copy">Kopiuj</string>
     <string name="toast_copied">Skopiowano do schowka</string>
     <string name="toast_recording_copied">Nagranie skopiowane do schowka</string>
@@ -334,4 +334,13 @@
     <string name="editor_saved">Zapisano edytowany zrzut ekranu</string>
     <string name="editor_save_failed">Nie udało się zapisać</string>
     <string name="notice_android12_root">W Androidzie 12 i 13 chronione aplikacje można przechwytywać tylko wtedy, gdy Shizuku działa z rootem. Pozostałe aplikacje działają normalnie.</string>
+    <string name="editor_discard_title">Odrzucić zmiany?</string>
+    <string name="editor_discard_btn">Odrzuć</string>
+    <string name="toast_delete_failed">Android nie pozwolił usunąć tego pliku</string>
+    <string name="toast_low_space">Pamięć jest prawie pełna. Nagrywanie zatrzymano, aby je zachować</string>
+    <string name="toast_sys_audio_stopped">Android zatrzymał dźwięk systemu. Nagrywanie trwa bez niego</string>
+    <string name="gesture_test_title">Test gestów</string>
+    <string name="gesture_test_sub">Sprawdź, czy ten telefon pozwala ShizuShot odczytywać dotyk</string>
+    <string name="gesture_test_msg">Dotknij ekranu 3 palcami.\n\nPalce teraz: %1$d\nNajwięcej palców: %2$d\nZgłoszenia dotyku: %3$d\n\nJeśli liczby pozostają równe 0, telefon ukrywa dotyk przed ShizuShot. Wyślij nam raport diagnostyczny.</string>
+    <string name="hyperos_fix_steps">Czarne zrzuty lub ShizuShot nie działa? Użytkownicy zgłaszają, że to pomaga:\n1. Dotknij poniżej Opcji programisty. Otworzą się na „%1$s” (sekcja „%3$s”).\n2. Dotknij tego wiersza szybko 4 razy, w odstępach krótszych niż sekunda.\n3. Tuż poniżej pojawi się „%2$s”. WYŁĄCZ i potwierdź.\n4. Otwórz ponownie Shizuku i ShizuShot.\nMoże to zresetować niektóre uprawnienia aplikacji. W każdej chwili możesz włączyć to ponownie.</string>
 </resources>

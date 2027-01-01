@@ -25,7 +25,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/w_shot"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/oplus_text_primary"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -47,7 +47,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/w_partial"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/oplus_text_primary"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -71,7 +71,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:text="@string/w_scroll"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/oplus_text_primary"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/w_record"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/oplus_text_primary"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -115,7 +115,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/w_area"
-            android:textColor="#F5F7FA"
+            android:textColor="@color/oplus_text_primary"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

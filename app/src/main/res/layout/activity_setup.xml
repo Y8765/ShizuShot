@@ -398,7 +398,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="@string/hyperos_help_msg"
+                    android:id="@+id/txt_setup_hyperos"
                     android:textColor="@color/oplus_text_secondary"
                     android:textSize="12sp" />
 

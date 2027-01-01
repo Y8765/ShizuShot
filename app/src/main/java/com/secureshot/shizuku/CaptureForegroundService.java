@@ -39,6 +39,33 @@ public class CaptureForegroundService extends Service {
     // While a recording uses system audio, every startForeground call must keep the projection type:
     // Android stops the projection, and the sound with it, when the type disappears.
     private boolean projectionActive = false;
+    // Screenshots and recordings overlap, and the service has to outlive all of them (main thread only)
+    private int shotsRunning = 0;
+    private int recordingId = 0;
+    private boolean recordingBusy = false; // from the moment it is requested until its file is complete
+
+    private void shotDone() {
+        shotsRunning = Math.max(0, shotsRunning - 1);
+        stopWhenIdle();
+    }
+
+    private int recordingRequested() {
+        recordingBusy = true;
+        return ++recordingId;
+    }
+
+    /** Ignored when a newer recording has been requested in the meantime. */
+    private void recordingDone(int id) {
+        if (id == recordingId) recordingBusy = false;
+        stopWhenIdle();
+    }
+
+    private void stopWhenIdle() {
+        if (shotsRunning == 0 && !recordingBusy && !CaptureController.get().isRecording()
+                && !CaptureController.get().isScrollCapturing()) {
+            stopSelfSafely();
+        }
+    }
 
     private static Intent baseIntent(Context ctx, String action) {
         Intent i = new Intent(ctx, CaptureForegroundService.class);
@@ -105,7 +132,7 @@ public class CaptureForegroundService extends Service {
         String tok = intent != null ? intent.getStringExtra(EXTRA_DAEMON_TOKEN) : null;
         if (action == null || tok == null || !tok.equals(Prefs.getDaemonToken(this))) {
             startFgs(false, false);
-            stopSelfSafely();
+            stopWhenIdle();
             return START_NOT_STICKY;
         }
         CaptureController ctrl = CaptureController.get();
@@ -113,7 +140,8 @@ public class CaptureForegroundService extends Service {
         if (ACTION_STOP_RECORD.equals(action)) {
             unregisterScreenOff();
             startFgs(true, false);
-            ctrl.stopRecording(this, this::stopSelfSafely);
+            final int id = recordingId;
+            ctrl.stopRecording(this, () -> recordingDone(id));
             return START_NOT_STICKY;
         }
 
@@ -121,16 +149,18 @@ public class CaptureForegroundService extends Service {
             if (ctrl.isRecording()) {
                 unregisterScreenOff();
                 startFgs(true, false);
-                ctrl.stopRecording(this, this::stopSelfSafely);
+                final int id = recordingId;
+                ctrl.stopRecording(this, () -> recordingDone(id));
             } else {
                 long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
                 int projCode = intent.getIntExtra(EXTRA_PROJ_CODE, 0);
                 Intent projData = extractProjData(intent);
                 boolean hasProj = (projCode == Activity.RESULT_OK && projData != null);
+                final int id = recordingRequested();
                 registerScreenOff();
                 startFgs(true, hasProj);
                 MediaProjection mp = createProjection(projCode, projData);
-                ctrl.startRecording(this, delay, 0, 0, 0, 0, mp, this::stopSelfSafely);
+                ctrl.startRecording(this, delay, 0, 0, 0, 0, mp, () -> recordingDone(id));
             }
             return START_NOT_STICKY;
         }
@@ -143,52 +173,47 @@ public class CaptureForegroundService extends Service {
             int projCode = intent.getIntExtra(EXTRA_PROJ_CODE, 0);
             Intent projData = extractProjData(intent);
             boolean hasProj = (projCode == Activity.RESULT_OK && projData != null);
+            final int id = recordingRequested();
             registerScreenOff();
             startFgs(true, hasProj);
             MediaProjection mp = createProjection(projCode, projData);
-            ctrl.startRecording(this, 180, cl, ct, cr, cb, mp, this::stopSelfSafely);
+            ctrl.startRecording(this, 180, cl, ct, cr, cb, mp, () -> recordingDone(id));
             return START_NOT_STICKY;
         }
 
         if (ACTION_SCREENSHOT.equals(action)) {
             long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
-            startFgs(ctrl.isRecording(), false);
-            ctrl.takeScreenshot(this, delay, () -> {
-                if (!ctrl.isRecording()) stopSelfSafely();
-            });
+            shotsRunning++;
+            startFgs(ctrl.isRecording() || recordingBusy, false);
+            ctrl.takeScreenshot(this, delay, this::shotDone);
             return START_NOT_STICKY;
         }
 
         if (ACTION_SCROLL_SHOT.equals(action)) {
             long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
-            startFgs(ctrl.isRecording(), false);
-            ctrl.takeScrollScreenshot(this, delay, () -> {
-                if (!ctrl.isRecording() && !ctrl.isScrollCapturing()) stopSelfSafely();
-            });
+            shotsRunning++;
+            startFgs(ctrl.isRecording() || recordingBusy, false);
+            ctrl.takeScrollScreenshot(this, delay, this::shotDone);
             return START_NOT_STICKY;
         }
 
         if (ACTION_PARTIAL_SCREENSHOT.equals(action)) {
             long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
-            startFgs(ctrl.isRecording(), false);
-            ctrl.captureForPartial(this, delay, false, () -> {
-                if (!ctrl.isRecording()) stopSelfSafely();
-            });
+            shotsRunning++;
+            startFgs(ctrl.isRecording() || recordingBusy, false);
+            ctrl.captureForPartial(this, delay, false, this::shotDone);
             return START_NOT_STICKY;
         }
 
         if (ACTION_PARTIAL_RECORD_PICKER.equals(action)) {
             long delay = intent.getLongExtra(EXTRA_DELAY_MS, Prefs.getDelayMs(this));
-            startFgs(ctrl.isRecording(), false);
-            ctrl.captureForPartial(this, delay, true, () -> {
-                if (!ctrl.isRecording()) stopSelfSafely();
-            });
+            shotsRunning++;
+            startFgs(ctrl.isRecording() || recordingBusy, false);
+            ctrl.captureForPartial(this, delay, true, this::shotDone);
             return START_NOT_STICKY;
         }
 
-        if (!ctrl.isRecording()) {
-            stopSelfSafely();
-        }
+        stopWhenIdle();
         return START_NOT_STICKY;
     }
 

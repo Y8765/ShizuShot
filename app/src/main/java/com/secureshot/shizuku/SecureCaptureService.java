@@ -37,6 +37,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile java.util.concurrent.CountDownLatch firstFrameLatch;
     private volatile String lastRecordError = null;
     private volatile int recordedFrames = 0;
+    private volatile boolean stoppedForSpace = false;
+    private static final long MIN_FREE_BYTES = 200L * 1024 * 1024; // a full disk would lose the whole file
     private volatile long activeElapsedMs = 0L;
 
     // Pause PTS drift compensation (microseconds)
@@ -68,6 +70,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     private volatile String lastDispatchResult = "none";
     private volatile long touchReports = 0L;
     private volatile int maxFingersSeen = 0;
+    private volatile int fingersNow = 0;
     private final java.util.concurrent.ExecutorService dispatchExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     private final java.util.List<Process> gestureProcesses = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -90,12 +93,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
 
     public SecureCaptureService() {
+        Thread slowStart = new Thread(SecureCaptureService::restoreShowTouches, "RestoreTouches");
         touchShadowPaint.setStyle(Paint.Style.STROKE);
         touchShadowPaint.setColor(0x4D000000);
         touchFillPaint.setStyle(Paint.Style.FILL);
         touchFillPaint.setColor(0xB8FFFFFF);
         touchRingPaint.setStyle(Paint.Style.STROKE);
         touchRingPaint.setColor(0xF2FFFFFF);
+        slowStart.start();
     }
 
     private interface CaptureStrategy {
@@ -373,7 +378,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         matchedKeys.add(ns + ":" + k + "=" + v);
                     }
                     // Ignore non-gesture helper flags (e.g. game anti-mistouch)
-                    if (kl.contains("prevent_game") || kl.contains("mistouch") || kl.contains("guide")) {
+                    if (kl.contains("prevent") || kl.contains("mistouch") || kl.contains("guide")) {
                         continue;
                     }
                     String vl = v.toLowerCase(java.util.Locale.US);
@@ -628,6 +633,63 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
+    /**
+     * Reads touch events from getevent. On Android 9 getevent holds its output back until a few
+     * kilobytes have gathered, so gestures arrived much later or never. There the events are read raw.
+     */
+    private final class TouchEventReader implements java.io.Closeable {
+        private final Process process;
+        private final BufferedReader text;
+        private final java.io.DataInputStream binary;
+        private final java.nio.ByteBuffer record;
+
+        TouchEventReader(Process process, boolean raw) {
+            this.process = process;
+            // struct input_event: a timestamp of two longs, then type, code and value
+            int size = android.os.Build.SUPPORTED_64_BIT_ABIS.length > 0 ? 24 : 16;
+            record = java.nio.ByteBuffer.allocate(size).order(java.nio.ByteOrder.nativeOrder());
+            binary = raw ? new java.io.DataInputStream(process.getInputStream()) : null;
+            text = raw ? null : new BufferedReader(new InputStreamReader(process.getInputStream()));
+        }
+
+        /** Waits for the next event. False when the listener has ended. */
+        boolean next(long[] event) throws java.io.IOException {
+            if (binary != null) {
+                try {
+                    binary.readFully(record.array());
+                } catch (java.io.EOFException ended) {
+                    BufferedReader err = new BufferedReader(new InputStreamReader(process.getErrorStream()));
+                    reportError(err.readLine());
+                    return false;
+                }
+                int at = record.capacity() - 8;
+                event[0] = record.getShort(at) & 0xffff;
+                event[1] = record.getShort(at + 2) & 0xffff;
+                event[2] = record.getInt(at + 4) & 0xffffffffL;
+                return true;
+            }
+            String line;
+            while ((line = text.readLine()) != null) {
+                if (parseEvent(line, event)) return true;
+                reportError(line.trim());
+            }
+            return false;
+        }
+
+        private void reportError(String line) {
+            if (line == null || (!line.contains("could not open") && !line.contains("Permission denied"))) return;
+            lastGestureError = line;
+            lastGestureStatus = "permission_denied";
+            Log.w(TAG, "Touch listener error: " + line);
+        }
+
+        @Override
+        public void close() throws java.io.IOException {
+            if (binary != null) binary.close();
+            else text.close();
+        }
+    }
+
     private void runGestureDetectorOnDevice(String[] touchInfo) {
         Process p = null;
         try {
@@ -639,11 +701,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             int holdMaxMove = Math.max(60, (int) (Math.min(maxX, maxY) * 0.04f));
             Log.i(TAG, "Gesture detector listening on " + devPath + " maxX=" + maxX + " maxY=" + maxY + " types=" + java.util.Arrays.toString(gestureModes));
 
-            ProcessBuilder pb = new ProcessBuilder("getevent", devPath);
-            pb.redirectErrorStream(true);
+            boolean raw = android.os.Build.VERSION.SDK_INT <= 28;
+            ProcessBuilder pb = raw ? new ProcessBuilder("cat", devPath) : new ProcessBuilder("getevent", devPath);
+            pb.redirectErrorStream(!raw);
             p = pb.start();
             gestureProcesses.add(p);
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+            try (TouchEventReader events = new TouchEventReader(p, raw)) {
                 int currentSlot = 0;
                 boolean[] slotActive = new boolean[10];
                 boolean[] slotStartSet = new boolean[10];
@@ -666,20 +729,15 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 boolean contactHasPos = false;
                 final AtomicBoolean armed = new AtomicBoolean(true); // one trigger per touch
 
-                String line;
-                while ((gestureEnabled.get() || touchTrackingForRecording) && (line = br.readLine()) != null) {
-                    String trimmed = line.trim();
-                    if (trimmed.contains("could not open") || trimmed.contains("Permission denied")) {
-                        lastGestureError = trimmed;
-                        lastGestureStatus = "permission_denied";
-                        Log.w(TAG, "getevent error: " + trimmed);
-                        continue;
-                    }
-                    String[] parts = trimmed.split("\\s+");
-                    if (parts.length < 3) continue;
-                    int type = parseHex(parts[0]);
-                    int code = parseHex(parts[1]);
-                    long val = parseHexLong(parts[2]);
+                final long[] event = new long[3];
+                long[] slotDownMs = new long[10];
+                boolean[] slotPalm = new boolean[10]; // like positions, only sent when it changes
+                int peakFingers = 0;                  // most fingers since the screen was last untouched
+
+                while ((gestureEnabled.get() || touchTrackingForRecording) && events.next(event)) {
+                    int type = (int) event[0];
+                    int code = (int) event[1];
+                    long val = event[2];
 
                     if (type == 3) { // EV_ABS
                         if (code == 0x2f) { // ABS_MT_SLOT
@@ -693,7 +751,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             } else {
                                 slotActive[currentSlot] = true;
                                 slotStartSet[currentSlot] = false;
+                                slotDownMs[currentSlot] = SystemClock.elapsedRealtime();
                             }
+                        } else if (code == 0x37) { // ABS_MT_TOOL_TYPE
+                            slotPalm[currentSlot] = val == 2; // MT_TOOL_PALM
                         } else if (code == 0x35) { // ABS_MT_POSITION_X
                             contactHasPos = true;
                             // First value ever seen on this axis: it has not moved until now
@@ -708,7 +769,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     } else if (type == 0 && code == 2) { // SYN_MT_REPORT: end of one protocol A contact
                         protocolA = true;
                         if (contactHasPos) {
-                            if (!slotActive[currentSlot]) slotStartSet[currentSlot] = false;
+                            if (!slotActive[currentSlot]) {
+                                slotStartSet[currentSlot] = false;
+                                slotDownMs[currentSlot] = SystemClock.elapsedRealtime();
+                            }
                             slotActive[currentSlot] = true;
                             currentSlot = Math.min(9, currentSlot + 1);
                         }
@@ -742,9 +806,20 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
                         long now = SystemClock.elapsedRealtime();
                         int activeCount = 0;
+                        long firstDown = Long.MAX_VALUE;
+                        long lastDown = 0L;
                         for (int s = 0; s < 10; s++) {
-                            if (slotActive[s]) activeCount++;
+                            if (!slotActive[s] || slotPalm[s]) continue;
+                            activeCount++;
+                            firstDown = Math.min(firstDown, slotDownMs[s]);
+                            lastDown = Math.max(lastDown, slotDownMs[s]);
                         }
+                        // A gesture is one quick movement: fingers land together, move at once, and none was
+                        // added or lifted. Game grips, resting hands and 4-finger app switching are not.
+                        peakFingers = activeCount == 0 ? 0 : Math.max(peakFingers, activeCount);
+                        boolean together = activeCount == peakFingers && lastDown - firstDown <= 350L;
+                        boolean quick = together && now - lastDown <= 1200L;
+                        fingersNow = activeCount;
                         if (activeCount < 3) armed.set(true);
                         touchReports++;
                         if (activeCount > maxFingersSeen) maxFingersSeen = activeCount;
@@ -795,7 +870,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
                         int downCnt = 0, upCnt = 0, rightCnt = 0, leftCnt = 0, stillCnt = 0;
                         for (int s = 0; s < 10; s++) {
-                            if (!slotActive[s]) continue;
+                            if (!slotActive[s] || slotPalm[s]) continue;
                             int dxRaw = slotStartSet[s] ? (slotCurX[s] - slotStartX[s]) : 0;
                             int dyRaw = slotStartSet[s] ? (slotCurY[s] - slotStartY[s]) : 0;
                             int dx, dy;
@@ -819,10 +894,9 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
                         }
 
-                        boolean fourFinger = slotOf(modes, 6) >= 0;
                         int triggered = -1;
-                        for (int g = 0; g < modes.length && triggered < 0; g++) {
-                            if (matchesDirectionalGesture(modes[g], fourFinger, activeCount, downCnt, upCnt, rightCnt, leftCnt)) triggered = g;
+                        for (int g = 0; quick && g < modes.length && triggered < 0; g++) {
+                            if (matchesDirectionalGesture(modes[g], activeCount, downCnt, upCnt, rightCnt, leftCnt)) triggered = g;
                         }
 
                         final int customSlot = slotOf(modes, 7);
@@ -884,7 +958,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         }
 
                         // Long press: 3 fingers held still for 420 ms
-                        int holding = (activeCount >= 3 && stillCnt >= 3) ? slotOf(modes, 5) : -1;
+                        int holding = (together && activeCount == 3 && stillCnt == 3) ? slotOf(modes, 5) : -1;
                         if (holding != heldSlot) {
                             heldSlot = holding;
                             if (holdFuture != null) holdFuture.cancel(false);
@@ -927,6 +1001,34 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         return true;
     }
 
+    @Override
+    public int[] getTouchStats(boolean reset) {
+        if (reset) {
+            maxFingersSeen = 0;
+            touchReports = 0L;
+        }
+        return new int[]{fingersNow, maxFingersSeen, (int) touchReports};
+    }
+
+    /** Reads "0003 0035 000001a2" without creating objects: fast panels send thousands of these a second. */
+    private static boolean parseEvent(String line, long[] out) {
+        int i = 0;
+        int n = line.length();
+        for (int field = 0; field < 3; field++) {
+            while (i < n && line.charAt(i) <= ' ') i++;
+            int start = i;
+            long v = 0L;
+            while (i < n && line.charAt(i) > ' ') {
+                int d = Character.digit(line.charAt(i++), 16);
+                if (d < 0) return false;
+                v = (v << 4) | d;
+            }
+            if (i == start) return false;
+            out[field] = v;
+        }
+        return true;
+    }
+
     private static int slotOf(int[] modes, int type) {
         for (int i = 0; i < modes.length; i++) if (modes[i] == type) return i;
         return -1;
@@ -937,13 +1039,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         else dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
     }
 
-    private static boolean matchesDirectionalGesture(int mode, boolean fourFingerInUse, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
-        if (mode >= 1 && mode <= 4 && fourFingerInUse && activeCount > 3) return false; // leave it to the 4-finger gesture
-        if (mode == 1) return activeCount >= 3 && downCnt >= 3;
-        if (mode == 2) return activeCount >= 3 && rightCnt >= 3;
-        if (mode == 3) return activeCount >= 3 && leftCnt >= 3;
-        if (mode == 4) return activeCount >= 3 && upCnt >= 3;
-        if (mode == 6) return activeCount >= 4 && downCnt >= 4;
+    private static boolean matchesDirectionalGesture(int mode, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
+        if (mode == 1) return activeCount == 3 && downCnt == 3;
+        if (mode == 2) return activeCount == 3 && rightCnt == 3;
+        if (mode == 3) return activeCount == 3 && leftCnt == 3;
+        if (mode == 4) return activeCount == 3 && upCnt == 3;
+        if (mode == 6) return activeCount == 4 && downCnt == 4;
         return false;
     }
 
@@ -1104,14 +1205,6 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             cachedRotationMethod = null;
         }
         return 0;
-    }
-
-    private static int parseHex(String s) {
-        try { return Integer.parseInt(s, 16); } catch (Throwable e) { return -1; }
-    }
-
-    private static long parseHexLong(String s) {
-        try { return Long.parseLong(s, 16); } catch (Throwable e) { return -1L; }
     }
 
     @Override
@@ -1289,6 +1382,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         lastRecordError = null;
         recordedFrames = 0;
 
+        stoppedForSpace = freeBytes(pfd) < MIN_FREE_BYTES;
+        if (stoppedForSpace) {
+            recording.set(false);
+            closeQuietly(pfd);
+            closeQuietly(audioPcmInFd);
+            return "ERR:lowspace";
+        }
+
         unlinkClientDeath();
         if (clientToken != null) {
             deathRecipient = () -> {
@@ -1378,12 +1479,21 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
         unlinkClientDeath();
         if (!wasRecording && lastRecordError == null) {
-            return "OK:idle";
+            return stoppedForSpace ? "OK:idle:lowspace" : "OK:idle";
         }
         if (lastRecordError != null) {
             return "ERR:" + lastRecordError;
         }
-        return "OK:frames=" + recordedFrames + ":ms=" + activeElapsedMs;
+        return "OK:frames=" + recordedFrames + ":ms=" + activeElapsedMs + (stoppedForSpace ? ":lowspace" : "");
+    }
+
+    private static long freeBytes(ParcelFileDescriptor pfd) {
+        try {
+            android.system.StructStatVfs s = android.system.Os.fstatvfs(pfd.getFileDescriptor());
+            return s.f_bavail * s.f_frsize;
+        } catch (Throwable t) {
+            return Long.MAX_VALUE; // unknown: do not get in the way
+        }
     }
 
     private synchronized void unlinkClientDeath() {
@@ -1573,6 +1683,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         int prevShowTouches = -1;
         if (showTouches) {
             prevShowTouches = readShowTouches();
+            rememberShowTouches(prevShowTouches);
             setShowTouches(1);
             java.util.Arrays.fill(liveTouchActive, false);
             touchTrackingForRecording = true;
@@ -1585,6 +1696,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         long framePeriodMs = 1000L / fps;
         boolean useHardwareCanvas = !shouldAvoidHardwareRecordCanvas();
         long[] lastVideoPtsUs = new long[]{-1L, -1L}; // [0]=lastAdjustedPts, [1]=firstRawPts
+
+        // A chosen area only makes sense in the orientation it was chosen in
+        final int areaScreenW = firstCapture.bitmap.getWidth();
+        final int areaScreenH = firstCapture.bitmap.getHeight();
 
         try {
             if (audioPcmInFd != null) audioDiscard = discardAudioUntil(audioPcmInFd, audioReady);
@@ -1641,6 +1756,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
             long lastTickMs = SystemClock.elapsedRealtime();
             long lastGoodFrameMs = lastTickMs;
+            long lastSpaceCheckMs = lastTickMs;
 
             while (recording.get()) {
                 long now = SystemClock.elapsedRealtime();
@@ -1649,6 +1765,14 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     lastGoodFrameMs = now;
                     try { Thread.sleep(80); } catch (InterruptedException ignored) { break; }
                     continue;
+                }
+                if (now - lastSpaceCheckMs > 2000L) {
+                    lastSpaceCheckMs = now;
+                    if (freeBytes(pfd) < MIN_FREE_BYTES) {
+                        stoppedForSpace = true;
+                        recording.set(false);
+                        break;
+                    }
                 }
                 activeElapsedMs += Math.max(0L, now - lastTickMs);
                 lastTickMs = now;
@@ -1660,7 +1784,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 try {
                     raw = captureRaw(false);
                     if (raw != null && raw.bitmap != null) {
-                        useHardwareCanvas = drawFrameAspectFit(inputSurface, raw.bitmap, srcCrop, encW, encH, paint, useHardwareCanvas, showTouches);
+                        boolean turned = raw.bitmap.getWidth() != areaScreenW || raw.bitmap.getHeight() != areaScreenH;
+                        useHardwareCanvas = drawFrameAspectFit(inputSurface, raw.bitmap, turned ? null : srcCrop, encW, encH, paint, useHardwareCanvas, showTouches);
                         recordedFrames++;
                         lastGoodFrameMs = SystemClock.elapsedRealtime();
                     }
@@ -1710,6 +1835,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             }
             if (showTouches && prevShowTouches >= 0) {
                 setShowTouches(prevShowTouches);
+                rememberShowTouches(-1);
             }
             if (firstCapture != null) {
                 firstCapture.close();
@@ -2118,6 +2244,28 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         return trackIndex;
     }
 
+    private static final java.io.File SHOW_TOUCHES_BACKUP = new java.io.File("/data/local/tmp/.shizushot_show_touches");
+
+    /** Keeps the user's own "show touches" value on disk in case this service dies while recording. */
+    private static void rememberShowTouches(int value) {
+        if (value < 0) {
+            //noinspection ResultOfMethodCallIgnored
+            SHOW_TOUCHES_BACKUP.delete();
+            return;
+        }
+        try (FileOutputStream fos = new FileOutputStream(SHOW_TOUCHES_BACKUP)) {
+            fos.write('0' + value);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void restoreShowTouches() {
+        if (!SHOW_TOUCHES_BACKUP.exists()) return;
+        try (FileInputStream fis = new FileInputStream(SHOW_TOUCHES_BACKUP)) {
+            setShowTouches(fis.read() == '1' ? 1 : 0);
+        } catch (Throwable ignored) {}
+        rememberShowTouches(-1);
+    }
+
     private static int readShowTouches() {
         try {
             Process p = Runtime.getRuntime().exec(new String[]{"settings", "get", "system", "show_touches"});
@@ -2412,39 +2560,49 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         }
     }
 
+    /** These calls work in the panel's own orientation, so the rotation and crop have to be turned back. */
+    private static RawCapture legacyCapture(Method m, IBinder token, Rect crop, int w, int h) throws Exception {
+        int rotation = getCurrentDisplayRotation();
+        boolean sideways = rotation == 1 || rotation == 3;
+        Rect panelCrop = sideways ? new Rect(crop.top, crop.left, crop.bottom, crop.right) : crop;
+        int panelRotation = sideways ? 4 - rotation : rotation;
+        return bufferToRawCapture(m.invoke(null, token, panelCrop, w, h, false, panelRotation));
+    }
+
     private static CaptureStrategy buildLegacySurfaceControlStrategy() {
         try {
             Class<?> sc = Class.forName("android.view.SurfaceControl");
-            IBinder token = getInternalDisplayToken();
-            if (token == null) return null;
-
             int[] sz = getDefaultDisplaySize();
             final int dw = (sz != null && sz[0] > 0) ? sz[0] : 0;
             final int dh = (sz != null && sz[1] > 0) ? sz[1] : 0;
             final Rect crop = (dw > 0 && dh > 0) ? new Rect(0, 0, dw, dh) : new Rect();
+
+            // Android 9 finds the display by itself and has no token to ask for
+            if (android.os.Build.VERSION.SDK_INT <= 28) {
+                Method m = sc.getDeclaredMethod("screenshot", Rect.class, int.class, int.class, int.class);
+                m.setAccessible(true);
+                return () -> {
+                    Bitmap b = (Bitmap) m.invoke(null, new Rect(), dw, dh, getCurrentDisplayRotation());
+                    return b != null ? new RawCapture(b, null, false) : null;
+                };
+            }
+            IBinder token = getInternalDisplayToken();
+            if (token == null) return null;
 
             // Android 11 (API 30): explicit secure-layers capture API
             try {
                 Method m = sc.getDeclaredMethod("screenshotToBufferWithSecureLayersUnsafe",
                         IBinder.class, Rect.class, int.class, int.class, boolean.class, int.class);
                 m.setAccessible(true);
-                return () -> bufferToRawCapture(m.invoke(null, token, crop, dw, dh, false, 0));
+                return () -> legacyCapture(m, token, crop, dw, dh);
             } catch (NoSuchMethodException ignored) {}
 
             try {
                 Method m = sc.getDeclaredMethod("screenshotToBuffer", IBinder.class, Rect.class, int.class, int.class, boolean.class, int.class);
                 m.setAccessible(true);
-                return () -> bufferToRawCapture(m.invoke(null, token, crop, dw, dh, false, 0));
+                return () -> legacyCapture(m, token, crop, dw, dh);
             } catch (NoSuchMethodException ignored) {}
 
-            try {
-                Method m = sc.getDeclaredMethod("screenshot", Rect.class, int.class, int.class, int.class);
-                m.setAccessible(true);
-                return () -> {
-                    Bitmap b = (Bitmap) m.invoke(null, new Rect(), 0, 0, 0);
-                    return b != null ? new RawCapture(b, null, false) : null;
-                };
-            } catch (NoSuchMethodException ignored) {}
         } catch (Throwable ignored) {}
         return null;
     }
@@ -2453,7 +2611,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
      * Android 11-13 Virtual Display capture via SurfaceControl.createDisplay("ShizuShot", secure)
      * piped into an RGBA_8888 ImageReader (canonical scrcpy technique for API 30-33).
      */
-    private static CaptureStrategy buildVirtualDisplayStrategy(boolean secure) {
+    private CaptureStrategy buildVirtualDisplayStrategy(boolean secure) {
         try {
             Class<?> sc = Class.forName("android.view.SurfaceControl");
             Method createDisplay = sc.getDeclaredMethod("createDisplay", String.class, boolean.class);
@@ -2471,17 +2629,60 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
             setStack.setAccessible(true);
             destroyDisplay.setAccessible(true);
 
-            return () -> {
-                int[] sz = getDefaultDisplaySize();
-                int w = (sz != null && sz[0] > 0) ? sz[0] : 1080;
-                int h = (sz != null && sz[1] > 0) ? sz[1] : 2280;
-                Rect rect = new Rect(0, 0, w, h);
-                android.media.ImageReader reader = android.media.ImageReader.newInstance(
-                        w, h, android.graphics.PixelFormat.RGBA_8888, 2);
-                IBinder display = null;
-                try {
+            return new CaptureStrategy() {
+                // Opening a display for every frame limits recordings to about 18 fps, so keep it for a while
+                private android.media.ImageReader reader;
+                private IBinder display;
+                private int width, height;
+                private Bitmap latest; // a still screen sends no new frames
+                private long lastUseMs;
+
+                @Override
+                public synchronized RawCapture capture() throws Exception {
+                    int[] sz = getDefaultDisplaySize();
+                    int w = (sz != null && sz[0] > 0) ? sz[0] : 1080;
+                    int h = (sz != null && sz[1] > 0) ? sz[1] : 2280;
+                    if (display == null || w != width || h != height) {
+                        close();
+                        open(w, h);
+                        if (display == null) return null;
+                    }
+                    android.media.Image img = reader.acquireLatestImage();
+                    for (int i = 0; img == null && latest == null && i < 100; i++) {
+                        Thread.sleep(10);
+                        img = reader.acquireLatestImage();
+                    }
+                    if (img != null) {
+                        try {
+                            android.media.Image.Plane plane = img.getPlanes()[0];
+                            int rowPixels = plane.getRowStride() / plane.getPixelStride();
+                            if (latest == null || latest.getWidth() != rowPixels) {
+                                latest = Bitmap.createBitmap(rowPixels, h, Bitmap.Config.ARGB_8888);
+                            }
+                            latest.copyPixelsFromBuffer(plane.getBuffer());
+                        } finally {
+                            img.close();
+                        }
+                    }
+                    if (latest == null) {
+                        close();
+                        return null;
+                    }
+                    lastUseMs = SystemClock.elapsedRealtime();
+                    holdTimer.schedule(this::closeWhenIdle, 2500L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    return new RawCapture(Bitmap.createBitmap(latest, 0, 0, w, h), null, secure);
+                }
+
+                private void open(int w, int h) throws Exception {
+                    width = w;
+                    height = h;
+                    reader = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 3);
                     display = (IBinder) createDisplay.invoke(null, "ShizuShotVD", secure);
-                    if (display == null) return null;
+                    if (display == null) {
+                        close();
+                        return;
+                    }
+                    Rect rect = new Rect(0, 0, w, h);
                     openTx.invoke(null);
                     try {
                         setSurface.invoke(null, display, reader.getSurface());
@@ -2490,32 +2691,22 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     } finally {
                         closeTx.invoke(null);
                     }
-                    android.media.Image img = null;
-                    for (int attempt = 0; attempt < 25; attempt++) {
-                        img = reader.acquireLatestImage();
-                        if (img != null) break;
-                        Thread.sleep(40);
-                    }
-                    if (img == null) return null;
-                    try {
-                        android.media.Image.Plane plane = img.getPlanes()[0];
-                        java.nio.ByteBuffer buf = plane.getBuffer();
-                        int pixelStride = plane.getPixelStride();
-                        int rowStride = plane.getRowStride();
-                        int rowPadding = rowStride - pixelStride * w;
-                        Bitmap padded = Bitmap.createBitmap(w + rowPadding / pixelStride, h, Bitmap.Config.ARGB_8888);
-                        padded.copyPixelsFromBuffer(buf);
-                        Bitmap cropped = (rowPadding == 0) ? padded : Bitmap.createBitmap(padded, 0, 0, w, h);
-                        if (cropped != padded) padded.recycle();
-                        return new RawCapture(cropped, null, secure);
-                    } finally {
-                        img.close();
-                    }
-                } finally {
+                }
+
+                private synchronized void closeWhenIdle() {
+                    if (SystemClock.elapsedRealtime() - lastUseMs >= 2400L) close();
+                }
+
+                private void close() {
                     if (display != null) {
                         try { destroyDisplay.invoke(null, display); } catch (Throwable ignored) {}
+                        display = null;
                     }
-                    try { reader.close(); } catch (Throwable ignored) {}
+                    if (reader != null) {
+                        try { reader.close(); } catch (Throwable ignored) {}
+                        reader = null;
+                    }
+                    latest = null;
                 }
             };
         } catch (Throwable t) {

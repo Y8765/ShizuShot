@@ -318,7 +318,7 @@
     <string name="btn_got_it">知道了</string>
     <string name="btn_dev_options">开发者选项</string>
     <string name="hyperos_help_title">小米 / HyperOS 设置提示</string>
-    <string name="hyperos_help_msg">HyperOS 上的 Shizuku 与 FLAG_SECURE 设置提示:\n\n1. 请使用 GitHub 最新版 Shizuku (或 Shizuku+)，不要使用过时的 Play 商店版本。\n2. 在开发者选项中开启 USB 调试(安全设置) 以及 停用子进程限制。\n3. 如在 HyperOS 2/3 上截屏黑屏: 滑到开发者选项底部，连续点击“重置为默认值”4到5次，然后关闭“启用系统优化”。\n4. 在 Shizuku 和 ShizuShot 应用信息中开启自启动，并将省电策略设为无限制。\n5. 如仍失败，请复制诊断报告 (设置 -> 关于) 并通过反馈问题提交。</string>
+    <string name="hyperos_help_msg">HyperOS 上的 Shizuku 与 FLAG_SECURE 设置提示:\n\n1. 请使用 GitHub 最新版 Shizuku (或 Shizuku+)，不要使用过时的 Play 商店版本。\n2. 在开发者选项中开启 USB 调试(安全设置) 以及 停用子进程限制。\n3. 在 Shizuku 和 ShizuShot 应用信息中开启自启动，并将省电策略设为无限制。\n4. 如仍失败，请复制诊断报告 (设置 -> 关于) 并通过反馈问题提交。</string>
     <string name="action_copy">复制</string>
     <string name="toast_copied">已复制到剪贴板</string>
     <string name="toast_recording_copied">录屏已复制到剪贴板</string>
@@ -334,4 +334,13 @@
     <string name="editor_saved">已保存编辑后的截图</string>
     <string name="editor_save_failed">保存失败</string>
     <string name="notice_android12_root">在 Android 12 和 13 上，只有当 Shizuku 以 root 运行时才能截取受保护的应用。其他应用可正常使用。</string>
+    <string name="editor_discard_title">放弃更改？</string>
+    <string name="editor_discard_btn">放弃</string>
+    <string name="toast_delete_failed">Android 不允许删除此文件</string>
+    <string name="toast_low_space">存储空间即将用尽。已停止录制以保护文件</string>
+    <string name="toast_sys_audio_stopped">Android 已停止系统声音。录制将继续但没有系统声音</string>
+    <string name="gesture_test_title">手势测试</string>
+    <string name="gesture_test_sub">查看此手机是否允许 ShizuShot 读取触摸</string>
+    <string name="gesture_test_msg">请用 3 根手指触摸屏幕。\n\n当前手指：%1$d\n最多手指：%2$d\n触摸报告：%3$d\n\n如果数字一直为 0，说明此手机对 ShizuShot 隐藏了触摸。请将诊断报告发送给我们。</string>
+    <string name="hyperos_fix_steps">截图黑屏或 ShizuShot 无法工作？有用户反馈以下方法可以解决：\n1. 点击下方的“开发者选项”，页面会定位到“%1$s”（“%3$s”分区）。\n2. 快速点击该行 4 次，每次间隔不到 1 秒。\n3. 下方会立即出现“%2$s”，将其关闭并确认。\n4. 重新打开 Shizuku 和 ShizuShot。\n部分应用权限可能会被重置，可随时重新开启。</string>
 </resources>

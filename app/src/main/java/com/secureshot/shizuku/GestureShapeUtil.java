@@ -118,4 +118,12 @@ public final class GestureShapeUtil {
             return null;
         }
     }
+
+    /** @param pts x0, y0, x1, y1, ... */
+    static boolean isStraight(float[] pts) {
+        double length = 0;
+        for (int i = 2; i + 1 < pts.length; i += 2) length += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+        double direct = Math.hypot(pts[pts.length - 2] - pts[0], pts[pts.length - 1] - pts[1]);
+        return length <= 0 || direct / length > 0.9;
+    }
 }

@@ -318,7 +318,7 @@
     <string name="btn_got_it">Зрозуміло</string>
     <string name="btn_dev_options">Для розробників</string>
     <string name="hyperos_help_title">Порада для Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">Поради для Shizuku та FLAG_SECURE на HyperOS:\n\n1. Встановіть найновіший Shizuku з GitHub (або Shizuku+), а не застарілу версію з Play Store.\n2. У Параметрах розробника увімкніть Налагодження USB (Налаштування безпеки) та Disable child process restrictions.\n3. Якщо на HyperOS 2 або 3 чорний екран: прокрутіть Параметри розробника донизу, натисніть 4-5 разів Скинути до стандартних значень і вимкніть Увімкнути оптимізацію системи.\n4. У відомостях про Shizuku та ShizuShot увімкніть Автозапуск і виберіть Батарея без обмежень.\n5. Якщо проблема залишилась, скопіюйте Звіт діагностики (Налаштування -> Про додаток) і надішліть через Повідомити про помилку.</string>
+    <string name="hyperos_help_msg">Поради для Shizuku та FLAG_SECURE на HyperOS:\n\n1. Встановіть найновіший Shizuku з GitHub (або Shizuku+), а не застарілу версію з Play Store.\n2. У Параметрах розробника увімкніть Налагодження USB (Налаштування безпеки) та Disable child process restrictions.\n3. У відомостях про Shizuku та ShizuShot увімкніть Автозапуск і виберіть Батарея без обмежень.\n4. Якщо проблема залишилась, скопіюйте Звіт діагностики (Налаштування -> Про додаток) і надішліть через Повідомити про помилку.</string>
     <string name="action_copy">Копіювати</string>
     <string name="toast_copied">Скопійовано в буфер обміну</string>
     <string name="toast_recording_copied">Запис скопійовано в буфер обміну</string>
@@ -334,4 +334,13 @@
     <string name="editor_saved">Відредагований знімок збережено</string>
     <string name="editor_save_failed">Помилка збереження</string>
     <string name="notice_android12_root">В Android 12 і 13 захищені застосунки можна знімати, лише якщо Shizuku працює з root. Інші застосунки працюють як зазвичай.</string>
+    <string name="editor_discard_title">Скасувати зміни?</string>
+    <string name="editor_discard_btn">Скасувати</string>
+    <string name="toast_delete_failed">Android не дозволив видалити цей файл</string>
+    <string name="toast_low_space">Пам\'ять майже заповнена. Запис зупинено, щоб зберегти його</string>
+    <string name="toast_sys_audio_stopped">Android зупинив системний звук. Запис триває без нього</string>
+    <string name="gesture_test_title">Перевірка жестів</string>
+    <string name="gesture_test_sub">Перевірити, чи дозволяє телефон ShizuShot зчитувати дотики</string>
+    <string name="gesture_test_msg">Торкніться екрана трьома пальцями.\n\nПальців зараз: %1$d\nНайбільше пальців: %2$d\nПодій дотику: %3$d\n\nЯкщо числа залишаються 0, телефон приховує дотики від ShizuShot. Надішліть нам звіт діагностики.</string>
+    <string name="hyperos_fix_steps">Чорні знімки або ShizuShot не працює? Користувачі повідомляють, що допомагає таке:\n1. Натисніть нижче «Параметри розробника». Екран відкриється на рядку «%1$s» (розділ «%3$s»).\n2. Швидко натисніть на цей рядок 4 рази, з паузою менше секунди.\n3. Одразу під ним з\'явиться «%2$s». ВИМКНІТЬ і підтвердьте.\n4. Знову відкрийте Shizuku та ShizuShot.\nДеякі дозволи застосунків можуть скинутися. Увімкнути назад можна будь-коли.</string>
 </resources>
