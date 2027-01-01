@@ -314,7 +314,7 @@
     <string name="about_star_title">Gefällt dir ShizuShot? Stern auf GitHub</string>
     <string name="about_star_sub">Unterstütze das Projekt mit einem kostenlosen Stern</string>
     <string name="about_changelog_title">Neuigkeiten / Versionsverlauf</string>
-    <string name="about_changelog_sub">Änderungen der letzten Versionen anzeigen</string>
+    <string name="about_changelog_sub">Alle Änderungen seit der ersten Version</string>
     <string name="btn_got_it">Verstanden</string>
     <string name="btn_dev_options">Entwickleroptionen</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Einrichtungstipp</string>

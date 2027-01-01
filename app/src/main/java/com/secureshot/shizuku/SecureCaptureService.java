@@ -247,7 +247,17 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
     }
 
     private boolean wantsDetector() {
-        return gestureEnabled.get() || touchTrackingForRecording;
+        return gestureEnabled.get() || touchTrackingForRecording || touchTestActive();
+    }
+
+    private volatile long touchTestUntilMs = 0L;
+
+    private boolean touchTestActive() {
+        return SystemClock.elapsedRealtime() < touchTestUntilMs;
+    }
+
+    private synchronized void stopDetectorIfUnused() {
+        if (!wantsDetector()) stopAllGestureProcesses();
     }
 
     private void ensureDetectorRunning() {
@@ -732,9 +742,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 final long[] event = new long[3];
                 long[] slotDownMs = new long[10];
                 boolean[] slotPalm = new boolean[10]; // like positions, only sent when it changes
-                int peakFingers = 0;                  // most fingers since the screen was last untouched
+                int landed = 0;                       // slots touched since the last report, one bit each
+                boolean movedFingerLifted = false;    // what is still down is the end of a larger gesture
 
-                while ((gestureEnabled.get() || touchTrackingForRecording) && events.next(event)) {
+                while (wantsDetector() && events.next(event)) {
                     int type = (int) event[0];
                     int code = (int) event[1];
                     long val = event[2];
@@ -746,12 +757,15 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             if (val == 0xffffffffL) {
                                 // Keep the last position: the kernel does not resend a coordinate that is
                                 // unchanged, so clearing it would make the next touch at the same X or Y invisible.
+                                if (!slotPalm[currentSlot] && hasMoved(currentSlot, slotStartSet, slotStartX, slotCurX,
+                                        slotStartY, slotCurY, holdMaxMove)) movedFingerLifted = true;
                                 slotActive[currentSlot] = false;
                                 slotStartSet[currentSlot] = false;
                             } else {
                                 slotActive[currentSlot] = true;
                                 slotStartSet[currentSlot] = false;
                                 slotDownMs[currentSlot] = SystemClock.elapsedRealtime();
+                                landed |= 1 << currentSlot;
                             }
                         } else if (code == 0x37) { // ABS_MT_TOOL_TYPE
                             slotPalm[currentSlot] = val == 2; // MT_TOOL_PALM
@@ -772,6 +786,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                             if (!slotActive[currentSlot]) {
                                 slotStartSet[currentSlot] = false;
                                 slotDownMs[currentSlot] = SystemClock.elapsedRealtime();
+                                landed |= 1 << currentSlot;
                             }
                             slotActive[currentSlot] = true;
                             currentSlot = Math.min(9, currentSlot + 1);
@@ -780,15 +795,34 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                     } else if (type == 0 && code == 3) { // SYN_DROPPED: kernel lost events, forget stale fingers
                         java.util.Arrays.fill(slotActive, false);
                         java.util.Arrays.fill(slotStartSet, false);
+                        movedFingerLifted = false;
+                        landed = 0;
                     } else if (type == 0 && code == 0) { // EV_SYN SYN_REPORT
                         if (protocolA) {
                             for (int s = currentSlot; s < 10; s++) {
+                                if (hasMoved(s, slotStartSet, slotStartX, slotCurX, slotStartY, slotCurY, holdMaxMove)) movedFingerLifted = true;
                                 slotActive[s] = false;
                                 slotStartSet[s] = false;
                                 slotHasCurX[s] = false;
                                 slotHasCurY[s] = false;
                             }
                             currentSlot = 0;
+                        }
+                        if (landed != 0) {
+                            // Whatever was down long before, such as the thumb that holds the phone, is not part
+                            // of this gesture. Measure its movement from where it is now.
+                            long landedAt = SystemClock.elapsedRealtime();
+                            boolean newGesture = true;
+                            for (int s = 0; s < 10; s++) {
+                                if (!slotActive[s] || slotPalm[s] || (landed & (1 << s)) != 0) continue;
+                                if (landedAt - slotDownMs[s] <= SWIPE_MAX_MS) newGesture = false;
+                                else slotStartSet[s] = false;
+                            }
+                            landed = 0;
+                            if (newGesture) {
+                                movedFingerLifted = false;
+                                armed.set(true);
+                            }
                         }
                         // Snapshot starting coordinates on SYN_REPORT so event order (0035/0036 before or after 0039) never breaks tracking
                         for (int s = 0; s < 10; s++) {
@@ -802,23 +836,17 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         final int[] modes = gestureModes;
                         boolean wantTouches = touchTrackingForRecording;
                         boolean anyMode = modes[0] > 0 || modes[1] > 0;
-                        if (!anyMode && !wantTouches) continue;
+                        if (!anyMode && !wantTouches && !touchTestActive()) continue;
 
                         long now = SystemClock.elapsedRealtime();
-                        int activeCount = 0;
-                        long firstDown = Long.MAX_VALUE;
+                        int fingers = 0; // one bit for every finger on the screen
                         long lastDown = 0L;
                         for (int s = 0; s < 10; s++) {
                             if (!slotActive[s] || slotPalm[s]) continue;
-                            activeCount++;
-                            firstDown = Math.min(firstDown, slotDownMs[s]);
+                            fingers |= 1 << s;
                             lastDown = Math.max(lastDown, slotDownMs[s]);
                         }
-                        // A gesture is one quick movement: fingers land together, move at once, and none was
-                        // added or lifted. Game grips, resting hands and 4-finger app switching are not.
-                        peakFingers = activeCount == 0 ? 0 : Math.max(peakFingers, activeCount);
-                        boolean together = activeCount == peakFingers && lastDown - firstDown <= 350L;
-                        boolean quick = together && now - lastDown <= 1200L;
+                        int activeCount = Integer.bitCount(fingers);
                         fingersNow = activeCount;
                         if (activeCount < 3) armed.set(true);
                         touchReports++;
@@ -868,9 +896,10 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         final int effThreshX = (rot == 1 || rot == 3) ? threshY : threshX;
                         final int effThreshY = (rot == 1 || rot == 3) ? threshX : threshY;
 
-                        int downCnt = 0, upCnt = 0, rightCnt = 0, leftCnt = 0, stillCnt = 0;
+                        int down = 0, up = 0, right = 0, left = 0, still = 0, landedTogether = 0;
                         for (int s = 0; s < 10; s++) {
-                            if (!slotActive[s] || slotPalm[s]) continue;
+                            final int bit = 1 << s;
+                            if ((fingers & bit) == 0) continue;
                             int dxRaw = slotStartSet[s] ? (slotCurX[s] - slotStartX[s]) : 0;
                             int dyRaw = slotStartSet[s] ? (slotCurY[s] - slotStartY[s]) : 0;
                             int dx, dy;
@@ -887,16 +916,19 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                                 dx = dxRaw;
                                 dy = dyRaw;
                             }
-                            if (dy > effThreshY && Math.abs(dy) > Math.abs(dx)) downCnt++;
-                            if (dy < -effThreshY && Math.abs(dy) > Math.abs(dx)) upCnt++;
-                            if (dx > effThreshX && Math.abs(dx) > Math.abs(dy)) rightCnt++;
-                            if (dx < -effThreshX && Math.abs(dx) > Math.abs(dy)) leftCnt++;
-                            if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) stillCnt++;
+                            if (dy > effThreshY && Math.abs(dy) > Math.abs(dx)) down |= bit;
+                            if (dy < -effThreshY && Math.abs(dy) > Math.abs(dx)) up |= bit;
+                            if (dx > effThreshX && Math.abs(dx) > Math.abs(dy)) right |= bit;
+                            if (dx < -effThreshX && Math.abs(dx) > Math.abs(dy)) left |= bit;
+                            if (Math.abs(dx) < holdMaxMove && Math.abs(dy) < holdMaxMove) still |= bit;
+                            if (lastDown - slotDownMs[s] <= LAND_TOGETHER_MS) landedTogether |= bit;
                         }
 
                         int triggered = -1;
-                        for (int g = 0; quick && g < modes.length && triggered < 0; g++) {
-                            if (matchesDirectionalGesture(modes[g], activeCount, downCnt, upCnt, rightCnt, leftCnt)) triggered = g;
+                        for (int g = 0; !movedFingerLifted && g < modes.length && triggered < 0; g++) {
+                            final int mode = modes[g];
+                            int moving = (mode == 1 || mode == 6) ? down : mode == 2 ? right : mode == 3 ? left : mode == 4 ? up : 0;
+                            if (isSwipe(mode == 6 ? 4 : 3, moving, still, fingers, slotDownMs, now)) triggered = g;
                         }
 
                         final int customSlot = slotOf(modes, 7);
@@ -958,7 +990,7 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                         }
 
                         // Long press: 3 fingers held still for 420 ms
-                        int holding = (together && activeCount == 3 && stillCnt == 3) ? slotOf(modes, 5) : -1;
+                        int holding = (!movedFingerLifted && still == fingers && Integer.bitCount(landedTogether) == 3) ? slotOf(modes, 5) : -1;
                         if (holding != heldSlot) {
                             heldSlot = holding;
                             if (holdFuture != null) holdFuture.cancel(false);
@@ -1003,6 +1035,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
 
     @Override
     public int[] getTouchStats(boolean reset) {
+        // The test shows what the phone allows, so it also has to listen while both gestures are switched off
+        touchTestUntilMs = SystemClock.elapsedRealtime() + 2000L;
+        if (!gestureEnabled.get() && !touchTrackingForRecording) {
+            ensureDetectorRunning();
+            holdTimer.schedule(this::stopDetectorIfUnused, 2500L, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
         if (reset) {
             maxFingersSeen = 0;
             touchReports = 0L;
@@ -1039,13 +1077,31 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         else dispatchGestureTrigger(activeGestureAction2, gestureCallback2);
     }
 
-    private static boolean matchesDirectionalGesture(int mode, int activeCount, int downCnt, int upCnt, int rightCnt, int leftCnt) {
-        if (mode == 1) return activeCount == 3 && downCnt == 3;
-        if (mode == 2) return activeCount == 3 && rightCnt == 3;
-        if (mode == 3) return activeCount == 3 && leftCnt == 3;
-        if (mode == 4) return activeCount == 3 && upCnt == 3;
-        if (mode == 6) return activeCount == 4 && downCnt == 4;
-        return false;
+    private static final long LAND_TOGETHER_MS = 350L; // the fingers of one gesture touch the screen within this time
+    private static final long SWIPE_MAX_MS = 1200L;    // and have to move soon after that
+
+    /**
+     * True when exactly this many fingers make one quick swipe together. Anything else that touches the screen,
+     * like the thumb of the hand that holds the phone, does not matter as long as it stays still.
+     * All parameters except the first hold one bit per finger.
+     */
+    private static boolean isSwipe(int count, int moving, int still, int fingers, long[] downMs, long now) {
+        if (Integer.bitCount(moving) != count || (moving | still) != fingers) return false;
+        long first = Long.MAX_VALUE;
+        long last = 0L;
+        for (int s = 0; s < 10; s++) {
+            if ((moving & (1 << s)) != 0) {
+                first = Math.min(first, downMs[s]);
+                last = Math.max(last, downMs[s]);
+            } else if ((fingers & (1 << s)) != 0 && now - downMs[s] < 120L) {
+                return false; // just landed: it may turn out to be one more finger of a larger swipe
+            }
+        }
+        return last - first <= LAND_TOGETHER_MS && now - last <= SWIPE_MAX_MS;
+    }
+
+    private static boolean hasMoved(int s, boolean[] startSet, int[] startX, int[] x, int[] startY, int[] y, int tolerance) {
+        return startSet[s] && (Math.abs(x[s] - startX[s]) >= tolerance || Math.abs(y[s] - startY[s]) >= tolerance);
     }
 
     /**
@@ -2406,8 +2462,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 buildDisplayArgsStrategy("android.window.ScreenCaptureInternal", true),
                 buildDisplayArgsStrategy("android.window.ScreenCapture", false),
                 buildDisplayArgsStrategy("android.view.SurfaceControl", false),
+                buildVirtualDisplayStrategy(true), // before Legacy: more than twice as fast on Android 9
                 buildLegacySurfaceControlStrategy(),
-                buildVirtualDisplayStrategy(true),
                 buildVirtualDisplayStrategy(false),
                 buildScreencapFallbackStrategy()
         };
@@ -2415,8 +2471,8 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
         String[] names = {
                 "WM:ScreenCaptureInternal", "WM:ScreenCapture",
                 "DisplayArgs:ScreenCaptureInternal", "DisplayArgs:ScreenCapture",
-                "DisplayArgs:SurfaceControl", "Legacy:SurfaceControl",
-                "VirtualDisplay:secure", "VirtualDisplay:standard",
+                "DisplayArgs:SurfaceControl", "VirtualDisplay:secure",
+                "Legacy:SurfaceControl", "VirtualDisplay:standard",
                 "Fallback:screencap"
         };
         StringBuilder trace = new StringBuilder();

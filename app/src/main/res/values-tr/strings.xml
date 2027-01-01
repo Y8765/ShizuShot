@@ -314,7 +314,7 @@
     <string name="about_star_title">ShizuShot hoşuna gitti mi? GitHub\'da yıldız ver</string>
     <string name="about_star_sub">Ücretsiz yıldızla projeyi destekle</string>
     <string name="about_changelog_title">Yenilikler / Sürüm Geçmişi</string>
-    <string name="about_changelog_sub">Son sürümlerdeki değişiklikleri gör</string>
+    <string name="about_changelog_sub">İlk sürümden bu yana tüm değişiklikler</string>
     <string name="btn_got_it">Anladım</string>
     <string name="btn_dev_options">Geliştirici Seçenekleri</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Kurulum İpucu</string>

@@ -1,0 +1,10 @@
+v4.1.8:
+- Fixed: in 4.1.7 gestures were ignored while your thumb or palm rested on the screen.
+- Gesture Test no longer blames the phone when Shizuku is off.
+- Long scrolling screenshots are sharp in the viewer.
+- Android 9: smoother recording.
+- Version History lists every change ever made.
+
+XIAOMI / REDMI / POCO: black screenshots? Turn OFF "MIUI optimization": Settings > About > Xiaomi / HyperOS Setup Tip.
+
+TESTERS ARE WELCOME! Honor, Huawei, vivo, Motorola, Xiaomi: try the Gesture Test.

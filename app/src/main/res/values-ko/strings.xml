@@ -314,7 +314,7 @@
     <string name="about_star_title">ShizuShot이 마음에 드셨나요? GitHub 스타 주기</string>
     <string name="about_star_sub">무료 스타로 오픈소스 프로젝트 응원하기</string>
     <string name="about_changelog_title">새로운 기능 / 버전 기록</string>
-    <string name="about_changelog_sub">최근 릴리스의 변경 사항 보기</string>
+    <string name="about_changelog_sub">첫 버전부터의 모든 변경 사항</string>
     <string name="btn_got_it">확인</string>
     <string name="btn_dev_options">개발자 옵션</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS 설정 팁</string>

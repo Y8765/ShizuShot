@@ -11,8 +11,8 @@ android {
         applicationId = 'com.shizushot.app'
         minSdk = 28
         targetSdk = 36
-        versionCode = 42
-        versionName = '4.1.7'
+        versionCode = 43
+        versionName = '4.1.8'
     }
 
     dependenciesInfo {
@@ -42,6 +42,22 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 }
+
+// "What's New / Version History" in the app shows this very file, so it is always complete and works offline
+def changelogAssets = layout.buildDirectory.dir('generated/changelog').get().asFile
+def bundleChangelog = tasks.register('bundleChangelog', Copy) {
+    def changelog = rootProject.file('CHANGELOG.md')
+    def heading = "## v${android.defaultConfig.versionName}".toString()
+    from changelog
+    into changelogAssets
+    doFirst {
+        if (!changelog.readLines('UTF-8').any { it.trim() == heading }) {
+            throw new GradleException("CHANGELOG.md has no '${heading}' section")
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(changelogAssets)
+tasks.named('preBuild') { dependsOn bundleChangelog }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'

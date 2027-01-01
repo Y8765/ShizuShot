@@ -314,7 +314,7 @@
     <string name="about_star_title">¿Te gusta ShizuShot? Danos una estrella en GitHub</string>
     <string name="about_star_sub">Apoya el proyecto con una estrella gratis</string>
     <string name="about_changelog_title">Novedades / Historial de versiones</string>
-    <string name="about_changelog_sub">Ver cambios de las últimas versiones</string>
+    <string name="about_changelog_sub">Todos los cambios desde la primera versión</string>
     <string name="btn_got_it">Entendido</string>
     <string name="btn_dev_options">Opciones de desarrollador</string>
     <string name="hyperos_help_title">Consejo para Xiaomi / HyperOS</string>

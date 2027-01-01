@@ -234,64 +234,58 @@ public final class AppUpdater {
         });
     }
 
+    /** Everything that ever changed, from the changelog that ships with the app. */
     public static void showChangelogScreen(Activity activity) {
-        Toast.makeText(activity, R.string.gallery_loading, Toast.LENGTH_SHORT).show();
-        final String currentVersion = getInstalledVersionName(activity);
-        EXEC.execute(() -> {
-            HttpURLConnection conn = null;
-            try {
-                URL url = new URL(REPO_RELEASES_API);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(10000);
-                conn.setRequestProperty("Accept", "application/vnd.github+json");
-                conn.setRequestProperty("User-Agent", "ShizuShot/" + currentVersion);
-                if (conn.getResponseCode() != 200) {
-                    MAIN.post(() -> {
-                        if (!activity.isFinishing()) {
-                            Toast.makeText(activity, R.string.update_check_failed, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                    return;
-                }
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                }
-                JSONArray arr = new JSONArray(sb.toString());
-                StringBuilder out = new StringBuilder();
-                int shown = 0;
-                for (int i = 0; i < arr.length() && shown < 10; i++) {
-                    JSONObject r = arr.getJSONObject(i);
-                    if (r.optBoolean("draft", false)) continue;
-                    String rTag = r.optString("tag_name", "").trim();
-                    if (rTag.isEmpty()) continue;
-                    String clean = sanitizeReleaseNotes(activity, r.optString("body", "").trim());
-                    if (out.length() > 0) out.append("\n\n");
-                    out.append(rTag).append("\n").append(clean);
-                    shown++;
-                }
-                final String finalLog = out.length() > 0 ? out.toString() : activity.getString(R.string.update_default_notes);
-                MAIN.post(() -> {
-                    if (!activity.isFinishing() && !activity.isDestroyed()) {
-                        showFullScreenChangelogDialog(activity, currentVersion, finalLog);
-                    }
-                });
-            } catch (Throwable t) {
-                MAIN.post(() -> {
-                    if (!activity.isFinishing()) {
-                        Toast.makeText(activity, R.string.update_check_failed, Toast.LENGTH_SHORT).show();
-                    }
-                });
-            } finally {
-                if (conn != null) conn.disconnect();
-            }
-        });
+        CharSequence history;
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                activity.getAssets().open("CHANGELOG.md"), java.nio.charset.StandardCharsets.UTF_8))) {
+            history = formatChangelog(in, androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_accent));
+        } catch (java.io.IOException e) {
+            history = activity.getString(R.string.update_default_notes);
+        }
+        showFullScreenChangelogDialog(activity, getInstalledVersionName(activity), history);
     }
 
-    private static void showFullScreenChangelogDialog(Activity activity, String currentVer, String changelogText) {
+    /** Turns the few Markdown forms used in CHANGELOG.md into styled text. */
+    private static CharSequence formatChangelog(BufferedReader in, int headingColor) throws java.io.IOException {
+        android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder();
+        String line;
+        while ((line = in.readLine()) != null) {
+            String t = line.trim();
+            if (t.startsWith("## ")) {
+                if (out.length() > 0) out.append("\n\n\n");
+                int from = out.length();
+                out.append(t.substring(3));
+                out.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), from, out.length(), 0);
+                out.setSpan(new android.text.style.RelativeSizeSpan(1.3f), from, out.length(), 0);
+                out.setSpan(new android.text.style.ForegroundColorSpan(headingColor), from, out.length(), 0);
+            } else if (!t.isEmpty() && out.length() > 0) { // what comes before the first version is the file's title
+                out.append(t.startsWith("**") ? "\n\n" : "\n");
+                if (t.startsWith("- ")) {
+                    out.append("• ");
+                    t = t.substring(2);
+                }
+                appendMarkdown(out, t);
+            }
+        }
+        return out;
+    }
+
+    private static void appendMarkdown(android.text.SpannableStringBuilder out, String line) {
+        String text = line.replace("`", "").replaceAll("\\[([^\\]]+)]\\([^)]+\\)", "$1"); // links keep their text
+        java.util.regex.Matcher bold = java.util.regex.Pattern.compile("\\*\\*(.+?)\\*\\*").matcher(text);
+        int done = 0;
+        while (bold.find()) {
+            out.append(text, done, bold.start());
+            int from = out.length();
+            out.append(bold.group(1));
+            out.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), from, out.length(), 0);
+            done = bold.end();
+        }
+        out.append(text, done, text.length());
+    }
+
+    private static void showFullScreenChangelogDialog(Activity activity, String currentVer, CharSequence changelogText) {
         float dp = activity.getResources().getDisplayMetrics().density;
         int bgColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_bg);
         int cardColor = androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_card);

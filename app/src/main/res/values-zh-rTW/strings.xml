@@ -314,7 +314,7 @@
     <string name="about_star_title">喜歡 ShizuShot？在 GitHub 給顆星</string>
     <string name="about_star_sub">免費給星支持開源專案</string>
     <string name="about_changelog_title">更新日誌 / 版本歷史</string>
-    <string name="about_changelog_sub">查看近期版本的變更紀錄</string>
+    <string name="about_changelog_sub">自首個版本以來的所有變更</string>
     <string name="btn_got_it">知道了</string>
     <string name="btn_dev_options">開發人員選項</string>
     <string name="hyperos_help_title">小米 / HyperOS 設定提示</string>

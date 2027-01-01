@@ -2,6 +2,15 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.8
+- **Fixed a v4.1.7 problem:** gestures were ignored while something else was touching the screen, for example the thumb of the hand that holds the phone. Anything that stays still is now left out.
+- Gesture Test: says when Shizuku is not running instead of blaming the phone, and also works while both gestures are switched off.
+- Long scrolling screenshots are sharp in the built-in viewer. The saved files always were.
+- Android 9: recording ordinary apps is more than twice as smooth.
+- What's New / Version History now shows every change since the first version, in full and without an internet connection.
+
+**Testers are welcome!** Honor, Huawei, vivo, Motorola, Xiaomi and MediaTek phones are the ones we know least about. Please run the Gesture Test and tell us the result at https://github.com/Y8765/ShizuShot/issues.
+
 ## v4.1.7
 **Xiaomi / POCO / Redmi: there is a solution!**
 
@@ -151,10 +160,53 @@ Please tell us what works and what does not at https://github.com/Y8765/ShizuSho
 - Fixed stuck white capture flash overlay and automatic notification dismissal when deleting from the floating preview card.
 - MobSF security hardening (`allowBackup="false"`, `exported="false"` on internal quick capture activities, zero custom `taskAffinity`, HTTPS GitHub URL verification) and Gradle 8.13 wrapper SHA-256 verification.
 
+## v3.6.14
+- Dual gestures: two independent gestures, for example one for screenshots and one for screen recording, with duplicate prevention and detection of conflicts with the phone's own gestures.
+- Rotation aware gestures: swipes and drawn gestures work correctly in landscape mode and on tablets.
+- Fixed Show Screen Touches so touch indicators appear clearly inside recorded videos on Android 14 to 17+.
+- Security hardening: disabled ADB backup, restricted internal quick capture activities, and stricter URL verification in the in-app updater.
+
 ## v3.6.13
 - Added dual panel foldable touch support (Galaxy Z Fold, OnePlus Open, Honor Magic V, Pixel Fold) and Honor / Huawei touch driver support (`ts_kit`, `thp`).
+- Cleaner Gallery header layout.
 - Added DRM / Widevine L1 disclaimer to README.
 
 ## v3.6.12
 - Fixed Shizuku `UserService` version reload bug on updates (fixed Samsung S25 Ultra gesture detection).
 - Added 100% offline **Diagnostics Report** in Settings -> About and Y8765 release certificate verification in the in app updater.
+- The gesture listener reconnects by itself if the background Shizuku service disconnects.
+- Better notification translations in all 20 languages.
+
+## v3.6.11
+- Fixed the Choose Gesture dialog: Draw Gesture, Cancel and Save stay pinned at the bottom and never scroll or wrap, on any screen size and in any language.
+
+## v3.6.10
+- Redesigned the Choose Gesture dialog: the live gesture animation stays at the top and all options fit without scrolling.
+
+## v3.6.9
+- Restored the quick save folder presets (Screenshots, ShizuShot, DCIM/ShizuShot) next to the file explorer for a custom folder.
+
+## v3.6.8
+- The in-app update dialog shows clear release notes in a larger scrollable view instead of raw GitHub links.
+
+## v3.6.7
+- Save Folder opens Android's own file explorer to pick any folder, instead of typing a folder name.
+
+## v3.6.6
+- Completed native translations in all 20 languages, including the preview card buttons, notifications and folder picker.
+- Floating windows and notifications always follow the language chosen in the app, on all Android versions.
+
+## v3.6.5
+- Fixed texts that stayed in Hebrew in the floating preview card, notifications, Quick Settings tiles and folder picker (#1).
+- Better multi-finger gesture detection on Samsung Galaxy S25 Ultra and S-Pen devices (#2).
+
+## v3.6.4
+- The in-app updater checks for new versions once a day.
+- Prepared the app for F-Droid: store texts and pictures, reproducible builds, and the stable Android SDK 36.
+
+## v3.6.3
+- First public release: screenshots and screen recording that also work in protected (`FLAG_SECURE`) apps, without root, through Shizuku.
+- Full and partial screenshots in PNG or JPG, with 5 shapes: rectangle, circle, ellipse, rounded and freehand.
+- Full and partial screen recording with system audio, optional microphone, pause and resume, and touch indicators.
+- Custom gestures with 1 to 4 fingers, including drawn shapes, a floating quick bar, Quick Settings tiles and a home screen widget.
+- Built-in gallery, custom save folder and 20 languages. Works offline, with zero tracking.

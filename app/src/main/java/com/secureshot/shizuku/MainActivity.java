@@ -889,7 +889,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
         tv.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
         tv.setPadding(dp(24), dp(16), dp(24), dp(48));
-        tv.setText(getString(R.string.gesture_test_msg, 0, 0, 0));
+        tv.setText(R.string.gallery_loading);
         final boolean[] open = {true};
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.gesture_test_title)
@@ -899,13 +899,27 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 .show();
         new Thread(() -> {
             boolean reset = true;
+            long startedAt = android.os.SystemClock.elapsedRealtime();
             while (open[0] && !isDestroyed()) {
                 int[] s = CaptureController.get().readTouchStats(reset);
-                reset = false;
-                if (s != null) runOnUiThread(() -> tv.setText(getString(R.string.gesture_test_msg, s[0], s[1], s[2])));
+                if (s != null) reset = false;
+                String text = s != null ? getString(R.string.gesture_test_msg, s[0], s[1], s[2])
+                        : getString(whyNoTouchStats(android.os.SystemClock.elapsedRealtime() - startedAt));
+                runOnUiThread(() -> tv.setText(text));
                 try { Thread.sleep(120); } catch (InterruptedException ignored) { return; }
             }
         }, "GestureTest").start();
+    }
+
+    /** Without the service there is nothing to measure, and that must not look like a limit of the phone. */
+    private static int whyNoTouchStats(long waitedMs) {
+        try {
+            if (!Shizuku.pingBinder()) return R.string.toast_shizuku_inactive;
+            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) return R.string.toast_shizuku_perm_needed;
+        } catch (Throwable t) {
+            return R.string.toast_shizuku_inactive;
+        }
+        return waitedMs > 8000L ? R.string.toast_shizuku_bind_failed : R.string.gallery_loading;
     }
 
     private int gestureTypeOf(int slot) {

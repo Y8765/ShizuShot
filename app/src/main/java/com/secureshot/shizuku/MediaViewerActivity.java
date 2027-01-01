@@ -80,7 +80,7 @@ public class MediaViewerActivity extends AppCompatActivity {
             new Thread(() -> {
                 Bitmap loaded = null;
                 try {
-                    loaded = LargeImages.decode(() -> getContentResolver().openInputStream(mediaUri), LargeImages.SCREEN_PIXELS, null);
+                    loaded = LargeImages.decodeForViewing(() -> getContentResolver().openInputStream(mediaUri));
                 } catch (Throwable ignored) {}
                 final Bitmap picture = loaded;
                 runOnUiThread(() -> iv.show(picture));
@@ -190,6 +190,14 @@ public class MediaViewerActivity extends AppCompatActivity {
         @Override
         protected void onSizeChanged(int w, int h, int oldW, int oldH) {
             if (panZoom != null) panZoom.reset(true);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            Bitmap done = picture; // up to 100 MB, do not wait for the garbage collector
+            picture = null;
+            if (done != null) done.recycle();
         }
 
         @Override
