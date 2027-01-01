@@ -334,4 +334,12 @@
     <string name="editor_saved">संपादित स्क्रीनशॉट सहेजा गया</string>
     <string name="editor_save_failed">सहेजने में विफल</string>
     <string name="notice_android12_root">Android 12 और 13 पर सुरक्षित ऐप्स को तभी कैप्चर किया जा सकता है जब Shizuku रूट के साथ चल रहा हो। बाकी ऐप्स सामान्य रूप से काम करते हैं।</string>
+    <string name="editor_discard_title">बदलाव हटा दें?</string>
+    <string name="editor_discard_btn">हटाएँ</string>
+    <string name="toast_delete_failed">Android ने इस फ़ाइल को हटाने की अनुमति नहीं दी</string>
+    <string name="toast_low_space">स्टोरेज लगभग भर गया है। रिकॉर्डिंग को सुरक्षित रखने के लिए रोक दिया गया</string>
+    <string name="toast_sys_audio_stopped">Android ने सिस्टम ऑडियो रोक दिया। रिकॉर्डिंग उसके बिना जारी है</string>
+    <string name="gesture_test_title">जेस्चर टेस्ट</string>
+    <string name="gesture_test_sub">देखें कि यह फ़ोन ShizuShot को टच पढ़ने देता है या नहीं</string>
+    <string name="gesture_test_msg">स्क्रीन को 3 उंगलियों से छुएँ।\n\nअभी उंगलियाँ: %1$d\nसबसे ज़्यादा उंगलियाँ: %2$d\nटच रिपोर्ट: %3$d\n\nअगर संख्याएँ 0 रहें, तो यह फ़ोन ShizuShot से टच छिपाता है। कृपया हमें डायग्नोस्टिक रिपोर्ट भेजें।</string>
 </resources>

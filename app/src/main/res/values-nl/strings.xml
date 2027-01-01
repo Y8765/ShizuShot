@@ -334,4 +334,12 @@
     <string name="editor_saved">Bewerkte schermafbeelding opgeslagen</string>
     <string name="editor_save_failed">Opslaan mislukt</string>
     <string name="notice_android12_root">Op Android 12 en 13 kunnen beveiligde apps alleen worden vastgelegd als Shizuku met root draait. Andere apps werken normaal.</string>
+    <string name="editor_discard_title">Wijzigingen verwijderen?</string>
+    <string name="editor_discard_btn">Verwijderen</string>
+    <string name="toast_delete_failed">Android stond het verwijderen van dit bestand niet toe</string>
+    <string name="toast_low_space">Opslag bijna vol. De opname is gestopt om deze te beschermen</string>
+    <string name="toast_sys_audio_stopped">Android heeft het systeemgeluid gestopt. De opname gaat zonder geluid verder</string>
+    <string name="gesture_test_title">Gebarentest</string>
+    <string name="gesture_test_sub">Controleer of ShizuShot op deze telefoon aanrakingen kan lezen</string>
+    <string name="gesture_test_msg">Raak het scherm aan met 3 vingers.\n\nVingers nu: %1$d\nMeeste vingers: %2$d\nAanraakmeldingen: %3$d\n\nBlijven de getallen 0, dan verbergt deze telefoon aanrakingen voor ShizuShot. Stuur ons het diagnoserapport.</string>
 </resources>

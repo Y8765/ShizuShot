@@ -2,6 +2,33 @@
 
 All notable changes to **ShizuShot** are documented in this file.
 
+## v4.1.7
+**Your captures are safer**
+- Gallery: Delete no longer removes selected items that a filter has hidden.
+- Editor: asks before discarding your work, and keeps it when the phone is folded or changes theme. The original is replaced only after the edited picture is complete.
+- Recording stops and is saved when storage is almost full, instead of losing the file.
+- Recordings and screenshots no longer interrupt each other when one starts while the other is finishing.
+- Captures from before a reinstall can be deleted, after Android asks you.
+
+**Gestures**
+- Far fewer accidental gestures in games and on tablets: the fingers have to land together and move at once. Palms are ignored.
+- New Gesture Test in Settings -> About shows live whether your phone lets ShizuShot read touches.
+- New installs on Motorola avoid the sideways swipes that the phone uses itself.
+
+**Recording**
+- The microphone and sound buttons only light up when there is a real source, and you are told if Android stops the system audio.
+- Turning the phone during an area recording shows the whole screen instead of the wrong part.
+- Smoother recording of protected apps on Android 9 to 11, and of all apps on 12 and 13 when a protected window is open.
+
+**Viewing and compatibility**
+- Long screenshots open at full width with drag and pinch, and no longer crash on high-resolution screens.
+- The gallery shows all captures instead of the last 100.
+- Android 9: gestures could arrive very late or not at all. They are now read directly, without delay.
+- Android 9: asks for the storage permission it needs to save.
+- The update download asks for the install permission first, and texts are readable in light mode.
+
+**Testers are welcome!** Honor, Huawei, vivo, Motorola, Xiaomi and MediaTek phones are the ones we know least about. Please run the Gesture Test and tell us the result at https://github.com/Y8765/ShizuShot/issues.
+
 ## v4.1.6
 A reliability update for gestures, screen recording and scrolling screenshots.
 

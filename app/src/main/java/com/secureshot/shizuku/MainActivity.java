@@ -483,18 +483,29 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 .setTitle(R.string.action_delete)
                 .setMessage(getString(R.string.sel_delete_confirm, count))
                 .setPositiveButton(R.string.action_delete, (d, w) -> {
-                    int deleted = 0;
-                    for (Uri u : new ArrayList<>(selectedUris)) {
-                        try {
-                            if (CaptureController.deleteMedia(this, u)) deleted++;
-                        } catch (Throwable ignored) {}
-                    }
+                    List<Uri> chosen = new ArrayList<>(selectedUris);
                     exitSelectionMode();
-                    Toast.makeText(this, getString(R.string.sel_deleted_count, deleted), Toast.LENGTH_SHORT).show();
-                    refreshMedia();
+                    deleteItems(chosen);
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
+    }
+
+    private void deleteItems(List<Uri> uris) {
+        int deleted = 0;
+        ArrayList<Uri> refused = new ArrayList<>();
+        for (Uri u : uris) {
+            if (CaptureController.deleteMedia(this, u)) deleted++;
+            else refused.add(u);
+        }
+        if (deleted > 0) {
+            Toast.makeText(this, getString(R.string.sel_deleted_count, deleted), Toast.LENGTH_SHORT).show();
+        }
+        // Captures made before a reinstall no longer belong to the app, so Android has to ask
+        if (!refused.isEmpty() && !CaptureController.askSystemToDelete(this, refused)) {
+            Toast.makeText(this, R.string.toast_delete_failed, Toast.LENGTH_LONG).show();
+        }
+        refreshMedia();
     }
 
     private void setGalleryFilter(int f) {
@@ -524,7 +535,11 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                 filteredMedia.add(m);
             }
         }
-        galleryAdapter.notifyDataSetChanged();
+        // Never keep something selected that is no longer on screen: Delete would remove it unseen
+        java.util.Set<Uri> visible = new java.util.HashSet<>();
+        for (MediaItem m : filteredMedia) visible.add(m.uri);
+        selectedUris.retainAll(visible);
+        updateSelectionUi();
         gallerySubtitle.setText(getString(R.string.gallery_items_count, filteredMedia.size(), Prefs.getImageRelativePath(this)));
         galleryEmpty.setVisibility(filteredMedia.isEmpty() ? View.VISIBLE : View.GONE);
         galleryGrid.setVisibility(filteredMedia.isEmpty() ? View.GONE : View.VISIBLE);
@@ -538,11 +553,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     if (which == 0) OverlayHelper.openMedia(this, it.uri, it.mime);
                     else if (which == 1) OverlayHelper.shareMedia(this, it.uri, it.mime);
                     else if (which == 2) {
-                        try {
-                            CaptureController.deleteMedia(this, it.uri);
-                            Toast.makeText(this, R.string.toast_deleted, Toast.LENGTH_SHORT).show();
-                            refreshMedia();
-                        } catch (Throwable ignored) {}
+                        deleteItems(java.util.Collections.singletonList(it.uri));
                     }
                 }).show();
     }
@@ -737,6 +748,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             rowChangelog.setOnClickListener(v -> AppUpdater.showChangelogScreen(this));
         }
 
+        findViewById(R.id.row_gesture_test).setOnClickListener(v -> showGestureTest());
+
         View rowHyperOs = findViewById(R.id.row_about_hyperos);
         if (rowHyperOs != null) {
             rowHyperOs.setOnClickListener(v -> showHyperOsHelpDialog());
@@ -868,6 +881,31 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                     CaptureController.get().syncThreeFingerGesture(this);
                     d.dismiss();
                 }).show();
+    }
+
+    /** Shows live how many fingers the service sees, the quickest way to tell if gestures can work on a phone. */
+    private void showGestureTest() {
+        TextView tv = new TextView(this);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        tv.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
+        tv.setPadding(dp(24), dp(16), dp(24), dp(48));
+        tv.setText(getString(R.string.gesture_test_msg, 0, 0, 0));
+        final boolean[] open = {true};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.gesture_test_title)
+                .setView(tv)
+                .setPositiveButton(R.string.btn_cancel, null)
+                .setOnDismissListener(d -> open[0] = false)
+                .show();
+        new Thread(() -> {
+            boolean reset = true;
+            while (open[0] && !isDestroyed()) {
+                int[] s = CaptureController.get().readTouchStats(reset);
+                reset = false;
+                if (s != null) runOnUiThread(() -> tv.setText(getString(R.string.gesture_test_msg, s[0], s[1], s[2])));
+                try { Thread.sleep(120); } catch (InterruptedException ignored) { return; }
+            }
+        }, "GestureTest").start();
     }
 
     private int gestureTypeOf(int slot) {
@@ -1169,7 +1207,7 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
             queryStore(cr, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, found);
             queryStore(cr, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, found);
             Collections.sort(found, (a, b) -> Long.compare(b.dateAdded, a.dateAdded));
-            if (found.size() > 100) found = new ArrayList<>(found.subList(0, 100));
+            if (found.size() > 3000) found = new ArrayList<>(found.subList(0, 3000));
 
             final List<MediaItem> list = found;
             mainHandler.post(() -> {
@@ -1204,6 +1242,20 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
         } catch (Throwable ignored) {}
     }
 
+    /** Android 9 can only save captures with this permission. */
+    static boolean needsWritePermission(android.content.Context ctx) {
+        return Build.VERSION.SDK_INT <= 28
+                && ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    static String[] storagePermissions() {
+        return Build.VERSION.SDK_INT <= 28
+                ? new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}
+                : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+    }
+
+    private boolean askedForStorage = false;
+
     private void requestMediaPermissionsIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33) {
             boolean imgOk = checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
@@ -1214,14 +1266,19 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
                         Manifest.permission.READ_MEDIA_VIDEO
                 }, 2050);
             }
-        } else if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 2050);
+        } else if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                || needsWritePermission(this)) {
+            requestPermissions(storagePermissions(), 2050);
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (needsWritePermission(this) && !askedForStorage) {
+            askedForStorage = true;
+            requestPermissions(storagePermissions(), 2050);
+        }
         updateStatus();
         updateOptionLabels();
         CaptureController.get().prewarm(this);

@@ -334,4 +334,12 @@
     <string name="editor_saved">編集したスクリーンショットを保存しました</string>
     <string name="editor_save_failed">保存に失敗しました</string>
     <string name="notice_android12_root">Android 12 と 13 では、Shizuku を root で実行している場合のみ保護されたアプリをキャプチャできます。その他のアプリは通常どおり動作します。</string>
+    <string name="editor_discard_title">変更を破棄しますか？</string>
+    <string name="editor_discard_btn">破棄</string>
+    <string name="toast_delete_failed">Android によりこのファイルを削除できませんでした</string>
+    <string name="toast_low_space">ストレージの空きがほとんどありません。録画を保護するため停止しました</string>
+    <string name="toast_sys_audio_stopped">Android がシステム音声を停止しました。録画は音声なしで続行します</string>
+    <string name="gesture_test_title">ジェスチャーテスト</string>
+    <string name="gesture_test_sub">この端末で ShizuShot がタッチを読み取れるか確認します</string>
+    <string name="gesture_test_msg">3 本の指で画面に触れてください。\n\n現在の指: %1$d\n最大の指の数: %2$d\nタッチ報告: %3$d\n\n数値が 0 のままの場合、この端末は ShizuShot にタッチを公開していません。診断レポートをお送りください。</string>
 </resources>

@@ -334,4 +334,12 @@
     <string name="editor_saved">Edited screenshot saved</string>
     <string name="editor_save_failed">Failed to save edit</string>
     <string name="notice_android12_root">On Android 12 and 13, protected apps can only be captured when Shizuku runs with root. Other apps work normally.</string>
+    <string name="editor_discard_title">Discard your changes?</string>
+    <string name="editor_discard_btn">Discard</string>
+    <string name="toast_delete_failed">Android did not allow deleting this file</string>
+    <string name="toast_low_space">Storage is almost full. Recording was stopped to protect it</string>
+    <string name="toast_sys_audio_stopped">Android stopped the system audio. Recording continues without it</string>
+    <string name="gesture_test_title">Gesture Test</string>
+    <string name="gesture_test_sub">See if this phone lets ShizuShot read your touches</string>
+    <string name="gesture_test_msg">Touch the screen with 3 fingers.\n\nFingers now: %1$d\nMost fingers seen: %2$d\nTouch reports: %3$d\n\nIf the numbers stay at 0, this phone hides touches from ShizuShot. Please send us the Diagnostics Report.</string>
 </resources>

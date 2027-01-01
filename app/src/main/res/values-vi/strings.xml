@@ -334,4 +334,12 @@
     <string name="editor_saved">Đã lưu ảnh đã chỉnh sửa</string>
     <string name="editor_save_failed">Lưu thất bại</string>
     <string name="notice_android12_root">Trên Android 12 và 13, chỉ có thể chụp các ứng dụng được bảo vệ khi Shizuku chạy bằng quyền root. Các ứng dụng khác vẫn hoạt động bình thường.</string>
+    <string name="editor_discard_title">Bỏ các thay đổi?</string>
+    <string name="editor_discard_btn">Bỏ</string>
+    <string name="toast_delete_failed">Android không cho phép xóa tệp này</string>
+    <string name="toast_low_space">Bộ nhớ gần đầy. Đã dừng ghi để bảo vệ bản ghi</string>
+    <string name="toast_sys_audio_stopped">Android đã dừng âm thanh hệ thống. Bản ghi tiếp tục không có âm thanh này</string>
+    <string name="gesture_test_title">Kiểm tra cử chỉ</string>
+    <string name="gesture_test_sub">Xem điện thoại này có cho ShizuShot đọc thao tác chạm không</string>
+    <string name="gesture_test_msg">Chạm màn hình bằng 3 ngón tay.\n\nSố ngón hiện tại: %1$d\nNhiều nhất: %2$d\nBáo cáo chạm: %3$d\n\nNếu các số vẫn là 0, điện thoại này ẩn thao tác chạm khỏi ShizuShot. Vui lòng gửi cho chúng tôi Báo cáo chẩn đoán.</string>
 </resources>

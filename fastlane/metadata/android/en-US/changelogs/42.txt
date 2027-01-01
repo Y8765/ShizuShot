@@ -1,0 +1,8 @@
+v4.1.7:
+- Safer captures: editor asks before discarding, recording is saved when storage is full, gallery delete fixed.
+- Far fewer accidental gestures in games and on tablets.
+- New Gesture Test in Settings, About.
+- Long screenshots open readable with zoom.
+- Android 9: gestures and saving work.
+
+TESTERS ARE WELCOME! Please run the Gesture Test on Honor, Huawei, vivo, Motorola and Xiaomi phones and report on GitHub.

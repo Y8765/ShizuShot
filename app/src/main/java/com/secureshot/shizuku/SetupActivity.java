@@ -105,6 +105,7 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
 
         btnAudio.setOnClickListener(v -> {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                permissionAskedAt = android.os.SystemClock.elapsedRealtime();
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3001);
             }
         });
@@ -112,6 +113,7 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
         btnNotif.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permissionAskedAt = android.os.SystemClock.elapsedRealtime();
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3002);
             }
         });
@@ -224,8 +226,19 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // After "don't allow" twice Android stops asking, and the button would seem broken
+        for (int i = 0; i < permissions.length && i < grantResults.length; i++) {
+            if (grantResults[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(permissions[i])
+                    && android.os.SystemClock.elapsedRealtime() - permissionAskedAt < 600L) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", getPackageName(), null)));
+                break;
+            }
+        }
         refreshStates();
     }
+
+    private long permissionAskedAt = 0L; // an answer this fast means Android did not show a question
 
     private void refreshStates() {
         boolean binderOk = Shizuku.pingBinder();
@@ -313,7 +326,7 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
 
         TextView desc = new TextView(this);
         desc.setText(R.string.restricted_desc);
-        desc.setTextColor(0xFFD1D5DB);
+        desc.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.oplus_text_primary));
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         desc.setLineSpacing(Math.round(3f * dp), 1f);
         root.addView(desc);

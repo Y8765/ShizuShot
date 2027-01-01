@@ -578,6 +578,7 @@ public final class AppUpdater {
     }
 
     private static void downloadAndInstall(Activity activity, String apkUrl, long expectedSize) {
+        if (!askForInstallPermission(activity)) return; // before the download, not after it
         float dp = activity.getResources().getDisplayMetrics().density;
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -586,7 +587,7 @@ public final class AppUpdater {
 
         TextView statusTv = new TextView(activity);
         statusTv.setText(R.string.update_downloading);
-        statusTv.setTextColor(0xFFE5E7EB);
+        statusTv.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.oplus_text_primary));
         statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         box.addView(statusTv);
 
@@ -683,14 +684,20 @@ public final class AppUpdater {
         });
     }
 
-    private static void installApk(Activity activity, File apkFile) {
+    /** @return true when the app may already install updates */
+    private static boolean askForInstallPermission(Activity activity) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
             Toast.makeText(activity, R.string.update_grant_install_perm, Toast.LENGTH_LONG).show();
             Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + activity.getPackageName()));
             activity.startActivity(perm);
-            return;
+            return false;
         }
+        return true;
+    }
+
+    private static void installApk(Activity activity, File apkFile) {
+        if (!askForInstallPermission(activity)) return;
         Uri contentUri = FileProvider.getUriForFile(
                 activity, activity.getPackageName() + ".fileprovider", apkFile);
         Intent install = new Intent(Intent.ACTION_VIEW);

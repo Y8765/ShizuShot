@@ -334,4 +334,12 @@
     <string name="editor_saved">บันทึกภาพที่แก้ไขแล้ว</string>
     <string name="editor_save_failed">บันทึกไม่สำเร็จ</string>
     <string name="notice_android12_root">บน Android 12 และ 13 จะจับภาพแอปที่มีการป้องกันได้เฉพาะเมื่อ Shizuku ทำงานด้วยสิทธิ์รูทเท่านั้น แอปอื่นใช้งานได้ตามปกติ</string>
+    <string name="editor_discard_title">ละทิ้งการเปลี่ยนแปลงหรือไม่</string>
+    <string name="editor_discard_btn">ละทิ้ง</string>
+    <string name="toast_delete_failed">Android ไม่อนุญาตให้ลบไฟล์นี้</string>
+    <string name="toast_low_space">พื้นที่เก็บข้อมูลใกล้เต็ม หยุดบันทึกเพื่อรักษาไฟล์ไว้แล้ว</string>
+    <string name="toast_sys_audio_stopped">Android หยุดเสียงระบบ การบันทึกดำเนินต่อโดยไม่มีเสียง</string>
+    <string name="gesture_test_title">ทดสอบท่าทาง</string>
+    <string name="gesture_test_sub">ตรวจสอบว่าโทรศัพท์นี้ให้ ShizuShot อ่านการสัมผัสได้หรือไม่</string>
+    <string name="gesture_test_msg">แตะหน้าจอด้วย 3 นิ้ว\n\nนิ้วตอนนี้: %1$d\nจำนวนนิ้วสูงสุด: %2$d\nรายงานการสัมผัส: %3$d\n\nหากตัวเลขยังเป็น 0 แสดงว่าโทรศัพท์นี้ซ่อนการสัมผัสจาก ShizuShot โปรดส่งรายงานการวินิจฉัยให้เรา</string>
 </resources>

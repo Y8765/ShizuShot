@@ -23,4 +23,5 @@ interface ISecureCaptureService {
     boolean injectScrollSwipe(int x, int yStart, int yEnd, int durationMs) = 14;
     void configureWakeTarget(String appPackage, String daemonToken, int action1, int action2) = 15;
     String captureWithCallback(in ParcelFileDescriptor pfd, boolean asJpeg, int cropLeft, int cropTop, int cropRight, int cropBottom, ICaptureCallback callback) = 16;
+    int[] getTouchStats(boolean reset) = 17;
 }

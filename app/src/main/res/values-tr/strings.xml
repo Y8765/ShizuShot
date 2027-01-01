@@ -334,4 +334,12 @@
     <string name="editor_saved">Düzenlenen ekran görüntüsü kaydedildi</string>
     <string name="editor_save_failed">Kaydedilemedi</string>
     <string name="notice_android12_root">Android 12 ve 13 sürümlerinde korumalı uygulamalar yalnızca Shizuku root ile çalışırken yakalanabilir. Diğer uygulamalar normal çalışır.</string>
+    <string name="editor_discard_title">Değişiklikler silinsin mi?</string>
+    <string name="editor_discard_btn">Sil</string>
+    <string name="toast_delete_failed">Android bu dosyanın silinmesine izin vermedi</string>
+    <string name="toast_low_space">Depolama neredeyse dolu. Kaydı korumak için durduruldu</string>
+    <string name="toast_sys_audio_stopped">Android sistem sesini durdurdu. Kayıt ses olmadan devam ediyor</string>
+    <string name="gesture_test_title">Hareket testi</string>
+    <string name="gesture_test_sub">Bu telefonun ShizuShot\'un dokunuşları okumasına izin verip vermediğini görün</string>
+    <string name="gesture_test_msg">Ekrana 3 parmakla dokunun.\n\nŞu anki parmak: %1$d\nEn fazla parmak: %2$d\nDokunma bildirimi: %3$d\n\nSayılar 0 kalırsa bu telefon dokunuşları ShizuShot\'tan gizliyordur. Lütfen bize tanılama raporunu gönderin.</string>
 </resources>

@@ -334,4 +334,12 @@
     <string name="editor_saved">已儲存編輯後的截圖</string>
     <string name="editor_save_failed">儲存失敗</string>
     <string name="notice_android12_root">在 Android 12 和 13 上，只有當 Shizuku 以 root 執行時才能擷取受保護的應用程式。其他應用程式可正常使用。</string>
+    <string name="editor_discard_title">要捨棄變更嗎？</string>
+    <string name="editor_discard_btn">捨棄</string>
+    <string name="toast_delete_failed">Android 不允許刪除此檔案</string>
+    <string name="toast_low_space">儲存空間即將用盡。已停止錄影以保護檔案</string>
+    <string name="toast_sys_audio_stopped">Android 已停止系統聲音。錄影將繼續但沒有系統聲音</string>
+    <string name="gesture_test_title">手勢測試</string>
+    <string name="gesture_test_sub">檢查此手機是否允許 ShizuShot 讀取觸控</string>
+    <string name="gesture_test_msg">請用 3 根手指觸碰螢幕。\n\n目前手指：%1$d\n最多手指：%2$d\n觸控回報：%3$d\n\n如果數字一直是 0，表示此手機對 ShizuShot 隱藏了觸控。請將診斷報告傳送給我們。</string>
 </resources>

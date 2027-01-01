@@ -334,4 +334,12 @@
     <string name="editor_saved">הצילום הערוך נשמר</string>
     <string name="editor_save_failed">שמירת העריכה נכשלה</string>
     <string name="notice_android12_root">ב-Android 12 ו-13 אפשר לצלם אפליקציות מוגנות רק כש-Shizuku פועל עם root. שאר האפליקציות עובדות כרגיל.</string>
+    <string name="editor_discard_title">לבטל את השינויים?</string>
+    <string name="editor_discard_btn">בטל שינויים</string>
+    <string name="toast_delete_failed">מערכת Android לא אפשרה למחוק את הקובץ</string>
+    <string name="toast_low_space">האחסון כמעט מלא. ההקלטה נעצרה כדי לשמור עליה</string>
+    <string name="toast_sys_audio_stopped">מערכת Android הפסיקה את סאונד המערכת. ההקלטה ממשיכה בלעדיו</string>
+    <string name="gesture_test_title">בדיקת מחוות</string>
+    <string name="gesture_test_sub">בדיקה אם הטלפון מאפשר ל-ShizuShot לקרוא את המגע</string>
+    <string name="gesture_test_msg">געו במסך ב-3 אצבעות.\n\nאצבעות כרגע: %1$d\nהכי הרבה אצבעות: %2$d\nדיווחי מגע: %3$d\n\nאם המספרים נשארים 0, הטלפון מסתיר את המגע מ-ShizuShot. שלחו לנו את דוח האבחון.</string>
 </resources>

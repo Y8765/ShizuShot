@@ -334,4 +334,12 @@
     <string name="editor_saved">편집된 스크린샷이 저장됨</string>
     <string name="editor_save_failed">저장 실패</string>
     <string name="notice_android12_root">Android 12 및 13에서는 Shizuku가 루트로 실행될 때만 보호된 앱을 캡처할 수 있습니다. 다른 앱은 정상적으로 작동합니다.</string>
+    <string name="editor_discard_title">변경 사항을 삭제할까요?</string>
+    <string name="editor_discard_btn">삭제</string>
+    <string name="toast_delete_failed">Android에서 이 파일의 삭제를 허용하지 않았습니다</string>
+    <string name="toast_low_space">저장 공간이 거의 없습니다. 녹화를 보호하기 위해 중지했습니다</string>
+    <string name="toast_sys_audio_stopped">Android가 시스템 오디오를 중지했습니다. 녹화는 오디오 없이 계속됩니다</string>
+    <string name="gesture_test_title">제스처 테스트</string>
+    <string name="gesture_test_sub">이 휴대전화에서 ShizuShot이 터치를 읽을 수 있는지 확인</string>
+    <string name="gesture_test_msg">세 손가락으로 화면을 터치하세요.\n\n현재 손가락: %1$d\n최대 손가락: %2$d\n터치 보고: %3$d\n\n숫자가 계속 0이면 이 휴대전화가 ShizuShot에 터치를 숨기는 것입니다. 진단 보고서를 보내 주세요.</string>
 </resources>

@@ -244,11 +244,8 @@ public final class ScrollShotEngine {
             File outFile = new File(appCtx.getCacheDir(),
                     "scroll_out_" + System.currentTimeMillis() + (asJpeg ? ".jpg" : ".png"));
             try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                if (asJpeg) {
-                    stitched.compress(Bitmap.CompressFormat.JPEG, 95, fos);
-                } else {
-                    stitched.compress(Bitmap.CompressFormat.PNG, 100, fos);
-                }
+                boolean ok = stitched.compress(asJpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG, asJpeg ? 95 : 100, fos);
+                if (!ok) throw new java.io.IOException("storage full?");
                 fos.flush();
             }
             stitched.recycle();

@@ -334,4 +334,12 @@
     <string name="editor_saved">تم حفظ لقطة الشاشة المعدلة</string>
     <string name="editor_save_failed">فشل حفظ التعديل</string>
     <string name="notice_android12_root">في Android 12 و13 لا يمكن التقاط التطبيقات المحمية إلا عند تشغيل Shizuku بصلاحيات الروت. تعمل التطبيقات الأخرى بشكل طبيعي.</string>
+    <string name="editor_discard_title">هل تريد تجاهل التغييرات؟</string>
+    <string name="editor_discard_btn">تجاهل</string>
+    <string name="toast_delete_failed">لم يسمح Android بحذف هذا الملف</string>
+    <string name="toast_low_space">مساحة التخزين ممتلئة تقريبًا. تم إيقاف التسجيل لحمايته</string>
+    <string name="toast_sys_audio_stopped">أوقف Android صوت النظام. يستمر التسجيل بدونه</string>
+    <string name="gesture_test_title">اختبار الإيماءات</string>
+    <string name="gesture_test_sub">تحقق مما إذا كان الهاتف يسمح لـ ShizuShot بقراءة لمساتك</string>
+    <string name="gesture_test_msg">المس الشاشة بثلاثة أصابع.\n\nالأصابع الآن: %1$d\nأكبر عدد تم رصده: %2$d\nتقارير اللمس: %3$d\n\nإذا بقيت الأرقام 0 فإن الهاتف يخفي اللمسات عن ShizuShot. يرجى إرسال تقرير التشخيص إلينا.</string>
 </resources>

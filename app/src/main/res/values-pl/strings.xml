@@ -334,4 +334,12 @@
     <string name="editor_saved">Zapisano edytowany zrzut ekranu</string>
     <string name="editor_save_failed">Nie udało się zapisać</string>
     <string name="notice_android12_root">W Androidzie 12 i 13 chronione aplikacje można przechwytywać tylko wtedy, gdy Shizuku działa z rootem. Pozostałe aplikacje działają normalnie.</string>
+    <string name="editor_discard_title">Odrzucić zmiany?</string>
+    <string name="editor_discard_btn">Odrzuć</string>
+    <string name="toast_delete_failed">Android nie pozwolił usunąć tego pliku</string>
+    <string name="toast_low_space">Pamięć jest prawie pełna. Nagrywanie zatrzymano, aby je zachować</string>
+    <string name="toast_sys_audio_stopped">Android zatrzymał dźwięk systemu. Nagrywanie trwa bez niego</string>
+    <string name="gesture_test_title">Test gestów</string>
+    <string name="gesture_test_sub">Sprawdź, czy ten telefon pozwala ShizuShot odczytywać dotyk</string>
+    <string name="gesture_test_msg">Dotknij ekranu 3 palcami.\n\nPalce teraz: %1$d\nNajwięcej palców: %2$d\nZgłoszenia dotyku: %3$d\n\nJeśli liczby pozostają równe 0, telefon ukrywa dotyk przed ShizuShot. Wyślij nam raport diagnostyczny.</string>
 </resources>

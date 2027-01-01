@@ -334,4 +334,12 @@
     <string name="editor_saved">Отредактированный скриншот сохранён</string>
     <string name="editor_save_failed">Ошибка сохранения</string>
     <string name="notice_android12_root">В Android 12 и 13 защищённые приложения можно снимать, только если Shizuku работает с root. Остальные приложения работают как обычно.</string>
+    <string name="editor_discard_title">Отменить изменения?</string>
+    <string name="editor_discard_btn">Отменить</string>
+    <string name="toast_delete_failed">Android не разрешил удалить этот файл</string>
+    <string name="toast_low_space">Память почти заполнена. Запись остановлена, чтобы сохранить её</string>
+    <string name="toast_sys_audio_stopped">Android остановил системный звук. Запись продолжается без него</string>
+    <string name="gesture_test_title">Проверка жестов</string>
+    <string name="gesture_test_sub">Проверить, позволяет ли телефон ShizuShot считывать касания</string>
+    <string name="gesture_test_msg">Коснитесь экрана тремя пальцами.\n\nПальцев сейчас: %1$d\nМаксимум пальцев: %2$d\nСобытий касания: %3$d\n\nЕсли числа остаются равны 0, телефон скрывает касания от ShizuShot. Отправьте нам отчёт диагностики.</string>
 </resources>

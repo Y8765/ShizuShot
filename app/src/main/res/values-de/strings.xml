@@ -334,4 +334,12 @@
     <string name="editor_saved">Bearbeiteter Screenshot gespeichert</string>
     <string name="editor_save_failed">Speichern fehlgeschlagen</string>
     <string name="notice_android12_root">Unter Android 12 und 13 lassen sich geschützte Apps nur aufnehmen, wenn Shizuku mit Root läuft. Andere Apps funktionieren normal.</string>
+    <string name="editor_discard_title">Änderungen verwerfen?</string>
+    <string name="editor_discard_btn">Verwerfen</string>
+    <string name="toast_delete_failed">Android hat das Löschen dieser Datei nicht erlaubt</string>
+    <string name="toast_low_space">Speicher fast voll. Die Aufnahme wurde zu ihrem Schutz beendet</string>
+    <string name="toast_sys_audio_stopped">Android hat den Systemton beendet. Die Aufnahme läuft ohne ihn weiter</string>
+    <string name="gesture_test_title">Gestentest</string>
+    <string name="gesture_test_sub">Prüfen, ob ShizuShot auf diesem Gerät Berührungen lesen kann</string>
+    <string name="gesture_test_msg">Berühre den Bildschirm mit 3 Fingern.\n\nFinger jetzt: %1$d\nMeiste Finger: %2$d\nBerührungsmeldungen: %3$d\n\nBleiben die Zahlen bei 0, verbirgt dieses Gerät Berührungen vor ShizuShot. Bitte sende uns den Diagnosebericht.</string>
 </resources>

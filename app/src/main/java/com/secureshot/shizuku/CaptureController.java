@@ -82,6 +82,7 @@ public final class CaptureController {
     private volatile CountDownLatch bindLatch;
     private volatile boolean isRecordingActive = false;
     private volatile boolean micActive = false;
+    private volatile long recordingShownSince = 0L;
     private volatile boolean sysAudioActive = true;
     private final AudioPipeStreamer audioStreamer = new AudioPipeStreamer();
     private volatile Uri currentVideoUri;
@@ -236,7 +237,10 @@ public final class CaptureController {
             try {
                 String conflicts = svc.getSystemGestureConflicts();
                 cachedSystemConflicts = conflicts != null ? conflicts : "";
-                if (isFreshInstall(ctx) && Prefs.avoidSystemGestures(ctx, cachedSystemConflicts)) {
+                // Motorola phones split the screen with a sideways swipe and have no known setting to check
+                String taken = "motorola".equalsIgnoreCase(android.os.Build.MANUFACTURER)
+                        ? cachedSystemConflicts + ",1,2,3" : cachedSystemConflicts;
+                if (isFreshInstall(ctx) && Prefs.avoidSystemGestures(ctx, taken)) {
                     syncThreeFingerGesture(ctx);
                 }
             } catch (Throwable ignored) {}
@@ -786,7 +790,10 @@ public final class CaptureController {
                 if (uri == null) return;
                 try (OutputStream os = cr.openOutputStream(uri)) {
                     if (os != null) {
-                        cropped.compress(usePng ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, usePng ? 100 : 95, os);
+                        if (!cropped.compress(usePng ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, usePng ? 100 : 95, os)) {
+                            cr.delete(uri, null, null);
+                            throw new java.io.IOException("storage full?");
+                        }
                         os.flush();
                     }
                 }
@@ -886,8 +893,13 @@ public final class CaptureController {
                     recoveryChecked = true;
                     Prefs.setPendingVideo(appCtx, uri.toString());
                     isRecordingActive = true;
-                    micActive = recMic;
-                    sysAudioActive = recSys && (projection != null);
+                    micActive = recMic && audioStreamer.hasMicrophone();
+                    sysAudioActive = recSys && audioStreamer.hasSystemAudio();
+                    audioStreamer.setOnSystemAudioLost(() -> {
+                        sysAudioActive = false;
+                        toast(appCtx, loc(appCtx).getString(R.string.toast_sys_audio_stopped));
+                    });
+                    recordingShownSince = System.currentTimeMillis();
                     HoverButtonManager.setTemporarilyHidden(appCtx, true);
                     vibrateClick(appCtx);
                     refreshTiles(appCtx);
@@ -902,7 +914,8 @@ public final class CaptureController {
                 } else {
                     audioStreamer.stop();
                     cr.delete(uri, null, null);
-                    toast(appCtx, loc(appCtx).getString(R.string.toast_record_failed, res));
+                    toast(appCtx, res != null && res.endsWith("lowspace") ? loc(appCtx).getString(R.string.toast_low_space)
+                            : loc(appCtx).getString(R.string.toast_record_failed, res));
                     if (onStopped != null) mainHandler.post(onStopped);
                 }
             } catch (Throwable t) {
@@ -932,7 +945,7 @@ public final class CaptureController {
         timerExecutor.execute(() -> {
             try {
                 ISecureCaptureService svc = remoteService;
-                if (svc != null && isRecordingActive) {
+                if (svc != null && isRecordingActive && audioStreamer.hasMicrophone()) {
                     micActive = !micActive;
                     audioStreamer.setMicMuted(!micActive);
                     OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), svc.isPaused(), micActive, sysAudioActive);
@@ -945,7 +958,7 @@ public final class CaptureController {
         timerExecutor.execute(() -> {
             try {
                 ISecureCaptureService svc = remoteService;
-                if (svc != null && isRecordingActive) {
+                if (svc != null && isRecordingActive && audioStreamer.hasSystemAudio()) {
                     sysAudioActive = !sysAudioActive;
                     audioStreamer.setSysMuted(!sysAudioActive);
                     OverlayHelper.updateLiveAlertState(svc.getElapsedMs(), svc.isPaused(), micActive, sysAudioActive);
@@ -977,6 +990,7 @@ public final class CaptureController {
                             cr.delete(uri, null, null);
                             toast(appCtx, loc(appCtx).getString(R.string.toast_record_stop_failed, "empty video file"));
                         } else {
+                            if (res.endsWith("lowspace")) toast(appCtx, loc(appCtx).getString(R.string.toast_low_space));
                             markMediaReady(cr, uri);
                             triggerMediaScanner(appCtx, cr, uri, "video/mp4");
                             notifyMediaChanged();
@@ -1034,7 +1048,7 @@ public final class CaptureController {
         return svc;
     }
 
-    private static void putMediaLocation(ContentValues values, String relPath, String fileName) {
+    static void putMediaLocation(ContentValues values, String relPath, String fileName) {
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath);
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
@@ -1045,7 +1059,7 @@ public final class CaptureController {
         }
     }
 
-    private static void markMediaReady(ContentResolver cr, Uri uri) {
+    static void markMediaReady(ContentResolver cr, Uri uri) {
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             ContentValues done = new ContentValues();
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
@@ -1126,7 +1140,7 @@ public final class CaptureController {
                         .setContentText(lCtx.getString(R.string.notif_tap_controls))
                         .setOngoing(true)
                         .setUsesChronometer(true)
-                        .setWhen(System.currentTimeMillis())
+                        .setWhen(isRecordingActive ? recordingShownSince : System.currentTimeMillis())
                         .setColor(0xFFF54E3B)
                         .setColorized(true);
 
@@ -1157,6 +1171,7 @@ public final class CaptureController {
                 .setSilent(true);
 
         if (recording) {
+            if (isRecordingActive) b.setWhen(recordingShownSince);
             b.setUsesChronometer(true).setColor(0xFFF54E3B);
             Intent expandIntent = new Intent(ctx, NotificationActionReceiver.class);
             expandIntent.setAction(NotificationActionReceiver.ACTION_EXPAND_CONTROLS);
@@ -1171,6 +1186,31 @@ public final class CaptureController {
             b.addAction(0, lCtx.getString(R.string.card_record_stop), stopPi);
         }
         return b.build();
+    }
+
+    public static final int REQUEST_DELETE = 4401;
+
+    /** Lets Android ask the user about files this install does not own. False when that is not possible. */
+    public static boolean askSystemToDelete(android.app.Activity activity, java.util.List<Uri> uris) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return false;
+        try {
+            PendingIntent pi = MediaStore.createDeleteRequest(activity.getContentResolver(), uris);
+            activity.startIntentSenderForResult(pi.getIntentSender(), REQUEST_DELETE, null, 0, 0, 0);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Delete request failed: " + t.getMessage());
+            return false;
+        }
+    }
+
+    /** Fingers on the screen now, most seen, touch reports. Null while the service is not connected. */
+    public int[] readTouchStats(boolean reset) {
+        try {
+            ISecureCaptureService svc = remoteService;
+            return svc != null ? svc.getTouchStats(reset) : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** Deletes a capture together with its notification. Every delete button must use this. */
@@ -1227,7 +1267,8 @@ public final class CaptureController {
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_RESULTS)
                 .setSmallIcon(isVideo ? R.drawable.ic_qs_record : R.drawable.ic_qs_shot)
                 .setContentTitle(isVideo ? lCtx.getString(R.string.banner_saved_photos) : lCtx.getString(R.string.notif_shot_saved))
-                .setContentText(isVideo ? lCtx.getString(R.string.banner_tap_to_view) : lCtx.getString(R.string.notif_saved_in))
+                .setContentText(isVideo ? lCtx.getString(R.string.banner_tap_to_view) : lCtx.getString(R.string.notif_saved_in)
+                        .replace("Pictures/Screenshots", Prefs.getImageRelativePath(ctx)))
                 .setContentIntent(viewPi)
                 .setAutoCancel(true)
                 .addAction(0, lCtx.getString(R.string.action_share), sharePi)
