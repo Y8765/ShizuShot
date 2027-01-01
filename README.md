@@ -52,7 +52,7 @@ This can reset some app permissions, and you can turn it back on at any time.
 - In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
 
 ## Security & Verification
-* **VirusTotal (`v4.1.7`):** [View VirusTotal Report](https://www.virustotal.com/gui/file/1962996e34e46d754d41213366d03a77be332f9105b53f96f7d20ad1b3e8d0cb)
+* **VirusTotal (`v4.1.7`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/34350501f1980620b0e42c4e3b4498babbdc3a0ac3936cdcd3dbab3d88882cec)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer & Limitations
