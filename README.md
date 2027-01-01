@@ -31,7 +31,7 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 
 ## Setup
 1. Install and start **Shizuku** (or **Shizuku+**).
-2. Download the latest APK from [Releases (`v4.1.8`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
+2. Download the latest APK from [Releases (`v4.1.9`)](https://github.com/Y8765/ShizuShot/releases/latest) and install it (recommended: install via [Obtainium](https://github.com/ImranR98/Obtainium) or a Shizuku installer for automatic updates and no Android restricted settings block).
 3. Open **ShizuShot** and grant the requested permissions. If Android 13+ blocks "Display over other apps" on direct APK installs, follow the animated unlock guide inside the app or open **App info → ⋮ → Allow restricted settings** once.
 
 ### Xiaomi / POCO / Redmi (HyperOS & MIUI): black screenshots or app not working
@@ -52,7 +52,7 @@ This can reset some app permissions, and you can turn it back on at any time.
 - In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
 
 ## Security & Verification
-* **VirusTotal (`v4.1.8`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/5b24bbcc60c7e6a222ebb16ca45603e85d77379f4b6794c162ee7d5910e297bb)
+* **VirusTotal (`v4.1.9`):** [0 / 67 detections (Clean)](https://www.virustotal.com/gui/file/076968e5f027fbe8d0ada7fc842cb4734210865d8238fb905e7ac095c1fdd8ec)
 * Every release includes a `.sha256` checksum file built transparently via GitHub Actions.
 
 ## Disclaimer & Limitations
