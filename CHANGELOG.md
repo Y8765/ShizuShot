@@ -22,6 +22,7 @@ A reliability update for gestures, screen recording and scrolling screenshots.
 - If a video encoder fails to start, ShizuShot tries the next one, down to 720p H.264.
 - Taking a screenshot during a recording no longer silences system audio on Android 14 and newer.
 - Landscape and tablet recordings keep their full resolution. "1080p" now refers to the short side.
+- Phones whose encoder has a size limit now record at the highest size it supports.
 - ShizuShot now detects phones that record a black picture and switches to another drawing method.
 
 **Screenshots**

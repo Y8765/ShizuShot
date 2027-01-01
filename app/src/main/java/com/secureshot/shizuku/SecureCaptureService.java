@@ -1941,10 +1941,12 @@ public class SecureCaptureService extends ISecureCaptureService.Stub {
                 MediaCodecInfo.CodecCapabilities caps = codec.getCodecInfo().getCapabilitiesForType(mime);
                 MediaCodecInfo.VideoCapabilities vcaps = caps != null ? caps.getVideoCapabilities() : null;
                 if (vcaps != null) {
-                    int guard = 0;
-                    while (!vcaps.isSizeSupported(w, h) && w > 320 && h > 320 && guard++ < 8) {
-                        w = Math.max(16, ((int) (w * 0.85f)) & ~15);
-                        h = Math.max(16, ((int) (h * 0.85f)) & ~15);
+                    // Small steps from the original size: keep as much detail as the encoder allows
+                    for (int step = 1; step <= 30 && !vcaps.isSizeSupported(w, h); step++) {
+                        float scale = 1f - step * 0.025f;
+                        if (Math.min(encW, encH) * scale < 240f) break;
+                        w = Math.max(16, ((int) (encW * scale)) & ~15);
+                        h = Math.max(16, ((int) (encH * scale)) & ~15);
                     }
                     if (w != encW || h != encH) {
                         Log.i(TAG, "Clamped video size to encoder VideoCapabilities: " + encW + "x" + encH + " -> " + w + "x" + h);
