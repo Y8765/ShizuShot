@@ -318,7 +318,7 @@
     <string name="btn_got_it">Anladım</string>
     <string name="btn_dev_options">Geliştirici Seçenekleri</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Kurulum İpucu</string>
-    <string name="hyperos_help_msg">HyperOS için Shizuku ve FLAG_SECURE ipuçları:\n\n1. Eski Play Store sürümü yerine GitHub\'daki güncel Shizuku\'yu (veya Shizuku+) kullanın.\n2. Geliştirici Seçenekleri\'nde USB hata ayıklama (Güvenlik ayarları) ve Disable child process restrictions seçeneklerini açın.\n3. HyperOS 2 veya 3\'te siyah ekran alıyorsanız: Geliştirici Seçenekleri\'nin en altına inin, Varsayılan değerlere sıfırla seçeneğine 4-5 kez dokunun ve Sistem optimizasyonunu aç ayarını KAPATIN.\n4. Shizuku ve ShizuShot Uygulama Bilgileri\'nde Otomatik başlatmayı açın ve Pil ayarını Kısıtlama yok yapın.\n5. Hâlâ çalışmazsa Tanılama Raporu\'nu (Ayarlar -> Hakkında) kopyalayıp Hata Bildir üzerinden gönderin.</string>
+    <string name="hyperos_help_msg">HyperOS için Shizuku ve FLAG_SECURE ipuçları:\n\n1. Eski Play Store sürümü yerine GitHub\'daki güncel Shizuku\'yu (veya Shizuku+) kullanın.\n2. Geliştirici Seçenekleri\'nde USB hata ayıklama (Güvenlik ayarları) ve Disable child process restrictions seçeneklerini açın.\n3. Shizuku ve ShizuShot Uygulama Bilgileri\'nde Otomatik başlatmayı açın ve Pil ayarını Kısıtlama yok yapın.\n4. Hâlâ çalışmazsa Tanılama Raporu\'nu (Ayarlar -> Hakkında) kopyalayıp Hata Bildir üzerinden gönderin.</string>
     <string name="action_copy">Kopyala</string>
     <string name="toast_copied">Panoya kopyalandı</string>
     <string name="toast_recording_copied">Kayıt panoya kopyalandı</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">Hareket testi</string>
     <string name="gesture_test_sub">Bu telefonun ShizuShot\'un dokunuşları okumasına izin verip vermediğini görün</string>
     <string name="gesture_test_msg">Ekrana 3 parmakla dokunun.\n\nŞu anki parmak: %1$d\nEn fazla parmak: %2$d\nDokunma bildirimi: %3$d\n\nSayılar 0 kalırsa bu telefon dokunuşları ShizuShot\'tan gizliyordur. Lütfen bize tanılama raporunu gönderin.</string>
+    <string name="hyperos_fix_steps">Görüntüler siyah mı ya da ShizuShot çalışmıyor mu? Kullanıcılar bunun sorunu çözdüğünü bildiriyor:\n1. Aşağıdaki Geliştirici Seçenekleri\'ne dokunun. “%1$s” satırında açılır (“%3$s” bölümü).\n2. Bu satıra bir saniyeden kısa aralıklarla hızlıca 4 kez dokunun.\n3. Hemen altında “%2$s” görünür. KAPATIN ve onaylayın.\n4. Shizuku ve ShizuShot\'u yeniden açın.\nBazı uygulama izinleri sıfırlanabilir. İstediğiniz zaman yeniden açabilirsiniz.</string>
 </resources>

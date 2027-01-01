@@ -3,6 +3,16 @@
 All notable changes to **ShizuShot** are documented in this file.
 
 ## v4.1.7
+**Xiaomi / POCO / Redmi: there is a solution!**
+
+If captures are black or ShizuShot does not work on HyperOS or MIUI, a user reports that turning off system optimization fixed it:
+1. In ShizuShot open **Settings → About → Xiaomi / HyperOS Setup Tip** and tap **Developer Options**. It opens at **Reset to default values**, in the **Autofill** section.
+2. Tap that row **4 times quickly**, less than a second apart. A longer pause starts the count again.
+3. **Turn on system optimization** (**MIUI optimization** on older versions) appears just below. Turn it **OFF** and confirm.
+4. Open Shizuku and ShizuShot again.
+
+This can reset some app permissions, and you can turn it back on at any time. The button in the app now jumps to the right row. It used to look for a switch that is hidden at that point.
+
 **Your captures are safer**
 - Gallery: Delete no longer removes selected items that a filter has hidden.
 - Editor: asks before discarding your work, and keeps it when the phone is folded or changes theme. The original is replaced only after the edited picture is complete.

@@ -318,7 +318,7 @@
     <string name="btn_got_it">Verstanden</string>
     <string name="btn_dev_options">Entwickleroptionen</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Einrichtungstipp</string>
-    <string name="hyperos_help_msg">HyperOS-Tipps für Shizuku und FLAG_SECURE:\n\n1. Nutze das aktuelle Shizuku von GitHub (oder Shizuku+), nicht die alte Play-Store-Version.\n2. Aktiviere in den Entwickleroptionen USB-Debugging (Sicherheitseinstellungen) und Disable child process restrictions.\n3. Bei schwarzen Screenshots auf HyperOS 2 oder 3: Scrolle in den Entwickleroptionen ganz nach unten, tippe 4 bis 5 Mal auf Standardwerte zurücksetzen und deaktiviere Systemoptimierung aktivieren.\n4. Aktiviere in den App-Infos für Shizuku und ShizuShot Autostart und stelle Akku auf Keine Einschränkungen.\n5. Falls es weiter fehlschlägt, kopiere den Diagnosebericht (Einstellungen -> Über) und sende ihn über Fehler melden.</string>
+    <string name="hyperos_help_msg">HyperOS-Tipps für Shizuku und FLAG_SECURE:\n\n1. Nutze das aktuelle Shizuku von GitHub (oder Shizuku+), nicht die alte Play-Store-Version.\n2. Aktiviere in den Entwickleroptionen USB-Debugging (Sicherheitseinstellungen) und Disable child process restrictions.\n3. Aktiviere in den App-Infos für Shizuku und ShizuShot Autostart und stelle Akku auf Keine Einschränkungen.\n4. Falls es weiter fehlschlägt, kopiere den Diagnosebericht (Einstellungen -> Über) und sende ihn über Fehler melden.</string>
     <string name="action_copy">Kopieren</string>
     <string name="toast_copied">In Zwischenablage kopiert</string>
     <string name="toast_recording_copied">Aufnahme in Zwischenablage kopiert</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">Gestentest</string>
     <string name="gesture_test_sub">Prüfen, ob ShizuShot auf diesem Gerät Berührungen lesen kann</string>
     <string name="gesture_test_msg">Berühre den Bildschirm mit 3 Fingern.\n\nFinger jetzt: %1$d\nMeiste Finger: %2$d\nBerührungsmeldungen: %3$d\n\nBleiben die Zahlen bei 0, verbirgt dieses Gerät Berührungen vor ShizuShot. Bitte sende uns den Diagnosebericht.</string>
+    <string name="hyperos_fix_steps">Schwarze Aufnahmen oder ShizuShot funktioniert nicht? Nutzer berichten, dass dies hilft:\n1. Tippe unten auf Entwickleroptionen. Sie öffnen sich bei „%1$s“ (Abschnitt „%3$s“).\n2. Tippe 4 Mal schnell auf diese Zeile, mit weniger als einer Sekunde Abstand.\n3. Direkt darunter erscheint „%2$s“. Schalte es AUS und bestätige.\n4. Öffne Shizuku und ShizuShot erneut.\nDabei können einige App-Berechtigungen zurückgesetzt werden. Du kannst es jederzeit wieder einschalten.</string>
 </resources>

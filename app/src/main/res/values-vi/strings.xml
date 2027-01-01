@@ -318,7 +318,7 @@
     <string name="btn_got_it">Đã hiểu</string>
     <string name="btn_dev_options">Tùy chọn nhà phát triển</string>
     <string name="hyperos_help_title">Mẹo cài đặt Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">Mẹo thiết lập Shizuku và FLAG_SECURE trên HyperOS:\n\n1. Dùng Shizuku mới nhất từ GitHub (hoặc Shizuku+), không dùng bản cũ trên Play Store.\n2. Trong Tùy chọn nhà phát triển, bật Gỡ lỗi USB (Cài đặt bảo mật) và Disable child process restrictions.\n3. Nếu chụp màn hình bị đen trên HyperOS 2 hoặc 3: cuộn xuống cuối Tùy chọn nhà phát triển, chạm 4 đến 5 lần vào Đặt lại về giá trị mặc định rồi TẮT Bật tối ưu hóa hệ thống.\n4. Trong Thông tin ứng dụng của Shizuku và ShizuShot, bật Tự khởi chạy và đặt Pin thành Không hạn chế.\n5. Nếu vẫn lỗi, sao chép Báo cáo chẩn đoán (Cài đặt -> Giới thiệu) và gửi qua Báo lỗi.</string>
+    <string name="hyperos_help_msg">Mẹo thiết lập Shizuku và FLAG_SECURE trên HyperOS:\n\n1. Dùng Shizuku mới nhất từ GitHub (hoặc Shizuku+), không dùng bản cũ trên Play Store.\n2. Trong Tùy chọn nhà phát triển, bật Gỡ lỗi USB (Cài đặt bảo mật) và Disable child process restrictions.\n3. Trong Thông tin ứng dụng của Shizuku và ShizuShot, bật Tự khởi chạy và đặt Pin thành Không hạn chế.\n4. Nếu vẫn lỗi, sao chép Báo cáo chẩn đoán (Cài đặt -> Giới thiệu) và gửi qua Báo lỗi.</string>
     <string name="action_copy">Sao chép</string>
     <string name="toast_copied">Đã sao chép vào bộ nhớ tạm</string>
     <string name="toast_recording_copied">Đã sao chép bản ghi vào bộ nhớ tạm</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">Kiểm tra cử chỉ</string>
     <string name="gesture_test_sub">Xem điện thoại này có cho ShizuShot đọc thao tác chạm không</string>
     <string name="gesture_test_msg">Chạm màn hình bằng 3 ngón tay.\n\nSố ngón hiện tại: %1$d\nNhiều nhất: %2$d\nBáo cáo chạm: %3$d\n\nNếu các số vẫn là 0, điện thoại này ẩn thao tác chạm khỏi ShizuShot. Vui lòng gửi cho chúng tôi Báo cáo chẩn đoán.</string>
+    <string name="hyperos_fix_steps">Ảnh chụp bị đen hoặc ShizuShot không hoạt động? Người dùng cho biết cách này khắc phục được:\n1. Chạm Tùy chọn nhà phát triển bên dưới. Màn hình sẽ mở tại “%1$s” (mục “%3$s”).\n2. Chạm nhanh dòng đó 4 lần, mỗi lần cách nhau chưa đến một giây.\n3. Ngay bên dưới sẽ hiện “%2$s”. Hãy TẮT và xác nhận.\n4. Mở lại Shizuku và ShizuShot.\nMột số quyền ứng dụng có thể bị đặt lại. Bạn có thể bật lại bất cứ lúc nào.</string>
 </resources>

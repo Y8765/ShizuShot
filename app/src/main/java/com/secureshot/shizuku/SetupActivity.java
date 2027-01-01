@@ -123,19 +123,8 @@ public class SetupActivity extends AppCompatActivity implements Shizuku.OnReques
         View hyperOsCard = findViewById(R.id.card_setup_hyperos);
         if (hyperOsCard != null && CaptureController.isXiaomiDevice()) {
             hyperOsCard.setVisibility(View.VISIBLE);
-            View btnDev = findViewById(R.id.btn_setup_hyperos_dev);
-            if (btnDev != null) {
-                btnDev.setOnClickListener(v -> {
-                    try {
-                        Intent devIntent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
-                        Bundle args = new Bundle();
-                        args.putString(":settings:fragment_args_key", "miui_optimization");
-                        devIntent.putExtra(":settings:fragment_args_key", "miui_optimization");
-                        devIntent.putExtra(":settings:show_fragment_args", args);
-                        startActivity(devIntent);
-                    } catch (Throwable ignored) {}
-                });
-            }
+            ((TextView) findViewById(R.id.txt_setup_hyperos)).setText(HyperOsHelp.full(this));
+            findViewById(R.id.btn_setup_hyperos_dev).setOnClickListener(v -> HyperOsHelp.openDeveloperOptions(this));
         }
 
         findViewById(R.id.btn_setup_done).setOnClickListener(v -> finishSetup());

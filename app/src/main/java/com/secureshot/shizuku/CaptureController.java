@@ -1296,7 +1296,7 @@ public final class CaptureController {
             if (result.endsWith(":hyperos_opt") && isXiaomiDevice()) {
                 xiaomiBindFailedFlag = true; // MainActivity then opens the full guide
                 title = lCtx.getString(R.string.hyperos_help_title);
-                msg = lCtx.getString(R.string.hyperos_help_msg);
+                msg = HyperOsHelp.steps(lCtx);
             } else if (sdk >= 31 && sdk <= 33 && Shizuku.getUid() != 0 && !Prefs.isRootNoticeShown(ctx)) {
                 Prefs.setRootNoticeShown(ctx);
                 title = "ShizuShot";

@@ -318,7 +318,7 @@
     <string name="btn_got_it">เข้าใจแล้ว</string>
     <string name="btn_dev_options">ตัวเลือกสำหรับนักพัฒนา</string>
     <string name="hyperos_help_title">คำแนะนำ Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">คำแนะนำการตั้งค่า Shizuku และ FLAG_SECURE บน HyperOS:\n\n1. ใช้ Shizuku เวอร์ชันล่าสุดจาก GitHub (หรือ Shizuku+) ไม่ใช่เวอร์ชันเก่าจาก Play Store\n2. ในตัวเลือกนักพัฒนา ให้เปิดการแก้ไขข้อบกพร่อง USB (การตั้งค่าความปลอดภัย) และ Disable child process restrictions\n3. หากจับภาพเป็นจอดำบน HyperOS 2 หรือ 3: เลื่อนลงล่างสุดของตัวเลือกนักพัฒนา แตะ รีเซ็ตเป็นค่าเริ่มต้น 4 ถึง 5 ครั้ง แล้วปิด เปิดการปรับแต่งระบบ\n4. ในข้อมูลแอปของ Shizuku และ ShizuShot ให้เปิดเริ่มอัตโนมัติ และตั้งค่าแบตเตอรี่เป็นไม่มีข้อจำกัด\n5. หากยังใช้งานไม่ได้ ให้คัดลอกรายงานการวินิจฉัย (การตั้งค่า -> เกี่ยวกับ) แล้วส่งผ่านรายงานปัญหา</string>
+    <string name="hyperos_help_msg">คำแนะนำการตั้งค่า Shizuku และ FLAG_SECURE บน HyperOS:\n\n1. ใช้ Shizuku เวอร์ชันล่าสุดจาก GitHub (หรือ Shizuku+) ไม่ใช่เวอร์ชันเก่าจาก Play Store\n2. ในตัวเลือกนักพัฒนา ให้เปิดการแก้ไขข้อบกพร่อง USB (การตั้งค่าความปลอดภัย) และ Disable child process restrictions\n3. ในข้อมูลแอปของ Shizuku และ ShizuShot ให้เปิดเริ่มอัตโนมัติ และตั้งค่าแบตเตอรี่เป็นไม่มีข้อจำกัด\n4. หากยังใช้งานไม่ได้ ให้คัดลอกรายงานการวินิจฉัย (การตั้งค่า -> เกี่ยวกับ) แล้วส่งผ่านรายงานปัญหา</string>
     <string name="action_copy">คัดลอก</string>
     <string name="toast_copied">คัดลอกไปยังคลิปบอร์ดแล้ว</string>
     <string name="toast_recording_copied">คัดลอกวิดีโอไปยังคลิปบอร์ดแล้ว</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">ทดสอบท่าทาง</string>
     <string name="gesture_test_sub">ตรวจสอบว่าโทรศัพท์นี้ให้ ShizuShot อ่านการสัมผัสได้หรือไม่</string>
     <string name="gesture_test_msg">แตะหน้าจอด้วย 3 นิ้ว\n\nนิ้วตอนนี้: %1$d\nจำนวนนิ้วสูงสุด: %2$d\nรายงานการสัมผัส: %3$d\n\nหากตัวเลขยังเป็น 0 แสดงว่าโทรศัพท์นี้ซ่อนการสัมผัสจาก ShizuShot โปรดส่งรายงานการวินิจฉัยให้เรา</string>
+    <string name="hyperos_fix_steps">ภาพเป็นสีดำหรือ ShizuShot ใช้งานไม่ได้ใช่ไหม ผู้ใช้รายงานว่าวิธีนี้แก้ปัญหาได้:\n1. แตะตัวเลือกนักพัฒนาด้านล่าง หน้าจอจะเปิดที่ “%1$s” (หมวด “%3$s”)\n2. แตะแถวนั้นเร็วๆ 4 ครั้ง โดยห่างกันไม่ถึง 1 วินาที\n3. “%2$s” จะปรากฏอยู่ด้านล่างทันที ให้ปิดแล้วยืนยัน\n4. เปิด Shizuku และ ShizuShot อีกครั้ง\nอาจรีเซ็ตสิทธิ์ของบางแอป คุณเปิดกลับได้ทุกเมื่อ</string>
 </resources>

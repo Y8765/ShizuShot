@@ -318,7 +318,7 @@
     <string name="btn_got_it">Got it</string>
     <string name="btn_dev_options">Developer Options</string>
     <string name="hyperos_help_title">Xiaomi / HyperOS Setup Tip</string>
-    <string name="hyperos_help_msg">HyperOS setup tips for Shizuku and FLAG_SECURE:\n\n1. Use the latest Shizuku from GitHub (or Shizuku+), not the outdated Play Store version.\n2. In Developer Options, enable USB debugging (Security settings) and Disable child process restrictions.\n3. For black screenshots on HyperOS 2 or 3: scroll to the bottom of Developer Options, tap Reset to default values 4 to 5 times, and turn OFF Turn on System optimization.\n4. In App Info for both Shizuku and ShizuShot, enable Autostart and set Battery to No restrictions.\n5. If it still fails, copy your Diagnostics Report (Settings -> About) and send it via Report a Bug.</string>
+    <string name="hyperos_help_msg">HyperOS setup tips for Shizuku and FLAG_SECURE:\n\n1. Use the latest Shizuku from GitHub (or Shizuku+), not the outdated Play Store version.\n2. In Developer Options, enable USB debugging (Security settings) and Disable child process restrictions.\n3. In App Info for both Shizuku and ShizuShot, enable Autostart and set Battery to No restrictions.\n4. If it still fails, copy your Diagnostics Report (Settings -> About) and send it via Report a Bug.</string>
     <string name="action_copy">Copy</string>
     <string name="toast_copied">Copied to clipboard</string>
     <string name="toast_recording_copied">Recording copied to clipboard</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">Gesture Test</string>
     <string name="gesture_test_sub">See if this phone lets ShizuShot read your touches</string>
     <string name="gesture_test_msg">Touch the screen with 3 fingers.\n\nFingers now: %1$d\nMost fingers seen: %2$d\nTouch reports: %3$d\n\nIf the numbers stay at 0, this phone hides touches from ShizuShot. Please send us the Diagnostics Report.</string>
+    <string name="hyperos_fix_steps">Black captures, or ShizuShot not working? Users report that this fixes it:\n1. Tap Developer Options below. It opens at “%1$s” (section “%3$s”).\n2. Tap that row 4 times quickly, less than a second apart.\n3. “%2$s” appears just below. Turn it OFF and confirm.\n4. Open Shizuku and ShizuShot again.\nThis can reset some app permissions. You can turn it back on at any time.</string>
 </resources>

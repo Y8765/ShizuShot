@@ -318,7 +318,7 @@
     <string name="btn_got_it">حسنا</string>
     <string name="btn_dev_options">خيارات المطور</string>
     <string name="hyperos_help_title">نصيحة إعداد Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">نصائح إعداد Shizuku و FLAG_SECURE على HyperOS:\n\n1. استخدم أحدث إصدار من Shizuku من GitHub (أو Shizuku+) وليس إصدار Play Store القديم.\n2. في خيارات المطور، فعّل تصحيح USB (إعدادات الأمان) و Disable child process restrictions.\n3. للشاشات السوداء على HyperOS 2 أو 3: انتقل لأسفل خيارات المطور واضغط 4 إلى 5 مرات على Reset to default values ثم أوقف Turn on System optimization.\n4. في معلومات التطبيق لـ Shizuku و ShizuShot فعّل التشغيل التلقائي واضبط البطارية على بلا قيود.\n5. إذا استمرت المشكلة، انسخ تقرير التشخيص (الإعدادات -> حول) وأرسله عبر الإبلاغ عن خطأ.</string>
+    <string name="hyperos_help_msg">نصائح إعداد Shizuku و FLAG_SECURE على HyperOS:\n\n1. استخدم أحدث إصدار من Shizuku من GitHub (أو Shizuku+) وليس إصدار Play Store القديم.\n2. في خيارات المطور، فعّل تصحيح USB (إعدادات الأمان) و Disable child process restrictions.\n3. في معلومات التطبيق لـ Shizuku و ShizuShot فعّل التشغيل التلقائي واضبط البطارية على بلا قيود.\n4. إذا استمرت المشكلة، انسخ تقرير التشخيص (الإعدادات -> حول) وأرسله عبر الإبلاغ عن خطأ.</string>
     <string name="action_copy">نسخ</string>
     <string name="toast_copied">تم النسخ إلى الحافظة</string>
     <string name="toast_recording_copied">تم نسخ التسجيل إلى الحافظة</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">اختبار الإيماءات</string>
     <string name="gesture_test_sub">تحقق مما إذا كان الهاتف يسمح لـ ShizuShot بقراءة لمساتك</string>
     <string name="gesture_test_msg">المس الشاشة بثلاثة أصابع.\n\nالأصابع الآن: %1$d\nأكبر عدد تم رصده: %2$d\nتقارير اللمس: %3$d\n\nإذا بقيت الأرقام 0 فإن الهاتف يخفي اللمسات عن ShizuShot. يرجى إرسال تقرير التشخيص إلينا.</string>
+    <string name="hyperos_fix_steps">لقطات سوداء أو ShizuShot لا يعمل؟ أفاد مستخدمون بأن هذا يحل المشكلة:\n1. اضغط على خيارات المطور أدناه. تُفتح عند “%1$s” (قسم “%3$s”).\n2. اضغط على هذا السطر 4 مرات بسرعة، بأقل من ثانية بين الضغطات.\n3. يظهر “%2$s” أسفله مباشرة. أوقفه وأكّد.\n4. افتح Shizuku و ShizuShot مرة أخرى.\nقد يعيد هذا ضبط بعض أذونات التطبيقات، ويمكنك إعادة تشغيله في أي وقت.</string>
 </resources>

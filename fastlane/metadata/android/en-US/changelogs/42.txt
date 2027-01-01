@@ -1,8 +1,8 @@
 v4.1.7:
-- Safer captures: editor asks before discarding, recording is saved when storage is full, gallery delete fixed.
-- Far fewer accidental gestures in games and on tablets.
-- New Gesture Test in Settings, About.
-- Long screenshots open readable with zoom.
-- Android 9: gestures and saving work.
+- HyperOS / MIUI FIX, reported working by a user: Settings > About > Xiaomi / HyperOS opens the right place. Tap "Reset to default values" 4 times quickly, then turn OFF system optimization.
+- Editor asks before discarding. Recording is saved when storage is full.
+- Fewer accidental gestures. New Gesture Test.
+- Long screenshots open with zoom.
+- Android 9 gestures fixed.
 
-TESTERS ARE WELCOME! Please run the Gesture Test on Honor, Huawei, vivo, Motorola and Xiaomi phones and report on GitHub.
+TESTERS ARE WELCOME! Honor, Huawei, vivo, Motorola, Xiaomi: try the Gesture Test.

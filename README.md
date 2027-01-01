@@ -38,7 +38,12 @@ Bypass `FLAG_SECURE` to take screenshots and record your screen in any app that 
 HyperOS adds a custom check inside `WindowManagerService` (`notAllowCaptureDisplay`) that blocks non-root `FLAG_SECURE` capture unless System/MIUI Optimization (`persist.sys.miui_optimization`) is turned off. If you get black screenshots or Shizuku fails to connect on HyperOS 2 or 3:
 1. Use the latest **Shizuku from GitHub (or Shizuku+)** instead of the outdated Play Store version.
 2. Open **Settings → Additional settings → Developer options** and enable **USB debugging (Security settings)** and **Disable child process restrictions**.
-3. Scroll to the very bottom of **Developer options**, tap **Reset to default values** 4 to 5 times until **Turn on System optimization** appears, and toggle it **OFF** *(note: this may reset some app permissions once, and can be re-enabled anytime)*.
+3. Turn off **system optimization**. A user reports that this fixed the app:
+   - In ShizuShot open **Settings → About → Xiaomi / HyperOS Setup Tip** and tap **Developer Options**. It opens at **Reset to default values**, in the **Autofill** section.
+   - Tap that row **4 times quickly**, less than a second apart. A longer pause starts the count again.
+   - **Turn on system optimization** (**MIUI optimization** on older versions) appears just below. Turn it **OFF** and confirm.
+   - Open Shizuku and ShizuShot again.
+   - This can reset some app permissions, and can be turned back on at any time.
 4. In **App info** for both **Shizuku** and **ShizuShot**, enable **Autostart** and set **Battery** to **No restrictions**.
 
 ## Security & Verification

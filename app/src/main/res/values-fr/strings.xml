@@ -318,7 +318,7 @@
     <string name="btn_got_it">Compris</string>
     <string name="btn_dev_options">Options développeur</string>
     <string name="hyperos_help_title">Astuce Xiaomi / HyperOS</string>
-    <string name="hyperos_help_msg">Conseils HyperOS pour Shizuku et FLAG_SECURE :\n\n1. Utilisez la dernière version de Shizuku sur GitHub (ou Shizuku+), pas l\'ancienne version du Play Store.\n2. Dans Options développeur, activez Débogage USB (Paramètres de sécurité) et Disable child process restrictions.\n3. En cas de captures noires sur HyperOS 2 ou 3 : descendez en bas des Options développeur, appuyez 4 à 5 fois sur Rétablir les valeurs par défaut, puis désactivez Activer l\'optimisation du système.\n4. Dans Infos appli pour Shizuku et ShizuShot, activez Démarrage automatique et réglez Batterie sur Aucune restriction.\n5. Si le problème persiste, copiez le Rapport de diagnostic (Paramètres -> À propos) et envoyez-le via Signaler un bug.</string>
+    <string name="hyperos_help_msg">Conseils HyperOS pour Shizuku et FLAG_SECURE :\n\n1. Utilisez la dernière version de Shizuku sur GitHub (ou Shizuku+), pas l\'ancienne version du Play Store.\n2. Dans Options développeur, activez Débogage USB (Paramètres de sécurité) et Disable child process restrictions.\n3. Dans Infos appli pour Shizuku et ShizuShot, activez Démarrage automatique et réglez Batterie sur Aucune restriction.\n4. Si le problème persiste, copiez le Rapport de diagnostic (Paramètres -> À propos) et envoyez-le via Signaler un bug.</string>
     <string name="action_copy">Copier</string>
     <string name="toast_copied">Copié dans le presse-papiers</string>
     <string name="toast_recording_copied">Enregistrement copié dans le presse-papiers</string>
@@ -342,4 +342,5 @@
     <string name="gesture_test_title">Test des gestes</string>
     <string name="gesture_test_sub">Vérifier si ce téléphone laisse ShizuShot lire vos touches</string>
     <string name="gesture_test_msg">Touchez l\'écran avec 3 doigts.\n\nDoigts actuels : %1$d\nMaximum détecté : %2$d\nÉvénements tactiles : %3$d\n\nSi les nombres restent à 0, ce téléphone masque les touches à ShizuShot. Envoyez-nous le rapport de diagnostic.</string>
+    <string name="hyperos_fix_steps">Captures noires ou ShizuShot ne fonctionne pas ? Des utilisateurs indiquent que ceci corrige le problème :\n1. Appuyez sur Options développeur ci-dessous. L\'écran s\'ouvre sur « %1$s » (section « %3$s »).\n2. Appuyez 4 fois rapidement sur cette ligne, à moins d\'une seconde d\'intervalle.\n3. « %2$s » apparaît juste en dessous. Désactivez-le et confirmez.\n4. Rouvrez Shizuku et ShizuShot.\nCela peut réinitialiser certaines autorisations. Vous pouvez le réactiver à tout moment.</string>
 </resources>

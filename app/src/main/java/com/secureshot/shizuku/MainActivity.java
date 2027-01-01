@@ -1298,17 +1298,8 @@ public class MainActivity extends AppCompatActivity implements Shizuku.OnRequest
     private void showHyperOsHelpDialog() {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.hyperos_help_title)
-                .setMessage(R.string.hyperos_help_msg)
-                .setPositiveButton(R.string.btn_dev_options, (d, w) -> {
-                    try {
-                        Intent devIntent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
-                        Bundle args = new Bundle();
-                        args.putString(":settings:fragment_args_key", "miui_optimization");
-                        devIntent.putExtra(":settings:fragment_args_key", "miui_optimization");
-                        devIntent.putExtra(":settings:show_fragment_args", args);
-                        startActivity(devIntent);
-                    } catch (Throwable ignored) {}
-                })
+                .setMessage(HyperOsHelp.full(this))
+                .setPositiveButton(R.string.btn_dev_options, (d, w) -> HyperOsHelp.openDeveloperOptions(this))
                 .setNegativeButton(R.string.btn_got_it, null)
                 .show();
     }
