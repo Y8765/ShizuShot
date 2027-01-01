@@ -47,6 +47,7 @@ HyperOS adds a custom check inside `WindowManagerService` (`notAllowCaptureDispl
 
 ## Disclaimer & Limitations
 * **Device testing note:** ShizuShot is directly tested only on a **OnePlus 15R (Android 17)** and **Android emulators**, and has not been physically tested on other devices.
+* **Testers are welcome:** some fixes can only be confirmed on real phones, especially Honor, Xiaomi / POCO and MediaTek devices. Please [open an issue](https://github.com/Y8765/ShizuShot/issues) with what works, what does not, and the Diagnostics Report from **Settings → About**.
 * **DRM and streaming apps:** ShizuShot bypasses Android's software `FLAG_SECURE` restriction, not hardware DRM. Streaming services and apps protected by hardware Widevine L1 DRM (such as Netflix, Disney+, Prime Video, and similar platforms) render video in a secure hardware layer, so captured video frames will likely appear black and are not supported.
 * **User responsibility:** ShizuShot is provided "as is", without warranty of any kind. Using this tool is entirely at your own responsibility. The author assumes no responsibility or liability for how you use this app, including any data loss, account restrictions, copyright issues, or violations of third party app terms or local laws. Please respect other people's privacy and only capture content you have the right to save.
 

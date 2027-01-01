@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Scrolling Screenshot (Experimental)</string>
     <string name="card_scroll_title">Scrolling Screenshot (Experimental)</string>
     <string name="card_scroll_sub">Auto-scroll &amp; stitch long pages</string>
-    <string name="scroll_progress_fmt">Scrolling · Page %1$d · Tap to stop</string>
+    <string name="scroll_progress">Scrolling · Tap to stop</string>
     <string name="about_star_title">Enjoying ShizuShot? Star on GitHub</string>
     <string name="about_star_sub">Support the project with a free star</string>
     <string name="about_changelog_title">What\'s New / Version History</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Could not copy to clipboard</string>
     <string name="crop_drag_hint">Drag anywhere to draw rectangle · drag corners to adjust</string>
     <string name="editor_title">Edit &amp; Redact</string>
+    <string name="editor_view">View</string>
     <string name="editor_draw">Draw</string>
     <string name="editor_redact">Redact</string>
     <string name="editor_blur">Blur</string>

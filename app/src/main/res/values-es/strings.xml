@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Captura con desplazamiento (Experimental)</string>
     <string name="card_scroll_title">Captura con desplazamiento (Experimental)</string>
     <string name="card_scroll_sub">Desplaza y une páginas largas automáticamente</string>
-    <string name="scroll_progress_fmt">Desplazando · Página %1$d · Toca para parar</string>
+    <string name="scroll_progress">Desplazando · Toca para parar</string>
     <string name="about_star_title">¿Te gusta ShizuShot? Danos una estrella en GitHub</string>
     <string name="about_star_sub">Apoya el proyecto con una estrella gratis</string>
     <string name="about_changelog_title">Novedades / Historial de versiones</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">No se pudo copiar al portapapeles</string>
     <string name="crop_drag_hint">Arrastra para dibujar un rectángulo · arrastra las esquinas para ajustar</string>
     <string name="editor_title">Editar y ocultar</string>
+    <string name="editor_view">Ver</string>
     <string name="editor_draw">Dibujar</string>
     <string name="editor_redact">Ocultar</string>
     <string name="editor_blur">Desenfocar</string>

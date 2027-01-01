@@ -1,7 +1,7 @@
 v4.1.6:
-- Gestures: fixed swipes that were ignored, and they return by themselves after Shizuku or the phone restarts.
-- Faster gesture response from the background.
+- Gestures: faster from the background, fixed ignored swipes, and they return after Shizuku or the phone restarts.
 - Recording: sound stays in sync, interrupted videos are saved, full resolution in landscape.
-- Scrolling Screenshot: floating buttons no longer repeat.
-- Protected capture recovers after a temporary failure.
+- Scrolling Screenshot: stops at the end of the page, floating buttons no longer repeat.
 - Deleting a capture also removes its notification.
+
+TESTERS ARE WELCOME! Some fixes need confirmation on Honor, Xiaomi and MediaTek phones. Please report on GitHub.

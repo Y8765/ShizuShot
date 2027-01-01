@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Capture défilante (Expérimental)</string>
     <string name="card_scroll_title">Capture défilante (Expérimental)</string>
     <string name="card_scroll_sub">Défile et assemble automatiquement les longues pages</string>
-    <string name="scroll_progress_fmt">Défilement · Page %1$d · Appuyer pour arrêter</string>
+    <string name="scroll_progress">Défilement · Appuyer pour arrêter</string>
     <string name="about_star_title">Vous aimez ShizuShot ? Étoile sur GitHub</string>
     <string name="about_star_sub">Soutenez le projet avec une étoile gratuite</string>
     <string name="about_changelog_title">Nouveautés / Historique des versions</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Impossible de copier</string>
     <string name="crop_drag_hint">Glissez pour tracer un rectangle · tirez les coins pour ajuster</string>
     <string name="editor_title">Modifier et masquer</string>
+    <string name="editor_view">Voir</string>
     <string name="editor_draw">Dessiner</string>
     <string name="editor_redact">Masquer</string>
     <string name="editor_blur">Flouter</string>

@@ -66,6 +66,7 @@ final class ScrollMatcher {
 
     /**
      * Finds how many pixels the content moved up between a and b, or -1 when nothing lines up.
+     * Returns 0 when the page did not move, even if something on it (video, typing dots) is animated.
      * Repeating rows can match at several shifts, so near-ties go to the one closest to expected.
      */
     static int findShift(byte[] a, byte[] b, int top, int bottom, int expected) {
@@ -74,7 +75,7 @@ final class ScrollMatcher {
         if (height < 200) return -1;
         float[] scores = new float[maxShift + 1];
         float best = Float.MAX_VALUE;
-        for (int s = 1; s <= maxShift; s++) {
+        for (int s = 0; s <= maxShift; s++) {
             long sum = 0;
             int rows = 0;
             for (int y = top; y + s < bottom; y += 3) {
@@ -84,11 +85,34 @@ final class ScrollMatcher {
                 rows++;
             }
             scores[s] = (float) sum / (rows * COLS);
-            best = Math.min(best, scores[s]);
+            if (s > 0) best = Math.min(best, scores[s]);
+        }
+        if (scores[0] <= best + 0.05f) return 0;
+        // A swipe normally moves the page by the same distance. A sharp dip there is the real alignment,
+        // even when a floating video makes some other shift look cheaper overall.
+        int lo = expected * 17 / 20;
+        int hi = Math.min(maxShift - 9, expected * 23 / 20);
+        // (Not needed when some shift fits almost perfectly, such as the short last scroll of a page.)
+        if (best > 0.5f && hi - lo > 20) {
+            int dip = lo;
+            for (int s = lo; s <= hi; s++) if (scores[s] < scores[dip]) dip = s;
+            float[] window = java.util.Arrays.copyOfRange(scores, lo, hi + 1);
+            java.util.Arrays.sort(window);
+            float beside = (scores[dip - 8] + scores[dip + 8]) / 2f;
+            if (scores[dip] < 0.85f * beside && scores[dip] < 0.85f * window[window.length / 2]) return dip;
+        }        // A page moves about as far as the finger did. Go beyond that (a fling) only for a near perfect
+        // match: something moving in the middle of the screen makes large wrong shifts look attractive.
+        int reach = Math.min(maxShift, expected * 23 / 20);
+        float near = Float.MAX_VALUE;
+        for (int s = 1; s <= reach; s++) near = Math.min(near, scores[s]);
+        int last = maxShift;
+        if (near <= best + 0.1f || best > 0.5f) {
+            best = near;
+            last = reach;
         }
         if (best > 20f) return -1;
         int chosen = -1;
-        for (int s = 1; s <= maxShift; s++) {
+        for (int s = 1; s <= last; s++) {
             if (scores[s] <= best + 0.1f
                     && (chosen < 0 || Math.abs(s - expected) < Math.abs(chosen - expected))) chosen = s;
         }

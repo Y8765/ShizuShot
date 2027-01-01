@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">จับภาพหน้าจอแบบเลื่อน (ทดลอง)</string>
     <string name="card_scroll_title">จับภาพหน้าจอแบบเลื่อน (ทดลอง)</string>
     <string name="card_scroll_sub">เลื่อนและต่อภาพหน้ายาวอัตโนมัติ</string>
-    <string name="scroll_progress_fmt">กำลังเลื่อน · หน้า %1$d · แตะเพื่อหยุด</string>
+    <string name="scroll_progress">กำลังเลื่อน · แตะเพื่อหยุด</string>
     <string name="about_star_title">ชอบ ShizuShot ไหม? ให้ดาวบน GitHub</string>
     <string name="about_star_sub">สนับสนุนโปรเจกต์ฟรีด้วยดาว</string>
     <string name="about_changelog_title">มีอะไรใหม่ / ประวัติเวอร์ชัน</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">ไม่สามารถคัดลอกได้</string>
     <string name="crop_drag_hint">ลากเพื่อวาดกรอบสี่เหลี่ยม · ลากมุมเพื่อปรับขนาด</string>
     <string name="editor_title">แก้ไขและปิดบัง</string>
+    <string name="editor_view">ดู</string>
     <string name="editor_draw">วาด</string>
     <string name="editor_redact">ปิดบัง</string>
     <string name="editor_blur">เบลอ</string>

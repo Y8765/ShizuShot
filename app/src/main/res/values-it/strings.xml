@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Screenshot a scorrimento (Sperimentale)</string>
     <string name="card_scroll_title">Screenshot a scorrimento (Sperimentale)</string>
     <string name="card_scroll_sub">Scorri e unisci automaticamente pagine lunghe</string>
-    <string name="scroll_progress_fmt">Scorrimento · Pagina %1$d · Tocca per fermare</string>
+    <string name="scroll_progress">Scorrimento · Tocca per fermare</string>
     <string name="about_star_title">Ti piace ShizuShot? Metti una stella su GitHub</string>
     <string name="about_star_sub">Supporta il progetto con una stella gratuita</string>
     <string name="about_changelog_title">Novità / Cronologia versioni</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Impossibile copiare negli appunti</string>
     <string name="crop_drag_hint">Trascina per disegnare un rettangolo · trascina gli angoli per regolare</string>
     <string name="editor_title">Modifica e oscura</string>
+    <string name="editor_view">Vedi</string>
     <string name="editor_draw">Disegna</string>
     <string name="editor_redact">Oscura</string>
     <string name="editor_blur">Sfoca</string>

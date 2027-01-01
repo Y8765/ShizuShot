@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Скриншот с прокруткой (Экспериментально)</string>
     <string name="card_scroll_title">Скриншот с прокруткой (Экспериментально)</string>
     <string name="card_scroll_sub">Автопрокрутка и склейка длинных страниц</string>
-    <string name="scroll_progress_fmt">Прокрутка · Стр. %1$d · Нажмите для остановки</string>
+    <string name="scroll_progress">Прокрутка · Нажмите для остановки</string>
     <string name="about_star_title">Нравится ShizuShot? Поставьте звезду на GitHub</string>
     <string name="about_star_sub">Поддержите проект бесплатной звездой</string>
     <string name="about_changelog_title">Что нового / История версий</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Не удалось скопировать</string>
     <string name="crop_drag_hint">Потяните, чтобы выделить область · тяните углы для настройки</string>
     <string name="editor_title">Редактировать и скрыть</string>
+    <string name="editor_view">Обзор</string>
     <string name="editor_draw">Рисовать</string>
     <string name="editor_redact">Скрыть</string>
     <string name="editor_blur">Размыть</string>

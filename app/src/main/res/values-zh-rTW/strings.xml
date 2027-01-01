@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">捲動長截圖 (實驗性)</string>
     <string name="card_scroll_title">捲動長截圖 (實驗性)</string>
     <string name="card_scroll_sub">自動捲動並無縫拼接長頁面</string>
-    <string name="scroll_progress_fmt">正在捲動 · 第 %1$d 頁 · 點擊停止</string>
+    <string name="scroll_progress">正在捲動 · 點擊停止</string>
     <string name="about_star_title">喜歡 ShizuShot？在 GitHub 給顆星</string>
     <string name="about_star_sub">免費給星支持開源專案</string>
     <string name="about_changelog_title">更新日誌 / 版本歷史</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">無法複製到剪貼簿</string>
     <string name="crop_drag_hint">任意拖動繪製選區 · 拖動四角調整大小</string>
     <string name="editor_title">編輯與遮蔽</string>
+    <string name="editor_view">瀏覽</string>
     <string name="editor_draw">塗鴉</string>
     <string name="editor_redact">遮蔽</string>
     <string name="editor_blur">模糊</string>

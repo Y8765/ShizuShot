@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">لقطة شاشة طويلة (تجريبي)</string>
     <string name="card_scroll_title">لقطة شاشة طويلة (تجريبي)</string>
     <string name="card_scroll_sub">تمرير ودمج الصفحات الطويلة تلقائيا</string>
-    <string name="scroll_progress_fmt">جاري التمرير · صفحة %1$d · انقر للإيقاف</string>
+    <string name="scroll_progress">جاري التمرير · انقر للإيقاف</string>
     <string name="about_star_title">أعجبك ShizuShot؟ امنحنا نجمة على GitHub</string>
     <string name="about_star_sub">ادعم المشروع بنجمة مجانية</string>
     <string name="about_changelog_title">ما الجديد / سجل الإصدارات</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">تعذر النسخ إلى الحافظة</string>
     <string name="crop_drag_hint">اسحب في أي مكان لرسم مستطيل · اسحب الزوايا للتعديل</string>
     <string name="editor_title">تعديل وإخفاء</string>
+    <string name="editor_view">عرض</string>
     <string name="editor_draw">رسم</string>
     <string name="editor_redact">إخفاء</string>
     <string name="editor_blur">تمويه</string>

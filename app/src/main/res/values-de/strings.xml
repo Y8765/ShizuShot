@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Scroll-Screenshot (Experimentell)</string>
     <string name="card_scroll_title">Scroll-Screenshot (Experimentell)</string>
     <string name="card_scroll_sub">Lange Seiten automatisch scrollen &amp; zusammenfügen</string>
-    <string name="scroll_progress_fmt">Scrollt · Seite %1$d · Tippen zum Stoppen</string>
+    <string name="scroll_progress">Scrollt · Tippen zum Stoppen</string>
     <string name="about_star_title">Gefällt dir ShizuShot? Stern auf GitHub</string>
     <string name="about_star_sub">Unterstütze das Projekt mit einem kostenlosen Stern</string>
     <string name="about_changelog_title">Neuigkeiten / Versionsverlauf</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Kopieren fehlgeschlagen</string>
     <string name="crop_drag_hint">Beliebig ziehen zum Markieren · Ecken zum Anpassen ziehen</string>
     <string name="editor_title">Bearbeiten &amp; Schwärzen</string>
+    <string name="editor_view">Ansicht</string>
     <string name="editor_draw">Zeichnen</string>
     <string name="editor_redact">Schwärzen</string>
     <string name="editor_blur">Weichzeichnen</string>

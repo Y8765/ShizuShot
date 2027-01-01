@@ -39,7 +39,6 @@ public final class ScrollShotEngine {
     }
 
     public interface ProgressListener {
-        void onPageCaptured(int pageCount);
         void onBeforeFrameCapture();
         void onAfterFrameCapture();
     }
@@ -73,7 +72,6 @@ public final class ScrollShotEngine {
             frameW = frame0.getWidth();
             frameH = frame0.getHeight();
             prevFrame = frame0;
-            if (listener != null) listener.onPageCaptured(1);
 
             int swipeX = frameW / 2;
             // Proven 24% gentle drag over 700ms: zero 120Hz fling overshoot + guaranteed overlap with FAB margin
@@ -83,6 +81,8 @@ public final class ScrollShotEngine {
             int identicalRetries = 0;
             int expectedShift = swipeStartY - swipeEndY;
             byte[] prevLuma = sampleLuma(frame0);
+            int fullShift = expectedShift * 9 / 10; // what a swipe moves while there is more content
+            boolean endLikely = false;
 
             while (pages < MAX_PAGES && !stopRequested.get()) {
                 // Inject controlled upward drag to scroll cleanly without fling
@@ -141,8 +141,23 @@ public final class ScrollShotEngine {
                 int contentBottom = Math.max(contentTop + 200, frameH - bottomFixed);
 
                 // Check if screen barely moved (reached end of scrollable content)
-                if (ScrollMatcher.identical(prevLuma, curLuma, contentTop, contentBottom)) {
-                    if (identicalRetries < 1) {
+                int shift = ScrollMatcher.findShift(prevLuma, curLuma, contentTop, contentBottom, expectedShift);
+                if (shift >= 0 && shift < fullShift * 7 / 10) {
+                    // Near the end the page moves less, and Android stretches it and lets it spring back.
+                    // Look again once it has come to rest, or the bounce would count as new content.
+                    sleepQuiet(450);
+                    Bitmap settled = captureFrame(svc, workDir, pages, crop, listener);
+                    if (settled != null && settled.getWidth() == frameW && settled.getHeight() == frameH) {
+                        curFrame.recycle();
+                        curFrame = settled;
+                        curLuma = sampleLuma(curFrame);
+                        shift = ScrollMatcher.findShift(prevLuma, curLuma, contentTop, contentBottom, expectedShift);
+                    } else if (settled != null) {
+                        settled.recycle();
+                    }
+                }
+                if (shift == 0) {
+                    if (identicalRetries < 1 && !endLikely) {
                         identicalRetries++;
                         curFrame.recycle();
                         continue;
@@ -153,8 +168,8 @@ public final class ScrollShotEngine {
                     break;
                 }
                 identicalRetries = 0;
-
-                int shift = ScrollMatcher.findShift(prevLuma, curLuma, contentTop, contentBottom, expectedShift);
+                endLikely = shift >= 0 && shift < fullShift * 7 / 10;
+                fullShift = Math.max(fullShift, shift);
                 if (shift < 0) {
                     stopReason = "no_overlap_found";
                     footerBmp = extractFooter(prevFrame, contentBottom, frameH);
@@ -164,13 +179,6 @@ public final class ScrollShotEngine {
 
                 int newRowsStart = contentBottom - shift;
                 int newRows = shift;
-                if (newRows < 2) {
-                    stopReason = "end_of_scroll_small_shift";
-                    footerBmp = extractFooter(curFrame, contentBottom, frameH);
-                    curFrame.recycle();
-                    break;
-                }
-
                 if (totalHeight + newRows + bottomFixed > MAX_TOTAL_HEIGHT) {
                     stopReason = "max_height";
                     newRows = Math.max(0, MAX_TOTAL_HEIGHT - totalHeight - bottomFixed);
@@ -187,7 +195,6 @@ public final class ScrollShotEngine {
                 strips.add(strip);
                 totalHeight += strip.getHeight();
                 pages++;
-                if (listener != null) listener.onPageCaptured(pages);
 
                 prevFrame.recycle();
                 prevFrame = curFrame;
@@ -196,6 +203,7 @@ public final class ScrollShotEngine {
             if (stopRequested.get()) stopReason = "user_stop";
             lastDebugSummary = "pages=" + pages + ", reason=" + stopReason
                     + ", top=" + topFixed + ", bot=" + bottomFixed + ", h=" + totalHeight;
+            Log.i(TAG, "Scroll capture finished: " + lastDebugSummary);
 
             // If only 1 page was captured (user stopped immediately or non-scrollable screen)
             if (strips.isEmpty() && prevFrame != null) {

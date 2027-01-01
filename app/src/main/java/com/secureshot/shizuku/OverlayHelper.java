@@ -102,13 +102,13 @@ public final class OverlayHelper {
         return Settings.canDrawOverlays(ctx);
     }
 
-    public static void showScrollProgress(Context ctx, int pageCount, Runnable onStop) {
+    public static void showScrollProgress(Context ctx, Runnable onStop) {
         if (!canDrawOverlays(ctx)) return;
         Context appCtx = ctx.getApplicationContext();
         MAIN.post(() -> {
             try {
                 Context lCtx = loc(appCtx);
-                String label = lCtx.getString(R.string.scroll_progress_fmt, pageCount);
+                String label = lCtx.getString(R.string.scroll_progress);
                 if (scrollPillView != null && scrollPillText != null) {
                     scrollPillText.setText(label);
                     scrollPillView.setVisibility(View.VISIBLE);

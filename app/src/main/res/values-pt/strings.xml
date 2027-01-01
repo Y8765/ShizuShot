@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Captura com rolagem (Experimental)</string>
     <string name="card_scroll_title">Captura com rolagem (Experimental)</string>
     <string name="card_scroll_sub">Rola e une páginas longas automaticamente</string>
-    <string name="scroll_progress_fmt">Rolando · Página %1$d · Toque para parar</string>
+    <string name="scroll_progress">Rolando · Toque para parar</string>
     <string name="about_star_title">Gostou do ShizuShot? Dê uma estrela no GitHub</string>
     <string name="about_star_sub">Apoie o projeto com uma estrela grátis</string>
     <string name="about_changelog_title">Novidades / Histórico de versões</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Não foi possível copiar</string>
     <string name="crop_drag_hint">Arraste para desenhar um retângulo · arraste os cantos para ajustar</string>
     <string name="editor_title">Editar e ocultar</string>
+    <string name="editor_view">Ver</string>
     <string name="editor_draw">Desenhar</string>
     <string name="editor_redact">Ocultar</string>
     <string name="editor_blur">Desfocar</string>

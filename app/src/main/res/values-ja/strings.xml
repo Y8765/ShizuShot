@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">スクロールスクリーンショット (実験的)</string>
     <string name="card_scroll_title">スクロールスクリーンショット (実験的)</string>
     <string name="card_scroll_sub">長いページを自動スクロールして結合</string>
-    <string name="scroll_progress_fmt">スクロール中 · %1$d ページ · タップで停止</string>
+    <string name="scroll_progress">スクロール中 · タップで停止</string>
     <string name="about_star_title">ShizuShotを気に入ったらGitHubでスター</string>
     <string name="about_star_sub">無料のスターでプロジェクトを応援</string>
     <string name="about_changelog_title">新機能 / バージョン履歴</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">コピーできませんでした</string>
     <string name="crop_drag_hint">ドラッグして範囲を選択 · 角をドラッグして調整</string>
     <string name="editor_title">編集と黒塗り</string>
+    <string name="editor_view">表示</string>
     <string name="editor_draw">描画</string>
     <string name="editor_redact">黒塗り</string>
     <string name="editor_blur">ぼかし</string>

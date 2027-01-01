@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Scrollende schermafbeelding (Experimenteel)</string>
     <string name="card_scroll_title">Scrollende schermafbeelding (Experimenteel)</string>
     <string name="card_scroll_sub">Lange pagina\'s automatisch scrollen &amp; samenvoegen</string>
-    <string name="scroll_progress_fmt">Scrollen · Pagina %1$d · Tik om te stoppen</string>
+    <string name="scroll_progress">Scrollen · Tik om te stoppen</string>
     <string name="about_star_title">Blij met ShizuShot? Geef een ster op GitHub</string>
     <string name="about_star_sub">Steun het project met een gratis ster</string>
     <string name="about_changelog_title">Wat is er nieuw / Versiegeschiedenis</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Kopiëren mislukt</string>
     <string name="crop_drag_hint">Sleep om een rechthoek te tekenen · sleep hoeken om aan te passen</string>
     <string name="editor_title">Bewerken &amp; Onzichtbaar maken</string>
+    <string name="editor_view">Bekijk</string>
     <string name="editor_draw">Tekenen</string>
     <string name="editor_redact">Zwart maken</string>
     <string name="editor_blur">Vervagen</string>

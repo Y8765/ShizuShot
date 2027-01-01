@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Przewijany zrzut ekranu (Eksperymentalne)</string>
     <string name="card_scroll_title">Przewijany zrzut ekranu (Eksperymentalne)</string>
     <string name="card_scroll_sub">Automatyczne przewijanie i łączenie długich stron</string>
-    <string name="scroll_progress_fmt">Przewijanie · Strona %1$d · Dotknij, aby zatrzymać</string>
+    <string name="scroll_progress">Przewijanie · Dotknij, aby zatrzymać</string>
     <string name="about_star_title">Podoba Ci się ShizuShot? Daj gwiazdkę na GitHub</string>
     <string name="about_star_sub">Wesprzyj projekt darmową gwiazdką</string>
     <string name="about_changelog_title">Co nowego / Historia wersji</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Nie udało się skopiować</string>
     <string name="crop_drag_hint">Przeciągnij, aby zaznaczyć obszar · przeciągnij rogi, aby dopasować</string>
     <string name="editor_title">Edytuj i zamaż</string>
+    <string name="editor_view">Widok</string>
     <string name="editor_draw">Rysuj</string>
     <string name="editor_redact">Zamaż</string>
     <string name="editor_blur">Rozmyj</string>

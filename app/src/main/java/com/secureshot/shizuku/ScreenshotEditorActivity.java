@@ -50,6 +50,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
     public static final String EXTRA_TEMP_BITMAP_PATH = "temp_bitmap_path";
     public static final String EXTRA_TRANSPARENT_PNG = "transparent_png";
 
+    private static final int TOOL_VIEW = -1; // look around only: touches never change the picture
     private static final int TOOL_DRAW = 0;
     private static final int TOOL_REDACT = 1;
     private static final int TOOL_BLUR = 2;
@@ -69,11 +70,11 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
     private Bitmap originalBitmap;
 
     private EditorCanvasView editorView;
-    private TextView btnDraw, btnRedact, btnBlur;
+    private TextView btnView, btnDraw, btnRedact, btnBlur;
     private android.widget.ImageView undoBtn, redoBtn;
     private LinearLayout colorRow;
     private View[] swatchViews;
-    private int activeTool = TOOL_REDACT;
+    private int activeTool = TOOL_VIEW;
     private int activeColor = SWATCH_COLORS[0];
 
     @Override
@@ -202,19 +203,25 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         tbBg.setStroke(dp(1), 0x33FFFFFF);
         toolBar.setBackground(tbBg);
 
+        btnView = makeToolBtn(getString(R.string.editor_view), () -> selectTool(TOOL_VIEW));
         btnDraw = makeToolBtn(getString(R.string.editor_draw), () -> selectTool(TOOL_DRAW));
         btnRedact = makeToolBtn(getString(R.string.editor_redact), () -> selectTool(TOOL_REDACT));
         btnBlur = makeToolBtn(getString(R.string.editor_blur), () -> selectTool(TOOL_BLUR));
         TextView btnClear = makeToolBtn(getString(R.string.editor_clear), () -> editorView.clearAll());
         btnClear.setTextColor(0xFFFF7A6E);
 
-        toolBar.addView(btnDraw);
-        toolBar.addView(btnRedact);
-        toolBar.addView(btnBlur);
-        toolBar.addView(btnClear);
+        for (TextView b : new TextView[]{btnView, btnDraw, btnRedact, btnBlur, btnClear}) {
+            // Equal widths with shrinking text, so five tools fit in every language
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(4), 0, dp(4), 0);
+            b.setMaxLines(1);
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                    b, 8, 13, 1, TypedValue.COMPLEX_UNIT_SP);
+            toolBar.addView(b, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        }
 
         bottomWrap.addView(toolBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout.LayoutParams botLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -222,7 +229,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         root.addView(bottomWrap, botLp);
 
         setContentView(root);
-        selectTool(TOOL_REDACT);
+        selectTool(TOOL_VIEW);
         refreshSwatches();
     }
 
@@ -255,6 +262,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
     private void selectTool(int tool) {
         activeTool = tool;
         editorView.setTool(tool);
+        styleToolBtn(btnView, tool == TOOL_VIEW);
         styleToolBtn(btnDraw, tool == TOOL_DRAW);
         styleToolBtn(btnRedact, tool == TOOL_REDACT);
         styleToolBtn(btnBlur, tool == TOOL_BLUR);
@@ -443,7 +451,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         private List<EditOp> clearedSnapshot = null;
         Runnable onHistoryChanged;
 
-        private int tool = TOOL_REDACT;
+        private int tool = TOOL_VIEW;
         private int drawColor = SWATCH_COLORS[0];
 
         private Path activePath;
@@ -473,6 +481,59 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
         }
 
         void setTool(int t) { this.tool = t; }
+
+        // Zoom and pan simply move displayRect, so the drawing tools keep working on a zoomed picture
+        private float fitWidth;
+        private float lastX, lastY;
+        private int dragPointer = -1;
+        private final android.view.ScaleGestureDetector scaler = new android.view.ScaleGestureDetector(getContext(),
+                new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScale(android.view.ScaleGestureDetector d) {
+                        float max = Math.max(fitWidth * 4f, Math.max(getWidth() * 2f, baseBitmap.getWidth() * 2f));
+                        float width = Math.max(fitWidth, Math.min(max, displayRect.width() * d.getScaleFactor()));
+                        float k = width / Math.max(1f, displayRect.width());
+                        displayRect.set(d.getFocusX() - (d.getFocusX() - displayRect.left) * k,
+                                d.getFocusY() - (d.getFocusY() - displayRect.top) * k,
+                                d.getFocusX() + (displayRect.right - d.getFocusX()) * k,
+                                d.getFocusY() + (displayRect.bottom - d.getFocusY()) * k);
+                        keepInView();
+                        return true;
+                    }
+                });
+
+        private void keepInView() {
+            displayRect.offset(shiftIntoView(displayRect.left, displayRect.right, getWidth()),
+                    shiftIntoView(displayRect.top, displayRect.bottom, getHeight()));
+            invalidate();
+        }
+
+        private float shiftIntoView(float start, float end, float size) {
+            float pad = dp(8);
+            if (end - start <= size - pad * 2f) return (size - start - end) * 0.5f; // smaller than the view: center
+            if (start > pad) return pad - start;
+            if (end < size - pad) return size - pad - end;
+            return 0f;
+        }
+
+        private void browse(MotionEvent e) {
+            scaler.onTouchEvent(e);
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                dragPointer = -1;
+                return;
+            }
+            int index = e.findPointerIndex(dragPointer);
+            if (index < 0 || action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) {
+                index = (action == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == 0) ? 1 : 0;
+                dragPointer = e.getPointerId(index);
+            } else if (action == MotionEvent.ACTION_MOVE && !scaler.isInProgress()) {
+                displayRect.offset(e.getX(index) - lastX, e.getY(index) - lastY);
+                keepInView();
+            }
+            lastX = e.getX(index);
+            lastY = e.getY(index);
+        }
         void setDrawColor(int c) { this.drawColor = c; }
 
         boolean canUndo() { return !ops.isEmpty() || (clearedSnapshot != null && !clearedSnapshot.isEmpty()); }
@@ -589,6 +650,7 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
             float left = (vw - dw) * 0.5f;
             float top = (vh - dh) * 0.5f;
             displayRect.set(left, top, left + dw, top + dh);
+            fitWidth = dw;
         }
 
         private float toBmpX(float vx) {
@@ -640,6 +702,10 @@ public class ScreenshotEditorActivity extends AppCompatActivity {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
+            if (tool == TOOL_VIEW) {
+                browse(e);
+                return true;
+            }
             float bx = toBmpX(e.getX());
             float by = toBmpY(e.getY());
             switch (e.getActionMasked()) {

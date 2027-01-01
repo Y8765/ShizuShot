@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Chụp màn hình cuộn (Thử nghiệm)</string>
     <string name="card_scroll_title">Chụp màn hình cuộn (Thử nghiệm)</string>
     <string name="card_scroll_sub">Tự động cuộn và ghép trang dài</string>
-    <string name="scroll_progress_fmt">Đang cuộn · Trang %1$d · Chạm để dừng</string>
+    <string name="scroll_progress">Đang cuộn · Chạm để dừng</string>
     <string name="about_star_title">Thích ShizuShot? Tặng sao trên GitHub</string>
     <string name="about_star_sub">Ủng hộ dự án bằng một ngôi sao miễn phí</string>
     <string name="about_changelog_title">Có gì mới / Lịch sử phiên bản</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Không thể sao chép</string>
     <string name="crop_drag_hint">Kéo để vẽ vùng chọn · kéo các góc để điều chỉnh</string>
     <string name="editor_title">Chỉnh sửa &amp; Che thông tin</string>
+    <string name="editor_view">Xem</string>
     <string name="editor_draw">Vẽ</string>
     <string name="editor_redact">Che đen</string>
     <string name="editor_blur">Làm mờ</string>

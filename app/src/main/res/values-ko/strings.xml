@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">스크롤 스크린샷 (실험적)</string>
     <string name="card_scroll_title">스크롤 스크린샷 (실험적)</string>
     <string name="card_scroll_sub">긴 페이지를 자동 스크롤하여 이어붙이기</string>
-    <string name="scroll_progress_fmt">스크롤 중 · %1$d페이지 · 탭하여 중지</string>
+    <string name="scroll_progress">스크롤 중 · 탭하여 중지</string>
     <string name="about_star_title">ShizuShot이 마음에 드셨나요? GitHub 스타 주기</string>
     <string name="about_star_sub">무료 스타로 오픈소스 프로젝트 응원하기</string>
     <string name="about_changelog_title">새로운 기능 / 버전 기록</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">클립보드에 복사하지 못했습니다</string>
     <string name="crop_drag_hint">드래그하여 영역 그리기 · 모서리를 드래그하여 조절</string>
     <string name="editor_title">편집 및 가리기</string>
+    <string name="editor_view">보기</string>
     <string name="editor_draw">그리기</string>
     <string name="editor_redact">가리기</string>
     <string name="editor_blur">블러</string>

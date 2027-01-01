@@ -26,7 +26,9 @@ A reliability update for gestures, screen recording and scrolling screenshots.
 - ShizuShot now detects phones that record a black picture and switches to another drawing method.
 
 **Screenshots**
+- Scrolling Screenshot now stops by itself at the end of the page, also when something on it keeps moving. The misleading page counter is gone.
 - Scrolling Screenshot: floating buttons no longer repeat down the image, pages join more accurately, and the last short scroll is included.
+- The editor opens in the new View mode: drag and pinch to look around, and nothing is drawn or hidden until you pick a tool.
 - Protected capture is tried again after a temporary failure instead of staying black.
 - A notice now explains why protected apps are black when Xiaomi System optimization is on, or on Android 12 and 13 without root.
 - The floating preview card and Quick Bar no longer appear inside the next screenshot.
@@ -36,6 +38,15 @@ A reliability update for gestures, screen recording and scrolling screenshots.
 - Fixed a crash after a restart before the phone was unlocked, and a possible crash when the microphone is refused in the background.
 - Every update now loads the new background service, and leftover touch listeners are cleaned up.
 - The Diagnostics Report now shows whether touches are detected and what happened to the last gesture.
+
+**Testers are welcome!**
+This version was tested on Android 11 and 17 emulators. Some fixes depend on the phone and still need to be confirmed on real devices:
+- Honor / Huawei: multi-finger gestures.
+- Xiaomi / POCO / Redmi: protected apps after System optimization is turned off.
+- MediaTek phones: screen recordings that used to be black.
+- Any phone: H.265 (HEVC), microphone together with system audio, and long recordings.
+
+Please tell us what works and what does not at https://github.com/Y8765/ShizuShot/issues, with the Diagnostics Report from Settings -> About.
 
 **Known limits**
 - Xiaomi / POCO HyperOS 2 and 3: protected apps stay black until System optimization is turned off.

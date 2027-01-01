@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">Kaydırmalı Ekran Görüntüsü (Deneysel)</string>
     <string name="card_scroll_title">Kaydırmalı Ekran Görüntüsü (Deneysel)</string>
     <string name="card_scroll_sub">Uzun sayfaları otomatik kaydır ve birleştir</string>
-    <string name="scroll_progress_fmt">Kaydırılıyor · Sayfa %1$d · Durdurmak için dokun</string>
+    <string name="scroll_progress">Kaydırılıyor · Durdurmak için dokun</string>
     <string name="about_star_title">ShizuShot hoşuna gitti mi? GitHub\'da yıldız ver</string>
     <string name="about_star_sub">Ücretsiz yıldızla projeyi destekle</string>
     <string name="about_changelog_title">Yenilikler / Sürüm Geçmişi</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">Panoya kopyalanamadı</string>
     <string name="crop_drag_hint">Dikdörtgen çizmek için sürükleyin · ayarlamak için köşeleri sürükleyin</string>
     <string name="editor_title">Düzenle ve Gizle</string>
+    <string name="editor_view">Gezin</string>
     <string name="editor_draw">Çiz</string>
     <string name="editor_redact">Gizle</string>
     <string name="editor_blur">Bulanıklaştır</string>

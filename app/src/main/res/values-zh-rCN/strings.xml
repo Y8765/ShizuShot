@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">滚动长截屏 (实验性)</string>
     <string name="card_scroll_title">滚动长截屏 (实验性)</string>
     <string name="card_scroll_sub">自动滚动并无缝拼接长页面</string>
-    <string name="scroll_progress_fmt">正在滚动 · 第 %1$d 页 · 点击停止</string>
+    <string name="scroll_progress">正在滚动 · 点击停止</string>
     <string name="about_star_title">喜欢 ShizuShot？在 GitHub 点个星标</string>
     <string name="about_star_sub">免费点星支持开源项目</string>
     <string name="about_changelog_title">更新日志 / 版本历史</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">无法复制到剪贴板</string>
     <string name="crop_drag_hint">任意拖动绘制选区 · 拖动四角调整大小</string>
     <string name="editor_title">编辑与遮挡</string>
+    <string name="editor_view">浏览</string>
     <string name="editor_draw">涂鸦</string>
     <string name="editor_redact">遮挡</string>
     <string name="editor_blur">模糊</string>

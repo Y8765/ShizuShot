@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">स्क्रॉलिंग स्क्रीनशॉट (प्रयोगात्मक)</string>
     <string name="card_scroll_title">स्क्रॉलिंग स्क्रीनशॉट (प्रयोगात्मक)</string>
     <string name="card_scroll_sub">लंबे पेजों को ऑटो-स्क्रॉल करके जोड़ें</string>
-    <string name="scroll_progress_fmt">स्क्रॉल हो रहा है · पेज %1$d · रोकने के लिए टैप करें</string>
+    <string name="scroll_progress">स्क्रॉल हो रहा है · रोकने के लिए टैप करें</string>
     <string name="about_star_title">ShizuShot पसंद आया? GitHub पर स्टार दें</string>
     <string name="about_star_sub">मुफ्त स्टार देकर प्रोजेक्ट का समर्थन करें</string>
     <string name="about_changelog_title">नया क्या है / संस्करण इतिहास</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">क्लिपबोर्ड पर कॉपी नहीं हो सका</string>
     <string name="crop_drag_hint">आयत बनाने के लिए कहीं भी खींचें · समायोजित करने के लिए कोने खींचें</string>
     <string name="editor_title">संपादित करें और छिपाएं</string>
+    <string name="editor_view">देखें</string>
     <string name="editor_draw">ड्रॉ</string>
     <string name="editor_redact">छिपाएं</string>
     <string name="editor_blur">धुंधला</string>

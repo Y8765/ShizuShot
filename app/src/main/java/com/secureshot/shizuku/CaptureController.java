@@ -649,14 +649,9 @@ public final class CaptureController {
                 boolean asJpeg = Prefs.isJpegFormat(appCtx);
                 int[] crop = computeSystemBarCrop(appCtx);
 
-                OverlayHelper.showScrollProgress(appCtx, 1, engine::requestStop);
+                OverlayHelper.showScrollProgress(appCtx, engine::requestStop);
                 stitchedFile = engine.captureAndStitch(appCtx, svc, asJpeg, crop,
                         new ScrollShotEngine.ProgressListener() {
-                            @Override
-                            public void onPageCaptured(int pageCount) {
-                                OverlayHelper.showScrollProgress(appCtx, pageCount, engine::requestStop);
-                            }
-
                             @Override
                             public void onBeforeFrameCapture() {
                                 OverlayHelper.setScrollProgressVisible(false);

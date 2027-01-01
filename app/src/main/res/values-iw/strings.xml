@@ -310,7 +310,7 @@
     <string name="act_scroll_shot">צילום מסך נגלל (ניסיוני)</string>
     <string name="card_scroll_title">צילום מסך נגלל (ניסיוני)</string>
     <string name="card_scroll_sub">גלילה ותפירה אוטומטית של דפים ארוכים</string>
-    <string name="scroll_progress_fmt">גולל · עמוד %1$d · הקש לעצירה</string>
+    <string name="scroll_progress">גולל · הקש לעצירה</string>
     <string name="about_star_title">אהבת את ShizuShot? תן כוכב ב-GitHub</string>
     <string name="about_star_sub">תמיכה חינמית בפרויקט בקוד פתוח</string>
     <string name="about_changelog_title">מה חדש / היסטוריית גרסאות</string>
@@ -325,6 +325,7 @@
     <string name="toast_copy_failed">ההעתקה ללוח נכשלה</string>
     <string name="crop_drag_hint">גרור בכל מקום לציור מסגרת · גרור פינות להתאמה</string>
     <string name="editor_title">עריכה והשחרה</string>
+    <string name="editor_view">סייר</string>
     <string name="editor_draw">ציור</string>
     <string name="editor_redact">השחרה</string>
     <string name="editor_blur">טשטוש</string>
